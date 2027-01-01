@@ -160,7 +160,7 @@ services:
       # Local-only by default (no cloud key): Ollama on the HOST (GPU),
       # reached through host.docker.internal.
       LLM_MODE: ${LLM_MODE:-local}
-      LLM_MODEL_LOCAL: ${LLM_MODEL_LOCAL:-qwen2.5:7b}
+      LLM_MODEL_LOCAL: ${LLM_MODEL_LOCAL:-gemma4:12b-it-qat}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
       QDRANT_URL: http://qdrant:6333
       REDIS_URL: redis://redis:6379/0
@@ -190,14 +190,17 @@ services:
     environment:
       LLM_MODE: ${LLM_MODE:-local}
       AI_ENGINE_URL: http://ai_engine:8011
+      BEHIND_OWN_PROXY: "true"   # limits count visitors, not the web server in front
       QDRANT_URL: http://qdrant:6333
       REDIS_URL: redis://redis:6379/0
       POSTGRES_URL: postgresql://${POSTGRES_USER:-patentmind}:${POSTGRES_PASSWORD:-patentmind}@postgres:5432/${POSTGRES_DB:-patentmind}
       ARCHIVE_S3_ENDPOINT: http://rustfs:9000
+      BACKUP_DIR: /backups
     ports:
       - "127.0.0.1:8010:8010"
     volumes:
       - gateway_data:/app/data
+      - ${BACKUP_HOST_DIR:-./backups}:/backups   # erasing somebody's data reaches the backups too
     depends_on:
       ai_engine:
         condition: service_healthy
@@ -205,6 +208,38 @@ services:
         condition: service_healthy
       postgres:
         condition: service_healthy
+    networks:
+      - patentmind-net
+    restart: unless-stopped
+
+  # Backs up every night, reads the backup back, and writes an e-mail when something is wrong
+  # (ALERT_EMAIL and SMTP_* in .env). See ops/README.md.
+  caretaker:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: docker/gateway.Dockerfile
+    image: patentmind/gateway:local
+    container_name: patentmind-caretaker
+    # Not the image's entrypoint: that fills the data volume, which is the gateway's job.
+    entrypoint: ["python", "-m", "backend.gateway.caretaker"]
+    command: []
+    init: true   # as the first program of a container it would not hear "stop"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LLM_MODE: ${LLM_MODE:-local}
+      GATEWAY_URL: http://gateway:8010
+      AI_ENGINE_URL: http://ai_engine:8011
+      SITE_URL: http://frontend:8080
+      BACKUP_DIR: /backups
+    volumes:
+      - gateway_data:/app/data
+      # Put this folder on ANOTHER disk: BACKUP_HOST_DIR in .env. Uid 10001 writes to it.
+      - ${BACKUP_HOST_DIR:-./backups}:/backups
+    healthcheck:
+      disable: true   # it has no port; the Monday e-mail is its sign of life
     networks:
       - patentmind-net
     restart: unless-stopped

@@ -9,12 +9,11 @@ mkdir -p ./tmp
 export PYTHONUTF8=1
 export PYTHONIOENCODING=utf-8
 
-# Pick a Python that actually works. On Windows, `$PY` is often a Microsoft
-# Store execution-alias stub that produces NO output when fed via a pipe, which
-# silently breaks every `... | $PY -c` parse below. Prefer `$PY` only
-# when it genuinely prints; otherwise fall back to `python` (the real one).
-PY=python3
-if [ "$($PY -c 'print(1)' 2>/dev/null)" != "1" ]; then PY=python; fi
+# The project's own Python if there is one. Otherwise python3, or `python` where python3 is
+# only the stub of the Microsoft Store, which prints nothing.
+. scripts/_python.sh
+PY=python
+if ! own_python && [ "$(python3 -c 'print(1)' 2>/dev/null)" = "1" ]; then PY=python3; fi
 
 # The deadline self-test ($PY -m backend.ai_engine.deadline) imports
 # backend.shared.config, whose boot guard refuses the published placeholder
@@ -103,13 +102,13 @@ ok "rejections=$NUM_REJ  drafts=$NUM_DRAFTS  deadline=$DEADLINE"
 [ "$NUM_REJ" -ge 1 ] && [ "$NUM_DRAFTS" -ge 1 ] || err "expected ≥1 rejection and draft"
 
 # ----- 6. Cache hit on second call -----
-inf "Q9: second identical call should hit cache (cost=0)"
+inf "Q9: second identical call comes from the cache"
 RES2=$(curl -fs -X POST http://127.0.0.1:8010/v1/oa/analyze \
   -H "Authorization: Bearer $ALICE_TOKEN" \
   -H 'Content-Type: application/json' \
   -d "{\"oa_text\":$OA,\"case_id\":\"CASE-2025-001\",\"target_patent_no\":\"US17123456\"}")
-COST2=$(echo "$RES2" | $PY -c "import sys,json;print(json.load(sys.stdin)['cost_meta']['estimated_cost_usd'])")
-ok "second-call cost: $COST2 (probably 0 from cache)"
+HIT2=$(echo "$RES2" | $PY -c "import sys,json;print(json.load(sys.stdin)['cost_meta']['cache_hit'])")
+[ "$HIT2" = "True" ] && ok "answered from the cache" || err "the model was asked again (cache_hit=$HIT2)"
 
 # ----- 7. Audit log + chain -----
 inf "Q13: audit chain"

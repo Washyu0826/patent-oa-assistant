@@ -11,6 +11,7 @@ Mapping rows are seeded via a private MaskingStore bound to the tmp mapping DB.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from pathlib import Path
 
@@ -179,6 +180,67 @@ def test_restore_detects_missing_backup_file(tmp_stores, tmp_path):
     assert any(a["type"] == "missing_backup_file" for a in result["anomalies"])
 
 
+@pytest.fixture()
+def service_stores(tmp_path, monkeypatch):
+    """A data folder with the file names the service really uses. The fixtures above
+    give live files and backup files the same names, which hid that a restore wrote
+    the masking map to a file nobody opens."""
+    live = tmp_path / "data"
+    live.mkdir()
+    for setting, name in {
+        "AUDIT_DB_PATH": "audit.db",
+        "MAPPING_DB_PATH": "redaction_mapping.db",
+        "PATENT_DB_PATH": "patentmind.db",
+        "CASE_SUMMARY_DB_PATH": "case_summaries.db",
+        "AUDIT_OUTBOX_PATH": "audit_outbox.jsonl",
+        "AUDIT_ARCHIVE_DIR": "audit_archive",
+        "TENANT_DICTS_DIR": "tenant_dicts",
+    }.items():
+        monkeypatch.setattr(config, setting, live / name)
+    monkeypatch.setattr(config.settings, "CASE_REGISTRY_PATH", str(live / "case_registry.json"))
+    monkeypatch.setattr(config, "BACKUP_DIR", tmp_path / "other disk")
+
+    writer = audit.AuditWriter(path=live / "audit.db")
+    _seed_audit(writer, 2)
+    masking.MaskingStore(path=live / "redaction_mapping.db").remember(
+        "tenant_a", "[EMAIL_AAAA1111]", "a@b.com", "email"
+    )
+    for name in ("patentmind.db", "case_summaries.db"):
+        conn = sqlite3.connect(live / name)
+        conn.execute("CREATE TABLE t(x)")
+        conn.commit()
+        conn.close()
+    (live / "audit_outbox.jsonl").write_text("{}\n", encoding="utf-8")
+    (live / "case_registry.json").write_text('{"cases": {}}', encoding="utf-8")
+    for folder, name in (("tenant_dicts", "tenant_a.json"), ("audit_archive", "segment-0.jsonl")):
+        (live / folder).mkdir()
+        (live / folder / name).write_text("{}", encoding="utf-8")
+    return live
+
+
+def _files(folder: Path) -> list[str]:
+    names = (p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
+    return sorted(n for n in names if not n.endswith(("-wal", "-shm")))
+
+
+def test_a_restore_puts_every_store_where_the_service_looks(service_stores, tmp_path):
+    snap = backup.snapshot()
+    new_machine = tmp_path / "new machine"
+    result = backup.restore(snap["backup_id"], new_machine)
+
+    assert result["ok"] is True
+    assert _files(new_machine) == _files(service_stores) == sorted(result["restored"])
+    store = masking.MaskingStore(path=new_machine / "redaction_mapping.db")
+    assert store.get_original("tenant_a", "[EMAIL_AAAA1111]") == "a@b.com"
+
+
+def test_every_store_of_the_data_folder_is_in_the_backup(service_stores):
+    """A new store in config.py that nobody adds to _STORES is lost with the disk."""
+    source = (config.ROOT / "backend" / "shared" / "config.py").read_text(encoding="utf-8")
+    kept = set(re.findall(r"^([A-Z_]+) = DATA_DIR / ", source, flags=re.M))
+    assert kept == set(backup._STORES.values()) - {"CASE_REGISTRY_PATH"}
+
+
 # ---------------------------------------------------------------------------
 # 3. drill — healthy set ok=True/chain_intact=True; tampered audit → False.
 # ---------------------------------------------------------------------------
@@ -191,6 +253,52 @@ def test_drill_healthy(tmp_stores):
     assert report["rows"] == 5
     assert report["rpo_estimate_seconds"] is not None
     assert report["rpo_estimate_seconds"] >= 0
+
+
+def test_drill_reads_the_masking_map_back(service_stores, monkeypatch, capsys):
+    report = backup.drill()
+    assert report["ok"] is True
+    assert report["mapping"] == {"rows": 1, "unreadable": 0}
+
+    # The new machine got the files but not the key: all rows, all hashes, no names.
+    monkeypatch.setattr(config.settings, "MAPPING_ENCRYPTION_KEY", "another key, 32 characters long..")
+    report = backup.drill()
+    assert report["files_verified"] == report["files_total"] and report["chain_intact"]
+    assert report["mapping"] == {"rows": 1, "unreadable": 1}
+    assert report["ok"] is False
+    assert backup._main(["backup", "drill"]) == 1  # a failed drill is a failed command
+    capsys.readouterr()
+
+
+def test_a_damaged_backup_is_not_opened_and_not_proven(tmp_stores, capsys):
+    _seed_audit(tmp_stores["writer"], 3)
+    snap = backup.snapshot()
+    assert backup.prove(snap["backup_id"])["ok"] is True
+    file = Path(snap["backup_path"]) / "audit.db"
+    data = bytearray(file.read_bytes())
+    data[len(data) // 2] ^= 0xFF  # one bit of the disk has gone
+    file.write_bytes(data)
+    proof = backup.prove(snap["backup_id"])
+    assert proof["ok"] is False
+    assert [a["type"] for a in proof["anomalies"]] == ["sha256_mismatch"]
+    assert backup._main(["backup", "prove"]) == 1
+    capsys.readouterr()
+
+
+def test_the_newest_backup_is_the_newest_complete_one(tmp_stores):
+    assert backup.newest() is None
+    _seed_audit(tmp_stores["writer"], 1)
+    good = backup.snapshot(now_iso="2026-06-08T10:00:00+00:00")
+    later = Path(good["backup_path"]).parent
+    (later / "20260609T100000").mkdir()  # nothing in it yet
+    (later / "20260610T100000").mkdir()
+    (later / "20260610T100000" / "manifest.json").write_text('{"files": [', encoding="utf-8")
+    (later / "20260611T100000").mkdir()
+    (later / "20260611T100000" / "manifest.json").write_text(
+        '{"created_at": "2026-06-11T10:00:00+00:00", "files": [{"path": "mapping.db"}]}', encoding="utf-8"
+    )
+    backup_id, made = backup.newest()
+    assert (backup_id, made.isoformat()) == ("20260608T100000", "2026-06-08T10:00:00+00:00")
 
 
 def test_drill_detects_tampered_audit_chain(tmp_stores):

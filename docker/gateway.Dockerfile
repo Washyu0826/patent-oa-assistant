@@ -7,11 +7,8 @@ FROM python:3.13-slim AS build
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PYTHONUTF8=1
 WORKDIR /build
 COPY backend/requirements.txt .
-# Runtime only: drop the test tooling and the ML stack (the gateway never
-# imports sentence-transformers / torch — only ai_engine does).
-RUN grep -viE '^(pytest|sentence-transformers)' requirements.txt > runtime.txt \
- && python -m venv /opt/venv \
- && /opt/venv/bin/pip install -r runtime.txt
+RUN python -m venv /opt/venv \
+ && /opt/venv/bin/pip install -r requirements.txt
 
 # ---- runtime ------------------------------------------------------------------
 FROM python:3.13-slim

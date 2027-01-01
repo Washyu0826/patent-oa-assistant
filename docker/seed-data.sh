@@ -6,7 +6,9 @@
 #                        new image brings new holiday tables.
 #  * case_registry.json, tenant_dicts/
 #                      — operator-owned (edited via the admin API / file drop):
-#                        copied only when ABSENT, never overwritten.
+#                        copied only when ABSENT, never overwritten, and not at
+#                        all without the demo accounts: they are about the
+#                        cases of those.
 set -eu
 SEED=/app/data-seed
 DATA=/app/data
@@ -16,11 +18,13 @@ if [ -d "$SEED/calendars" ]; then
   rm -rf "$DATA/calendars"
   cp -R "$SEED/calendars" "$DATA/calendars"
 fi
-if [ -f "$SEED/case_registry.json" ] && [ ! -e "$DATA/case_registry.json" ]; then
-  cp "$SEED/case_registry.json" "$DATA/case_registry.json"
-fi
-if [ -d "$SEED/tenant_dicts" ] && [ ! -e "$DATA/tenant_dicts" ]; then
-  cp -R "$SEED/tenant_dicts" "$DATA/tenant_dicts"
+if [ "${DEMO_ACCOUNTS_ENABLED:-true}" != "false" ]; then
+  if [ -f "$SEED/case_registry.json" ] && [ ! -e "$DATA/case_registry.json" ]; then
+    cp "$SEED/case_registry.json" "$DATA/case_registry.json"
+  fi
+  if [ -d "$SEED/tenant_dicts" ] && [ ! -e "$DATA/tenant_dicts" ]; then
+    cp -R "$SEED/tenant_dicts" "$DATA/tenant_dicts"
+  fi
 fi
 
 exec "$@"

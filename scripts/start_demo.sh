@@ -110,6 +110,14 @@ if [ -z "${LLM_MODE:-}" ]; then
   fi
 fi
 
+# ----- Red-team demo switches -----
+# ON by default in the DEMO launcher only (never in .env.example / delivery):
+# enables the SPA's 紅隊演示 panel — ghost-citation injection + the mock's
+# jailbroken-model simulation, both clearly labelled in the UI.
+export DEMO_INJECTION_ENABLED="${DEMO_INJECTION_ENABLED:-true}"
+# The public side (landing page → "看懂我的通知函") needs guest sessions.
+export GUEST_ACCESS_ENABLED="${GUEST_ACCESS_ENABLED:-true}"
+
 echo ""
 echo "════════════════════════════════════════════════════════════"
 echo "  PatentMind Demo Launcher"
@@ -123,12 +131,10 @@ echo "  Browser open  : ${SKIP_BROWSER:+SKIPPED }${SKIP_BROWSER:-auto}"
 echo ""
 
 # ----- 1. Python deps -----
-inf "Checking Python deps..."
-if ! python -c "import fastapi, jwt, numpy, httpx, fitz" 2>/dev/null; then
-  inf "Installing backend deps (one-time, ~30s)..."
-  pip install --break-system-packages -q -r backend/requirements.txt
-fi
-ok "Python deps ready"
+inf "Checking Python and its packages..."
+. scripts/_python.sh
+need_python
+ok "Python ready"
 
 # ----- 2. Boot AI Engine -----
 mkdir -p tmp
@@ -199,7 +205,9 @@ else
   fi
 
   inf "Starting vite :5173 → tmp/frontend.log"
-  (cd frontend && npm run dev > ../tmp/frontend.log 2>&1) &
+  # The demo-identity buttons prove themselves with the secret generated above.
+  # Without this line every "Alice" click is a 401 on a fresh checkout.
+  (cd frontend && VITE_DEMO_LOGIN_SECRET="${DEMO_LOGIN_SECRET:-}" npm run dev > ../tmp/frontend.log 2>&1) &
   FE_PID=$!
 
   # Wait for vite to bind.
@@ -239,10 +247,9 @@ echo "  Gateway      : http://127.0.0.1:8010/docs"
 echo "  AI Engine    : http://127.0.0.1:8011/docs"
 echo "  Logs         : tmp/{gateway,ai_engine,frontend,seed}.log"
 echo ""
-echo "  Demo flow    : 1. Login as Alice"
-echo "                 2. Upload docs/初審審查意見通知函.pdf (drag-drop)"
-echo "                 3. Click 「分析 OA」"
-echo "                 4. See rejections + grounded citations + deadline"
+echo "  申請人端     : 首頁按「先看範例」→「看懂這份通知函」（不用登入）"
+echo "  專利師端     : ${URL}login?demo → 示範帳號 Alice（凍結的舊版）"
+echo "                 貼上 data/oa_samples/sample_oa_tw.txt → 分析 → 逐句簽核"
 echo ""
 echo "  Pre-demo check: bash scripts/smoke_demo.sh"
 echo ""

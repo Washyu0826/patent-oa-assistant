@@ -1,0 +1,7 @@
+# For visitors who type no https://. Published only together with a certificate
+# (compose.onehost.yml, profile "tls").
+server {
+    listen 8081;
+    server_tokens off;
+    return 301 https://$host$request_uri;
+}

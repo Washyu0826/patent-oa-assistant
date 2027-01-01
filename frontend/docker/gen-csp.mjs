@@ -53,5 +53,6 @@ const lines = [
   ...(frameAncestors === "'none'" ? ['add_header X-Frame-Options "DENY" always;'] : []),
   'add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;',
   'add_header Cross-Origin-Opener-Policy "same-origin" always;',
+  'add_header Strict-Transport-Security $hsts always;', // empty without HTTPS: default.conf.template
 ];
 process.stdout.write(lines.join('\n') + '\n');

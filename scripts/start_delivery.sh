@@ -99,7 +99,7 @@ OLLAMA_STATUS=$(probe_http "$OLLAMA_ROOT/api/tags")
 ok "Ollama     $OLLAMA_ROOT : $OLLAMA_STATUS"
 if [ "${LLM_MODE:-}" = "local" ] && [ "$OLLAMA_STATUS" = "DOWN" ]; then
   err "LLM_MODE=local but Ollama is not reachable — drafts will be DEGRADED mock."
-  err "Start it with:  ollama serve   (and: ollama pull qwen2.5:7b)"
+  err "Start it with:  ollama serve   (and: ollama pull ${LLM_MODEL_LOCAL:-gemma4:12b-it-qat})"
 fi
 PG_PORT="${POSTGRES_HOST_PORT:-15432}"
 

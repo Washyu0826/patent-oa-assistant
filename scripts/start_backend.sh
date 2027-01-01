@@ -13,12 +13,9 @@ export PYTHONIOENCODING=utf-8
 echo "▶ PatentMind backend boot"
 echo "  ROOT=$ROOT"
 
-# 1. Install Python deps if missing
-if ! python -c "import fastapi, jwt, numpy, httpx" 2>/dev/null; then
-  echo "  installing python deps…"
-  pip install --break-system-packages -q -r backend/requirements.txt || \
-    pip install --break-system-packages -q fastapi uvicorn pydantic httpx numpy PyJWT
-fi
+# 1. The project's own Python, with its packages
+. scripts/_python.sh
+need_python
 
 # 2. Boot ai_engine on :8011
 echo "  starting ai_engine on :8011 (logs → /tmp/patentmind.ai.log)"

@@ -1,0 +1,13 @@
+# For machines without a graphics card (CI): a stand-in answers instead of the model.
+#   docker compose -f compose.onehost.yml -f compose.onehost.ci.yml up -d --build
+services:
+  ollama:
+    image: patentmind/ai_engine:slim
+    entrypoint: ["python", "scripts/stand_in_ollama.py", "--host", "0.0.0.0", "--port", "11434"]
+    environment: !override
+      LLM_MODE: mock
+      JWT_SECRET: stand-in
+    volumes: !override
+      - ./scripts/stand_in_ollama.py:/app/scripts/stand_in_ollama.py:ro
+    healthcheck: { disable: true }    # the image's own one asks for the engine
+    deploy: !reset null

@@ -34,16 +34,15 @@ RUN GATEWAY_UPSTREAM=http://127.0.0.1:8010 envsubst '${GATEWAY_UPSTREAM}' \
       > /tmp/server.conf \
  && grep -q 'listen 7860;' /tmp/server.conf \
  && grep -q 'include /etc/nginx/demo/public.conf;' /tmp/server.conf \
- && grep -q 'proxy_pass http://127.0.0.1:8010/;' /tmp/server.conf
+ && grep -qF 'set $gateway http://127.0.0.1:8010;' /tmp/server.conf
 
 # ---- Python runtime deps (no ML: mock mode) -----------------------------------
 FROM python:3.13-slim AS py
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PYTHONUTF8=1
 WORKDIR /build
 COPY backend/requirements.txt .
-RUN grep -viE '^(pytest|sentence-transformers)' requirements.txt > runtime.txt \
- && python -m venv /opt/venv \
- && /opt/venv/bin/pip install -r runtime.txt
+RUN python -m venv /opt/venv \
+ && /opt/venv/bin/pip install -r requirements.txt
 
 # ---- runtime ------------------------------------------------------------------
 FROM python:3.13-slim

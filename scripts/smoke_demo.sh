@@ -13,6 +13,7 @@ cd "$(dirname "$0")/.."
 # on the cp950 default codec (analyze/upload payloads contain zh-TW text).
 export PYTHONUTF8=1
 export PYTHONIOENCODING=utf-8
+. scripts/_python.sh
 
 GREEN='\033[0;32m'; RED='\033[0;31m'; YEL='\033[1;33m'; NC='\033[0m'
 ok()  { echo -e "${GREEN}GREEN${NC} $*"; }
