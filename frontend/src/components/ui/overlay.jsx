@@ -13,8 +13,14 @@ import { cn } from '../../lib/utils';
  * under prefers-reduced-motion by the global rule in index.css.
  */
 
+/* Liquid Glass (2026-12-21 Apple re-skin): floating layers are translucent,
+   deeply blurred, with a light-catching inner edge — see .liquid-glass in
+   index.css. Borders are gone; the glass edge carries the outline. */
 const panel =
-  'z-50 rounded-md border border-line bg-surface-raised text-fg shadow-elev-2 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0';
+  'liquid-glass z-50 text-fg data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0';
+/* Apple radius scale: menus/popovers 12px (brand), modal sheets 16px. */
+const panelRadius = 'rounded-brand';
+const modalRadius = 'rounded-2xl';
 
 /* ------------------------------- Dialog -------------------------------- */
 
@@ -25,12 +31,13 @@ const DialogClose = DialogPrimitive.Close;
 const DialogContent = React.forwardRef(
   ({ className, children, closeLabel = 'Close', wide = false, ...props }, ref) => (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/50 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
           panel,
-          'fixed left-1/2 top-1/2 flex max-h-[85vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col shadow-elev-3',
+          modalRadius,
+          'liquid-glass-modal fixed left-1/2 top-1/2 flex max-h-[85vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col',
           wide ? 'max-w-3xl' : 'max-w-lg',
           className
         )}
@@ -94,7 +101,7 @@ const PopoverContent = React.forwardRef(
         align={align}
         sideOffset={sideOffset}
         collisionPadding={12}
-        className={cn(panel, 'w-80 max-w-[calc(100vw-2rem)] p-4', className)}
+        className={cn(panel, panelRadius, 'w-80 max-w-[calc(100vw-2rem)] p-4', className)}
         {...props}
       />
     </PopoverPrimitive.Portal>
@@ -108,17 +115,17 @@ PopoverContent.displayName = 'PopoverContent';
 
 const TooltipProvider = TooltipPrimitive.Provider;
 
-function Tooltip({ content, children, side = 'top' }) {
+function Tooltip({ content, children, side = 'top', delayDuration = 300 }) {
   if (!content) return children;
   return (
-    <TooltipPrimitive.Root delayDuration={300}>
+    <TooltipPrimitive.Root delayDuration={delayDuration}>
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content
           side={side}
           sideOffset={6}
           collisionPadding={12}
-          className="z-50 max-w-xs rounded bg-slate-900 px-2.5 py-1.5 text-xs leading-relaxed text-white shadow-elev-2 dark:bg-slate-100 dark:text-slate-900"
+          className="z-50 max-w-xs rounded-lg bg-fg px-2.5 py-1.5 text-xs leading-relaxed text-fg-inverted shadow-elev-2"
         >
           {content}
         </TooltipPrimitive.Content>
@@ -140,7 +147,7 @@ const DropdownMenuContent = React.forwardRef(
         align={align}
         sideOffset={sideOffset}
         collisionPadding={12}
-        className={cn(panel, 'min-w-48 p-1', className)}
+        className={cn(panel, panelRadius, 'min-w-48 p-1.5', className)}
         {...props}
       />
     </MenuPrimitive.Portal>
@@ -152,7 +159,7 @@ const DropdownMenuItem = React.forwardRef(({ className, ...props }, ref) => (
   <MenuPrimitive.Item
     ref={ref}
     className={cn(
-      'flex cursor-default select-none items-center gap-2 rounded px-2.5 py-2 text-sm text-fg-secondary outline-none data-[highlighted]:bg-surface-hover data-[highlighted]:text-fg data-[disabled]:opacity-50',
+      'flex cursor-default select-none items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-fg-secondary outline-none data-[highlighted]:bg-surface-hover data-[highlighted]:text-fg data-[disabled]:opacity-50',
       className
     )}
     {...props}
@@ -167,7 +174,7 @@ function DropdownMenuLabel({ className, ...props }) {
 }
 
 function DropdownMenuSeparator({ className, ...props }) {
-  return <MenuPrimitive.Separator className={cn('my-1 h-px bg-line', className)} {...props} />;
+  return <MenuPrimitive.Separator className={cn('mx-2 my-1 h-px bg-line-subtle', className)} {...props} />;
 }
 
 export {

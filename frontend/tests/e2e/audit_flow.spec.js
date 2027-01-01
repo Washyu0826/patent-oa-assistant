@@ -16,7 +16,7 @@ import {
 async function loginAsDave(page) {
   await mockLogin(page, 'audit_dave');
   await mockQuota(page);
-  await page.goto('/');
+  await page.goto('/login?demo');
   await page.getByRole('button', { name: /Dave/ }).click();
   // Auditor lands directly on /audit (role-aware landing).
   await page.waitForURL(/\/audit/, { timeout: 5000 });
@@ -51,7 +51,7 @@ test.describe('Audit flow', () => {
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(EMPTY_REGISTRY) })
     );
 
-    await page.goto('/');
+    await page.goto('/login?demo');
     await page.getByRole('button', { name: /Carol/ }).click();
     await page.waitForURL(/\/admin\/cases/, { timeout: 5000 });
     await page.getByTestId('nav-audit').click();
@@ -82,7 +82,7 @@ test.describe('Audit flow', () => {
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(EMPTY_REGISTRY) })
     );
 
-    await page.goto('/');
+    await page.goto('/login?demo');
     await page.getByRole('button', { name: /Carol/ }).click();
     // IT admins land on the case registry; the audit log is in their nav.
     await page.waitForURL(/\/admin\/cases/, { timeout: 5000 });

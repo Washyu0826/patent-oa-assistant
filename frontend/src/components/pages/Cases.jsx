@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Search } from 'lucide-react';
+import { FolderSearch, Search } from 'lucide-react';
 
 import { useCases } from '../../api/queries.js';
 import { useCurrentCase } from '../../lib/currentCase.jsx';
@@ -10,7 +10,7 @@ import { useMediaQuery } from '../../lib/useMediaQuery.js';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button.jsx';
 import { Input } from '../ui/field.jsx';
-import { Page, PageHeader } from '../ui/page.jsx';
+import { EmptyState, Page, PageHeader } from '../ui/page.jsx';
 import ErrorBanner from '../ErrorBanner.jsx';
 import { Skeleton } from '../Skeleton.jsx';
 import {
@@ -74,10 +74,10 @@ export default function Cases({ session }) {
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
               className={cn(
-                'border-b-4 pb-1 text-base transition-colors',
+                'border-b-2 pb-1 text-base transition-colors',
                 filter === f
-                  ? 'border-accent font-bold text-fg'
-                  : 'border-transparent text-fg-link underline underline-offset-4 hover:decoration-2'
+                  ? 'border-accent font-semibold text-fg'
+                  : 'border-transparent text-fg-secondary hover:text-fg'
               )}
             >
               {t(`cases_page.filters.${f}`)}
@@ -107,15 +107,15 @@ export default function Cases({ session }) {
       </p>
 
       {casesQ.isLoading ? (
-        <div className="space-y-3 border-t-2 border-fg pt-4">
+        <div className="space-y-3">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-8 w-full" />
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <p className="border-t-2 border-fg py-6 text-fg-muted">{t('cases_page.empty')}</p>
+        <EmptyState icon={FolderSearch} title={t('cases_page.empty')} />
       ) : !asTable ? (
-        <ul className="border-t-2 border-fg" data-testid="cases-list">
+        <ul className="border-t border-line" data-testid="cases-list">
           {rows.map((c) => {
             const a = c.last_analysis;
             const where = [jurisdictionOf(a), a?.target_patent_no].filter(Boolean).join(' · ');

@@ -2,11 +2,12 @@ import * as React from 'react';
 
 import { cn } from '../../lib/utils';
 
-// DESIGN_SYSTEM §5.8 — border carries the edge, elev-1 barely lifts it.
+// DESIGN_SYSTEM §5.8 (2026-12-21 Apple re-skin) — borderless: the raised
+// surface against the grouped canvas carries the edge, elev-1 barely lifts it.
 const Card = React.forwardRef(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn('rounded-brand border border-line bg-surface-raised shadow-elev-1', className)}
+    className={cn('rounded-brand bg-surface-raised shadow-elev-1', className)}
     {...props}
   />
 ));

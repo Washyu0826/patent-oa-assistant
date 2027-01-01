@@ -18,24 +18,27 @@ import { cn } from '../../lib/utils';
  * Every class string is static so the Tailwind scanner sees it.
  */
 const STATUS_TONE = {
+  /* Solid chips use text-fg-inverted: white on the deep accessible light-mode
+     fills, ink on the bright HIG dark-mode fills — Apple's own pairing, and
+     ≥ 4.5:1 both ways. The tone-on-tone ring vanishes into the fill. */
   success: {
     soft: 'bg-success-soft text-success ring-success/30',
-    solid: 'bg-emerald-700 text-white ring-emerald-800',
+    solid: 'bg-success text-fg-inverted ring-success',
     outline: 'bg-transparent text-success ring-success/40',
   },
   warning: {
     soft: 'bg-warning-soft text-warning ring-warning/30',
-    solid: 'bg-amber-600 text-white ring-amber-700',
+    solid: 'bg-warning text-fg-inverted ring-warning',
     outline: 'bg-transparent text-warning ring-warning/40',
   },
   error: {
     soft: 'bg-danger-soft text-danger ring-danger/30',
-    solid: 'bg-rose-700 text-white ring-rose-800',
+    solid: 'bg-danger text-fg-inverted ring-danger',
     outline: 'bg-transparent text-danger ring-danger/40',
   },
   info: {
     soft: 'bg-info-soft text-info ring-info/30',
-    solid: 'bg-sky-700 text-white ring-sky-800',
+    solid: 'bg-info text-fg-inverted ring-info',
     outline: 'bg-transparent text-info ring-info/40',
   },
   brand: {
@@ -45,12 +48,12 @@ const STATUS_TONE = {
   },
   confidential: {
     soft: 'bg-confidential-soft text-confidential ring-confidential/30',
-    solid: 'bg-purple-700 text-white ring-purple-800',
+    solid: 'bg-confidential text-fg-inverted ring-confidential',
     outline: 'bg-transparent text-confidential ring-confidential/40',
   },
   neutral: {
     soft: 'bg-surface-sunken text-fg-secondary ring-line',
-    solid: 'bg-slate-600 text-white ring-slate-700',
+    solid: 'bg-fg-secondary text-fg-inverted ring-fg-secondary',
     outline: 'bg-transparent text-fg-secondary ring-line-strong',
   },
 };
@@ -69,8 +72,11 @@ const Badge = React.forwardRef(
       <span
         ref={ref}
         className={cn(
-          'inline-flex items-center gap-1.5 whitespace-nowrap rounded font-medium ring-1 ring-inset',
-          size === 'sm' ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-0.5 text-xs leading-5',
+          // Apple pill chips: soft tints carry themselves without a ring;
+          // solid / outline keep the inset ring (outline IS the ring).
+          'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-medium',
+          variant !== 'soft' && 'ring-1 ring-inset',
+          size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-0.5 text-xs leading-5',
           toneClasses,
           className
         )}

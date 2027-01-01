@@ -29,9 +29,8 @@ test.describe('Session expiry (401 on authed call)', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
     // Back at the login screen, with the session-expired explanation.
-    await expect(page.getByText(/請選擇身分登入|Choose an identity/).first()).toBeVisible({
-      timeout: 10_000,
-    });
+    await page.waitForURL(/\/login$/, { timeout: 10_000 });
+    await expect(page.getByLabel('Email 或帳號')).toBeVisible();
     await expect(page.getByText(/登入已過期|session has expired/i).first()).toBeVisible();
   });
 });

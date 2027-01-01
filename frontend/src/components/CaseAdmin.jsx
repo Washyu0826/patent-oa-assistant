@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Lock, Plus, Search } from 'lucide-react';
+import { FolderOpen, Lock, Plus, Search } from 'lucide-react';
 
 import { adminApi, filterCases, normalizeRegistry } from '../api/admin.js';
 import { formatDate } from '../lib/cases.js';
@@ -17,7 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from './ui/overlay.jsx';
-import { Page, PageHeader, Section } from './ui/page.jsx';
+import { EmptyState, Page, PageHeader, Section } from './ui/page.jsx';
 import { Skeleton } from './Skeleton.jsx';
 
 const EMPTY_DRAFT = { case_id: '', security_level: 'confidential', note: '' };
@@ -141,7 +141,7 @@ export default function CaseAdmin({ session }) {
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_20rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <Section id="case-admin-add" title={t('admin.add')} description={t('admin_page.add_desc')} className="mb-0">
-            <div className="border-t-2 border-fg pt-4">
+            <div className="rounded-brand bg-surface-raised p-5 shadow-elev-1">
               <form
                 onSubmit={submitNew}
                 aria-labelledby="case-admin-add-heading"
@@ -212,13 +212,13 @@ export default function CaseAdmin({ session }) {
             </div>
 
             {loading ? (
-              <div className="space-y-3 border-t-2 border-fg pt-4">
+              <div className="space-y-3">
                 {[0, 1].map((i) => (
                   <Skeleton key={i} className="h-8 w-full" />
                 ))}
               </div>
             ) : rows.length === 0 ? (
-              <p className="border-t-2 border-fg py-6 text-fg-muted">{t('admin.empty')}</p>
+              <EmptyState icon={FolderOpen} title={t('admin.empty')} />
             ) : asTable ? (
               <div className="overflow-x-auto">
                 <table className="doc-table" aria-labelledby="case-admin-list">
@@ -255,7 +255,7 @@ export default function CaseAdmin({ session }) {
                 </table>
               </div>
             ) : (
-              <ul className="border-t-2 border-fg" aria-labelledby="case-admin-list">
+              <ul className="border-t border-line" aria-labelledby="case-admin-list">
                 {rows.map((c) => (
                   <li key={c.case_id} className="flex flex-col gap-3 border-b border-line py-4" data-testid={`admin-row-${c.case_id}`}>
                     <div className="flex items-center justify-between gap-2">

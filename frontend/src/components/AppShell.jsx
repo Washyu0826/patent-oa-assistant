@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- navItemsForRole is shared with App.jsx */
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,10 +8,12 @@ import {
   Cloud,
   FileSearch,
   FolderOpen,
+  HelpCircle,
   Home,
   Languages,
   Lock,
   LogOut,
+  Mail,
   Moon,
   ScrollText,
   Server,
@@ -24,7 +26,7 @@ import {
 } from 'lucide-react';
 
 import { useAuditVerify, useCases } from '../api/queries.js';
-import i18n, { htmlLangFor } from '../lib/i18n';
+import { setLanguage } from '../lib/i18n.js';
 import { useTheme } from '../lib/theme.jsx';
 import { useCurrentCase } from '../lib/currentCase.jsx';
 import { useWorkspaceActions } from '../lib/workspace.jsx';
@@ -32,6 +34,11 @@ import { isConfidentialLevel } from '../lib/cases.js';
 import { auditStateFrom, chainChipView } from '../lib/chainChip.js';
 import { cn } from '../lib/utils';
 import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -43,6 +50,7 @@ import {
 } from './ui/overlay.jsx';
 import { CONTAINER } from './ui/page.jsx';
 import StackStatus from './StackStatus.jsx';
+import { SystemExpectations } from './analyze/FirstRunCard.jsx';
 import { DeadlineCell, SecurityBadge } from './cases/CaseBits.jsx';
 
 /**
@@ -72,6 +80,8 @@ export function navItemsForRole(role) {
         { id: 'admin-cases', to: '/admin/cases', labelKey: 'nav.admin_cases', Icon: Shield },
         { id: 'audit', to: '/audit', labelKey: 'nav.audit', Icon: ScrollText },
       ];
+    case 'applicant':
+      return [{ id: 'letter', to: '/letter', labelKey: 'nav.letter', Icon: Mail }];
     default:
       return [
         { id: 'home', to: '/home', labelKey: 'nav.home', Icon: Home },
@@ -97,7 +107,6 @@ export default function AppShell({ session, onLogout, children, trustContext }) 
   const canCallAudit = isAuditor || role === 'it_admin';
   const canListCases = CASE_LIST_ROLES.includes(role);
 
-  useSavedLanguage();
 
   const verifyQ = useAuditVerify(session?.token, isAuditor ? 'global' : 'tenant', {
     poll: true,
@@ -126,23 +135,26 @@ export default function AppShell({ session, onLogout, children, trustContext }) 
         >
           {t('nav.skip_to_content')}
         </a>
-        <TopBar
-          session={session}
-          onLogout={guardedLogout}
-          auditState={auditState}
-          canCallAudit={canCallAudit}
-          onNavigateAudit={() => navigate('/audit')}
-          cases={CASE_ROLES.includes(role) ? cases : null}
-          onOpenCase={() => navigate('/analyze')}
-          onAllCases={() => navigate('/cases')}
-        />
-        <ServiceNav
-          items={navItems}
-          session={session}
-          trustContext={trustContext}
-          cases={cases}
-          onWorkspace={location.pathname === '/analyze'}
-        />
+        {/* Sticky frosted chrome: content scrolls under the glass (Apple-style). */}
+        <div className="sticky top-0 z-40">
+          <TopBar
+            session={session}
+            onLogout={guardedLogout}
+            auditState={auditState}
+            canCallAudit={canCallAudit}
+            onNavigateAudit={() => navigate('/audit')}
+            cases={CASE_ROLES.includes(role) ? cases : null}
+            onOpenCase={() => navigate('/analyze')}
+            onAllCases={() => navigate('/cases')}
+          />
+          <ServiceNav
+            items={navItems}
+            session={session}
+            trustContext={trustContext}
+            cases={cases}
+            onWorkspace={location.pathname === '/analyze'}
+          />
+        </div>
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
           {children}
         </main>
@@ -161,21 +173,21 @@ export default function AppShell({ session, onLogout, children, trustContext }) 
 function TopBar({ session, onLogout, auditState, canCallAudit, onNavigateAudit, cases, onOpenCase, onAllCases }) {
   const { t } = useTranslation();
   return (
-    <header className="border-b-4 border-accent bg-brand text-white">
+    <header className="glass-nav text-white">
       <div className={cn(CONTAINER, 'flex h-14 items-center gap-3')}>
         {/* min-w-0 + truncate: the product name is long; on a phone it may
             clip rather than push the account controls off-screen. */}
         <div className="flex min-w-0 items-center gap-2.5">
           <div
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-brand bg-white text-sm font-bold tracking-tight text-navy-900"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-gradient-to-b from-navy-400 to-navy-600 text-sm font-bold tracking-tight text-white"
             aria-hidden="true"
           >
-            OA
+            PM
           </div>
-          <span className="truncate text-lg font-bold tracking-tight" title={t('app_title')}>
+          <span className="truncate text-lg font-semibold tracking-tight" title={t('app_title')}>
             {t('app_title')}
           </span>
-          <span className="hidden border-l border-white/30 pl-2.5 text-sm text-navy-100 lg:inline">
+          <span className="hidden border-l border-white/25 pl-2.5 text-sm text-white/60 lg:inline">
             {t('login.subtitle')}
           </span>
         </div>
@@ -201,14 +213,14 @@ function CaseSwitcher({ cases, onOpenCase, onAllCases }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         data-testid="case-switcher"
-        className="ml-4 hidden min-w-0 max-w-xs items-center gap-2 border-l border-white/30 py-1 pl-4 text-left text-sm hover:underline md:flex"
+        className="ml-4 hidden min-w-0 max-w-xs items-center gap-2 border-l border-white/25 py-1 pl-4 text-left text-sm hover:underline md:flex"
       >
-        <span className="text-navy-100">{t('case_switcher.label')}</span>
+        <span className="text-white/60">{t('case_switcher.label')}</span>
         <span className="truncate font-mono font-semibold">{caseId || t('case_switcher.none')}</span>
         {caseId && (current ? isConfidentialLevel(current.security_level) : true) && (
-          <Lock className="h-3.5 w-3.5 shrink-0 text-purple-200" aria-hidden="true" />
+          <Lock className="h-3.5 w-3.5 shrink-0 text-fuchsia-200" aria-hidden="true" />
         )}
-        <ChevronDown className="h-4 w-4 shrink-0 text-navy-100" aria-hidden="true" />
+        <ChevronDown className="h-4 w-4 shrink-0 text-white/60" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-96">
         <DropdownMenuLabel>{t('case_switcher.choose')}</DropdownMenuLabel>
@@ -245,10 +257,13 @@ function CaseSwitcher({ cases, onOpenCase, onAllCases }) {
 }
 
 function AccountMenu({ session, onLogout }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme, setTheme } = useTheme();
   const isDark = theme === 'dark';
   const isZh = (i18n.language || '').startsWith('zh');
+  // Without an account there is no name and no organisation to show.
+  const isGuest = session?.tenant_id === 'tenant_self';
+  const name = isGuest ? t('shell.guest') : session?.display_name;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -258,24 +273,26 @@ function AccountMenu({ session, onLogout }) {
       >
         <UserRound className="h-5 w-5" aria-hidden="true" />
         <span className="hidden text-left leading-tight lg:block">
-          <span className="block text-sm font-semibold">{session?.display_name}</span>
-          <span className="block text-xs text-navy-100">
+          <span className="block text-sm font-semibold">{name}</span>
+          <span className="block text-xs text-white/60">
             {t(`shell.role_badge.${session?.role || 'attorney'}`, { defaultValue: session?.role })}
           </span>
         </span>
-        <ChevronDown className="h-4 w-4 text-navy-100" aria-hidden="true" />
+        <ChevronDown className="h-4 w-4 text-white/60" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64">
         <div className="px-2.5 py-2">
           <p className="text-xs text-fg-muted">{t('account.signed_in_as')}</p>
-          <p className="text-sm font-medium text-fg">{session?.display_name}</p>
-          <p className="mt-1 text-xs text-fg-muted">
-            {t('account.tenant')}：<span className="font-mono">{session?.tenant_id}</span>
-          </p>
+          <p className="text-sm font-medium text-fg">{name}</p>
+          {!isGuest && (
+            <p className="mt-1 text-xs text-fg-muted">
+              {t('account.tenant')}：<span className="font-mono">{session?.tenant_id}</span>
+            </p>
+          )}
         </div>
         <DropdownMenuSeparator />
         {/* Language + theme live here too so phones can reach them (UX_REVIEW A8). */}
-        <DropdownMenuItem onSelect={() => applyLanguage(isZh ? 'en' : 'zh-TW')}>
+        <DropdownMenuItem onSelect={() => setLanguage(isZh ? 'en' : 'zh-TW')}>
           <Languages className="h-4 w-4" aria-hidden="true" />
           {t('account.language')}：{isZh ? 'English' : '繁體中文'}
         </DropdownMenuItem>
@@ -297,41 +314,14 @@ function AccountMenu({ session, onLogout }) {
 /*  Language / theme                                                          */
 /* -------------------------------------------------------------------------- */
 
-const LANG_KEY = 'pm.lang';
-
-function applyLanguage(lng) {
-  i18n.changeLanguage(lng);
-  if (typeof document !== 'undefined') {
-    document.documentElement.lang = htmlLangFor(lng);
-  }
-  try {
-    localStorage.setItem(LANG_KEY, lng);
-  } catch {
-    /* localStorage may be unavailable (private mode) — non-fatal. */
-  }
-}
-
-/** Restore the language the user picked last time (once per session). */
-function useSavedLanguage() {
-  useEffect(() => {
-    let saved = null;
-    try {
-      saved = localStorage.getItem(LANG_KEY);
-    } catch {
-      saved = null;
-    }
-    applyLanguage(saved || i18n.language || 'zh-TW');
-  }, []);
-}
-
 /** The other language as a plain text link — the way government sites offer it. */
 function LanguageLink() {
-  const { i18n: inst } = useTranslation();
-  const isZh = (inst.language || '').startsWith('zh');
+  const { i18n } = useTranslation();
+  const isZh = (i18n.language || '').startsWith('zh');
   return (
     <button
       type="button"
-      onClick={() => applyLanguage(isZh ? 'en' : 'zh-TW')}
+      onClick={() => setLanguage(isZh ? 'en' : 'zh-TW')}
       lang={isZh ? 'en' : 'zh-Hant-TW'}
       className="hidden rounded-brand px-2 py-1 text-sm text-white underline-offset-4 hover:underline sm:inline"
     >
@@ -352,7 +342,7 @@ function ThemeToggle() {
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
       aria-label={label}
       title={label}
-      className="hidden h-8 w-8 items-center justify-center rounded-brand text-navy-50 hover:bg-white/10 sm:inline-flex"
+      className="hidden h-8 w-8 items-center justify-center rounded-brand text-white/80 hover:bg-white/10 sm:inline-flex"
     >
       {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
     </button>
@@ -395,7 +385,7 @@ function ChainChip({ state, onClick, t }) {
 function ServiceNav({ items, session, trustContext, cases, onWorkspace }) {
   const { t } = useTranslation();
   return (
-    <div className="border-b border-line bg-surface-raised">
+    <div className="glass-bar border-b border-line">
       <div className={cn(CONTAINER, 'flex flex-wrap items-stretch justify-between gap-x-8')}>
         <nav aria-label={t('nav.primary')} data-testid="primary-nav" className="-mb-px flex gap-6 overflow-x-auto">
           {items.map(({ id, to, label }) => (
@@ -405,10 +395,10 @@ function ServiceNav({ items, session, trustContext, cases, onWorkspace }) {
               data-testid={`nav-${id}`}
               className={({ isActive }) =>
                 cn(
-                  'whitespace-nowrap border-b-4 py-3 text-base transition-colors',
+                  'whitespace-nowrap border-b-2 py-3 text-base transition-colors',
                   isActive
-                    ? 'border-accent font-bold text-fg'
-                    : 'border-transparent text-fg-link hover:border-line-strong hover:text-fg'
+                    ? 'border-accent font-semibold text-fg'
+                    : 'border-transparent text-fg-secondary hover:text-fg'
                 )
               }
             >
@@ -430,6 +420,9 @@ function ServiceNav({ items, session, trustContext, cases, onWorkspace }) {
 function TrustStatus({ session, trustContext, cases, onWorkspace }) {
   const { t } = useTranslation();
   const { caseId } = useCurrentCase();
+  // "About this system" recall point for the first-run expectations (item 5):
+  // the mental model needs an in-the-moment reference, not one-time onboarding.
+  const [aboutOpen, setAboutOpen] = useState(false);
   // In the workspace the case being analysed (reported by Analyze) is the one
   // whose routing matters; elsewhere it is the selected case.
   const activeCase = (onWorkspace && trustContext?.caseId) || caseId || '';
@@ -439,8 +432,14 @@ function TrustStatus({ session, trustContext, cases, onWorkspace }) {
   const level = row?.security_level;
   const confidential = activeCase ? (level ? isConfidentialLevel(level) : true) : false;
 
+  // An applicant has one letter and no case list; it is unregistered, so the
+  // gateway treats it as confidential (local model only).
+  const applicant = session?.role === 'applicant';
+
   let routing;
-  if (!activeCase) {
+  if (applicant) {
+    routing = { tone: 'plain', Icon: Lock, label: t('letter.trust_local'), hint: t('letter.trust_local_hint') };
+  } else if (!activeCase) {
     routing = { tone: 'muted', Icon: Cloud, label: t('case_switcher.none'), hint: t('security.unknown_hint') };
   } else if (confidential) {
     routing = {
@@ -459,24 +458,45 @@ function TrustStatus({ session, trustContext, cases, onWorkspace }) {
         testId="trust-redaction"
         Icon={Shield}
         label={
-          maskedCount > 0
-            ? t('shell.trust.redaction_active', { count: maskedCount })
-            : t('shell.trust.redaction_default')
+          applicant
+            ? t('letter.trust_mask')
+            : maskedCount > 0
+              ? t('shell.trust.redaction_active', { count: maskedCount })
+              : t('shell.trust.redaction_default')
         }
-        hint={t('shell.trust.redaction_tooltip')}
+        hint={t(applicant ? 'letter.trust_mask_hint' : 'shell.trust.redaction_tooltip')}
       />
       <TrustItem
         testId="trust-mapping"
         Icon={Server}
-        label={t('shell.trust.mapping_default')}
-        hint={t('shell.trust.mapping_tooltip')}
+        label={applicant ? t('letter.trust_keep') : t('shell.trust.mapping_default')}
+        hint={applicant ? t('letter.trust_keep_hint') : t('shell.trust.mapping_tooltip')}
       />
       <TrustItem testId="trust-routing" Icon={routing.Icon} tone={routing.tone} label={routing.label} hint={routing.hint} />
-      {session?.tenant_id && (
+      {!applicant && <button
+        type="button"
+        data-testid="trust-about"
+        onClick={() => setAboutOpen(true)}
+        className="inline-flex items-center gap-1.5 whitespace-nowrap text-fg-secondary hover:text-fg hover:underline"
+      >
+        <HelpCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+        {t('intro.about_entry')}
+      </button>}
+      {session?.tenant_id && !applicant && (
         <span className="hidden text-fg-muted md:inline">
           {t('shell_extra.tenant')} <span className="font-mono text-fg-secondary">{session.tenant_id}</span>
         </span>
       )}
+      <Dialog open={aboutOpen} onOpenChange={setAboutOpen}>
+        <DialogContent wide closeLabel={t('signoff.close')} data-testid="about-system-dialog">
+          <DialogHeader>
+            <DialogTitle>{t('intro.about_title')}</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <SystemExpectations singleColumn />
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

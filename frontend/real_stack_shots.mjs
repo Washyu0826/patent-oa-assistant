@@ -31,7 +31,7 @@ if (await caseInput.isVisible().catch(() => false)) {
 }
 const patentInput = page.getByPlaceholder(/US\d|TW\d|專利/).first();
 if (await patentInput.isVisible().catch(() => false)) {
-  await patentInput.fill('TW202617461');
+  await patentInput.fill('TW209900000');
 }
 const textarea = page.locator('textarea').filter({ visible: true }).first();
 await textarea.fill(oaText);

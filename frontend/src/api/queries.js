@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { api } from './client.js';
@@ -63,4 +64,26 @@ export function useAnalyze(token) {
   return useMutation({
     mutationFn: (payload) => api.analyze(token, payload),
   });
+}
+
+/**
+ * `mutate({ payload, onStep })` explains a notice step by step (api.explain).
+ * `stop()`, a new start, or leaving the page ends the running one, and with it the
+ * model's work.
+ */
+export function useExplain(token) {
+  const running = useRef(null);
+  const { reset, ...mutation } = useMutation({
+    mutationFn: ({ payload, onStep }) => {
+      running.current?.abort();
+      running.current = new AbortController();
+      return api.explain(token, payload, { onStep, signal: running.current.signal });
+    },
+  });
+  useEffect(() => () => running.current?.abort(), []);
+  const stop = () => {
+    running.current?.abort();
+    reset();
+  };
+  return { ...mutation, stop };
 }

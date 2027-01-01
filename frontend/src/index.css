@@ -32,27 +32,31 @@
     'Noto Serif TC', 'Noto Serif CJK TC', 'Source Han Serif TC', 'Songti TC', Georgia, 'PMingLiU',
     serif;
 
-  /* Primitive brand ramp (DESIGN_SYSTEM §2.1). navy-900 is the pinned brand. */
-  --color-navy-50: #eff6ff;
-  --color-navy-100: #dbeafe;
-  --color-navy-200: #bfdbfe;
-  --color-navy-300: #93c5fd;
-  --color-navy-400: #60a5fa;
-  --color-navy-500: #3b82f6;
-  --color-navy-600: #2563eb;
-  --color-navy-700: #1d4ed8;
-  --color-navy-800: #1e40af;
-  --color-navy-900: #1e3a8a;
-  --color-navy-950: #172554;
+  /* Primitive brand ramp (DESIGN_SYSTEM §2.1 + 2026-12-21 Apple re-skin).
+     Apple system-blue family: 600 = systemBlue light #007AFF, 500 = systemBlue
+     dark #0A84FF, 700 = Apple link blue #0066CC. Utility names stay `navy-*`
+     so no component churn. */
+  --color-navy-50: #f2f8ff;
+  --color-navy-100: #deeeff;
+  --color-navy-200: #b8dbff;
+  --color-navy-300: #85c2ff;
+  --color-navy-400: #409cff;
+  --color-navy-500: #0a84ff;
+  --color-navy-600: #007aff;
+  --color-navy-700: #0066cc;
+  --color-navy-800: #0055a8;
+  --color-navy-900: #003e7e;
+  --color-navy-950: #002952;
 
-  /* Official-document style (2026-10-01): near-square corners, no resting
-     shadows — rules and headings carry structure, not floating cards. */
-  --radius-brand: 3px;
+  /* Apple HIG shape language (2026-12-21): generous continuous-feeling corners.
+     One knob — every card, button and chip reads it. */
+  --radius-brand: 12px;
 
-  /* Elevation: only overlays (popover, dialog) lift off the page. */
-  --shadow-elev-1: none;
-  --shadow-elev-2: 0 4px 8px -2px rgba(15, 23, 42, 0.08);
-  --shadow-elev-3: 0 12px 24px -8px rgba(15, 23, 42, 0.12);
+  /* Elevation, Apple-style: cards rest on a whisper of shadow instead of a
+     border; overlays lift with soft, large-radius blurs. */
+  --shadow-elev-1: 0 1px 2px rgba(0, 0, 0, 0.05), 0 2px 8px rgba(0, 0, 0, 0.04);
+  --shadow-elev-2: 0 1px 3px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.1);
+  --shadow-elev-3: 0 4px 12px rgba(0, 0, 0, 0.08), 0 24px 64px rgba(0, 0, 0, 0.18);
 
   --ease-out-snappy: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -88,10 +92,10 @@
   --color-brand-soft: var(--cw-brand-soft);
   --color-brand-fg: var(--cw-brand-fg);
   /* Filled controls (primary buttons, selected chips). Separate from brand so
-     the dark top bar can stay navy-950 while dark-mode buttons stay visible. */
+     the dark top bar can stay ink-dark while buttons stay Apple blue. */
   --color-primary: var(--cw-primary);
   --color-primary-hover: var(--cw-primary-hover);
-  /* Warm accent — the single non-navy brand colour (P2). */
+  /* Accent — systemBlue proper (#007AFF / #0A84FF). */
   --color-accent: var(--cw-accent);
 
   /* Text. fg-muted is the floor for readable text and only at ≥ 14px. */
@@ -106,7 +110,8 @@
   --color-line-subtle: var(--cw-line-subtle);
   --color-line-strong: var(--cw-line-strong);
 
-  /* Status (fg on the matching soft bg is ≥ 4.5:1) */
+  /* Status (light mode uses Apple's "accessible" variants so fg on white and
+     on the matching soft bg stays ≥ 4.5:1) */
   --color-success: var(--cw-success);
   --color-success-soft: var(--cw-success-soft);
   --color-warning: var(--cw-warning);
@@ -122,73 +127,83 @@
 
 @layer base {
   :root {
-    --cw-surface: #f8fafc; /* slate-50  — app canvas */
+    /* Native widgets (scrollbars, selects, date pickers) follow the theme. */
+    color-scheme: light;
+
+    /* Apple light (2026-12-21): systemGroupedBackground canvas, white cards —
+       layer contrast carries the edges, not borders. */
+    --cw-surface: #f2f2f7; /* systemGroupedBackground */
     --cw-surface-raised: #ffffff; /* cards, panes, popovers */
-    --cw-surface-sunken: #f1f5f9; /* slate-100 — inset wells */
-    --cw-surface-hover: #f1f5f9;
-    --cw-brand: #1e3a8a; /* navy-900 */
-    --cw-brand-hover: #1e40af; /* navy-800 */
-    --cw-brand-soft: #eff6ff; /* navy-50 */
-    --cw-brand-fg: #1e3a8a;
-    --cw-primary: #1e3a8a; /* white text 10.4:1 */
-    --cw-primary-hover: #1e40af;
-    --cw-accent: #d97706; /* amber-600 */
+    --cw-surface-sunken: #e8e8ed; /* inset wells */
+    --cw-surface-hover: #e8e8ed;
+    --cw-brand: #1d1d1f; /* Apple ink — the dark glass nav (apple.com style) */
+    --cw-brand-hover: #2d2d30;
+    --cw-brand-soft: #f2f8ff; /* blue-50 */
+    --cw-brand-fg: #0066cc; /* Apple link blue — 5.6:1 on white */
+    --cw-primary: #0071e3; /* apple.com button blue — white text 4.7:1 */
+    --cw-primary-hover: #0077ed; /* Apple hovers brighter, not darker */
+    --cw-accent: #007aff; /* systemBlue */
 
-    --cw-fg: #0f172a; /* slate-900 18.7:1 */
-    --cw-fg-secondary: #334155; /* slate-700 9.3:1 */
-    --cw-fg-muted: #64748b; /* slate-500 4.6:1 */
+    --cw-fg: #1d1d1f; /* Apple ink 16.0:1 */
+    --cw-fg-secondary: #515154; /* 7.9:1 */
+    --cw-fg-muted: #6e6e73; /* Apple web secondary 5.1:1 */
     --cw-fg-inverted: #ffffff;
-    --cw-fg-link: #0369a1; /* sky-700 */
+    --cw-fg-link: #0066cc; /* underline keeps links ≠ brand text */
 
-    --cw-line: #e2e8f0; /* slate-200 */
-    --cw-line-subtle: #f1f5f9; /* slate-100 */
-    --cw-line-strong: #cbd5e1; /* slate-300 */
+    --cw-line: #d2d2d7; /* Apple hairline */
+    --cw-line-subtle: #e8e8ed;
+    --cw-line-strong: #86868b; /* Apple gray */
 
-    --cw-success: #047857; /* emerald-700 */
-    --cw-success-soft: #ecfdf5;
-    --cw-warning: #b45309; /* amber-700 */
-    --cw-warning-soft: #fffbeb;
-    --cw-danger: #be123c; /* rose-700 */
-    --cw-danger-soft: #fff1f2;
-    --cw-info: #0369a1; /* sky-700 */
-    --cw-info-soft: #f0f9ff;
-    --cw-confidential: #7e22ce; /* purple-700 */
-    --cw-confidential-soft: #faf5ff;
+    --cw-success: #248a3d; /* systemGreen accessible */
+    --cw-success-soft: #e8f7ed;
+    --cw-warning: #c93400; /* systemOrange accessible */
+    --cw-warning-soft: #fff1e8;
+    --cw-danger: #d70015; /* systemRed accessible */
+    --cw-danger-soft: #ffebeb;
+    --cw-info: #008299; /* systemTeal accessible — distinct from primary blue */
+    --cw-info-soft: #e8f6f9;
+    /* Brand is ink-neutral, so confidentiality owns purple. */
+    --cw-confidential: #8944ab; /* systemPurple accessible */
+    --cw-confidential-soft: #f6eefb;
   }
 
   .dark {
-    --cw-surface: #020617; /* slate-950 */
-    --cw-surface-raised: #0f172a; /* slate-900 */
-    --cw-surface-sunken: #0b1222;
-    --cw-surface-hover: #1e293b;
-    --cw-brand: #172554; /* navy-950 */
-    --cw-brand-hover: #1e3a8a;
-    --cw-brand-soft: rgba(30, 58, 138, 0.35);
-    --cw-brand-fg: #93c5fd; /* navy-300 */
-    --cw-primary: #1d4ed8; /* blue-700 — white text 6.7:1, visible on slate-900 */
-    --cw-primary-hover: #2563eb;
-    --cw-accent: #f59e0b;
+    color-scheme: dark;
 
-    --cw-fg: #f8fafc;
-    --cw-fg-secondary: #cbd5e1;
-    --cw-fg-muted: #94a3b8;
-    --cw-fg-inverted: #0f172a;
-    --cw-fg-link: #38bdf8;
+    /* Apple dark: pure-black canvas, #1C1C1E elevated cards (HIG dark palette). */
+    --cw-surface: #000000;
+    --cw-surface-raised: #1c1c1e; /* secondarySystemGroupedBackground */
+    --cw-surface-sunken: #0d0d0f;
+    --cw-surface-hover: #2c2c2e;
+    --cw-brand: #161617; /* apple.com dark nav */
+    --cw-brand-hover: #2c2c2e;
+    --cw-brand-soft: rgba(10, 132, 255, 0.22);
+    --cw-brand-fg: #409cff;
+    /* systemBlue dark, as Apple ships it (HIG uses white text on it as-is). */
+    --cw-primary: #0a84ff;
+    --cw-primary-hover: #2997ff;
+    --cw-accent: #0a84ff;
 
-    --cw-line: #334155;
-    --cw-line-subtle: #1e293b;
-    --cw-line-strong: #475569;
+    --cw-fg: #f5f5f7; /* Apple web white */
+    --cw-fg-secondary: #d1d1d6;
+    --cw-fg-muted: #98989d; /* ≥ 4.6:1 on raised #1c1c1e */
+    --cw-fg-inverted: #1d1d1f;
+    --cw-fg-link: #2997ff; /* apple.com dark link */
 
-    --cw-success: #6ee7b7;
-    --cw-success-soft: rgba(6, 78, 59, 0.35);
-    --cw-warning: #fcd34d;
-    --cw-warning-soft: rgba(120, 53, 15, 0.35);
-    --cw-danger: #fda4af;
-    --cw-danger-soft: rgba(136, 19, 55, 0.35);
-    --cw-info: #7dd3fc;
-    --cw-info-soft: rgba(12, 74, 110, 0.35);
-    --cw-confidential: #d8b4fe;
-    --cw-confidential-soft: rgba(88, 28, 135, 0.35);
+    --cw-line: #38383a; /* Apple dark separator */
+    --cw-line-subtle: #2c2c2e;
+    --cw-line-strong: #58585c;
+
+    --cw-success: #30d158;
+    --cw-success-soft: rgba(48, 209, 88, 0.16);
+    --cw-warning: #ff9f0a;
+    --cw-warning-soft: rgba(255, 159, 10, 0.15);
+    --cw-danger: #ff453a;
+    --cw-danger-soft: rgba(255, 69, 58, 0.18);
+    --cw-info: #64d2ff;
+    --cw-info-soft: rgba(100, 210, 255, 0.14);
+    --cw-confidential: #bf5af2; /* systemPurple dark */
+    --cw-confidential-soft: rgba(191, 90, 242, 0.2);
   }
 
   /* Tailwind v4 defaults borders to currentColor; keep the v3 look. */
@@ -232,12 +247,36 @@
 
   /* Global keyboard focus ring — keyboard / programmatic focus only. */
   :focus-visible {
-    outline: 2px solid #1d4ed8; /* navy-700 */
+    outline: 2px solid #007aff; /* systemBlue */
     outline-offset: 2px;
-    border-radius: 2px;
+    border-radius: 4px;
   }
   .dark :focus-visible {
-    outline-color: #60a5fa; /* navy-400 */
+    outline-color: #0a84ff;
+  }
+
+  /* Text selection in system blue — small Apple fidelity cue. */
+  ::selection {
+    background-color: color-mix(in srgb, var(--cw-accent) 24%, transparent);
+  }
+
+  /* Precision scrollbars: thin, rounded, quiet; track invisible. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--cw-fg) 24%, transparent) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: color-mix(in srgb, var(--cw-fg) 24%, transparent);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
   }
 
   /* WCAG 2.3.3: remove non-essential motion entirely, not "subtle" motion. */
@@ -254,46 +293,207 @@
 }
 
 @layer components {
-  /* Ruled table: heavy rule under the header, hairlines between rows, no
-     zebra / grey header block. Used by every list page. */
+  /* Inset-grouped list (Apple HIG, 2026-12-21): the table IS the card —
+     rounded, raised, hairline separators, quiet small-caps-weight header,
+     soft row hover. Used by every list page. */
   .doc-table {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: 0.875rem;
     text-align: left;
+    background: var(--cw-surface-raised);
+    border-radius: var(--radius-brand);
+    box-shadow: var(--shadow-elev-1);
+    overflow: hidden;
   }
   .doc-table > thead > tr > th {
-    padding: 0.5rem 0.75rem;
-    border-bottom: 2px solid var(--cw-fg);
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid var(--cw-line-subtle);
+    font-size: 0.75rem;
     font-weight: 600;
-    color: var(--cw-fg);
+    letter-spacing: 0.02em;
+    color: var(--cw-fg-muted);
     white-space: nowrap;
     vertical-align: bottom;
   }
   .doc-table > tbody > tr > th,
   .doc-table > tbody > tr > td {
-    padding: 0.75rem;
-    border-bottom: 1px solid var(--cw-line);
+    padding: 0.875rem 1rem;
+    border-top: 1px solid var(--cw-line-subtle);
     vertical-align: top;
+  }
+  .doc-table > tbody > tr:first-child > :is(th, td) {
+    border-top: 0;
   }
   .doc-table > tbody > tr > th {
     font-weight: 500;
   }
-  .doc-table > :is(thead, tbody) > tr > :first-child {
-    padding-left: 0;
+  .doc-table > tbody > tr {
+    transition: background-color 120ms ease;
   }
-  .doc-table > :is(thead, tbody) > tr > :last-child {
-    padding-right: 0;
+  .doc-table > tbody > tr:hover {
+    background-color: color-mix(in srgb, var(--cw-fg) 4%, transparent);
+  }
+  /* Belt-and-braces corner rounding for engines that don't clip tables. */
+  .doc-table > thead > tr:first-child > th:first-child {
+    border-top-left-radius: var(--radius-brand);
+  }
+  .doc-table > thead > tr:first-child > th:last-child {
+    border-top-right-radius: var(--radius-brand);
+  }
+  .doc-table > tbody > tr:last-child > :is(th, td):first-child {
+    border-bottom-left-radius: var(--radius-brand);
+  }
+  .doc-table > tbody > tr:last-child > :is(th, td):last-child {
+    border-bottom-right-radius: var(--radius-brand);
   }
 }
 
 @layer utilities {
-  /* Sentence provenance highlights (DraftEditor): AI = navy, attorney = emerald. */
+  /* Page entrance: content settles in with a soft rise (Apple's sheet feel).
+     Finite, ≤ 400ms, removed wholesale by the reduced-motion rule above, and
+     fast-forwarded to its final frame by Playwright's animations:'disabled'. */
+  .page-enter {
+    animation: page-enter 360ms var(--ease-out-snappy) both;
+  }
+  @keyframes page-enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  /* 標楷體 is the typeface of Taiwanese government letters — recognised before
+     a word is read. Rule for the whole product: the office's own words are set
+     in it, our words never are. */
+  .font-kai {
+    font-family: 'DFKai-SB', 'BiauKai', 'BiauKaiTC', 'TW-Kai', '標楷體', 'Noto Serif TC', serif;
+  }
+  /* A highlighter drawn left to right, line by line where the text wraps. */
+  .sweep {
+    background-color: transparent;
+    background-image: linear-gradient(#cfe6ff, #cfe6ff);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    border-radius: 2px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    animation: sweep 800ms var(--ease-out-snappy) both;
+  }
+  @keyframes sweep {
+    from {
+      background-size: 0% 100%;
+    }
+  }
+  .note-in {
+    animation: note-in 480ms var(--ease-out-snappy) both;
+  }
+  @keyframes note-in {
+    from {
+      opacity: 0;
+      transform: translateX(-10px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sweep,
+    .note-in {
+      animation-delay: 0s !important;
+    }
+  }
+
+  /* Skeleton shimmer: a light sweep across a quiet well — reads as "loading",
+     not as content. Infinite animations are cancelled (= flat well) under
+     reduced motion and in visual-test captures. */
+  .skeleton-shimmer {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--cw-surface-sunken);
+  }
+  .skeleton-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--cw-fg) 7%, transparent),
+      transparent
+    );
+    animation: skeleton-shimmer 1.8s ease-in-out infinite;
+  }
+  @keyframes skeleton-shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  /* Sign-in hero: a faint system-blue halo bleeding from the top edge. */
+  .hero-glow {
+    background-image: radial-gradient(
+      64rem 36rem at 50% -14rem,
+      color-mix(in srgb, var(--cw-accent) 13%, transparent),
+      transparent 70%
+    );
+  }
+
+  /* Sentence provenance highlights (DraftEditor): AI = blue, attorney = green. */
   .ai-line {
-    background: linear-gradient(180deg, transparent 60%, rgba(59, 130, 246, 0.18) 60%);
+    background: linear-gradient(180deg, transparent 60%, rgba(64, 156, 255, 0.28) 60%);
   }
   .attorney-line {
     background: linear-gradient(180deg, transparent 60%, rgba(34, 197, 94, 0.22) 60%);
+  }
+
+  /* --- Apple frosted chrome (2026-12-21) ------------------------------- */
+  /* Dark glass navigation, apple.com style: works over light and dark pages. */
+  .glass-nav {
+    background-color: color-mix(in srgb, var(--cw-brand) 84%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+  /* Light frosted bar (secondary navigation, sticky toolbars). */
+  .glass-bar {
+    background-color: color-mix(in srgb, var(--cw-surface-raised) 72%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  /* Liquid Glass floating layer (dropdowns, popovers, dialogs): deep blur,
+     translucency, and a light-catching inner edge. Keep content on top of it
+     ≥ 14px — the blur guarantees legibility, not contrast. */
+  .liquid-glass {
+    background-color: color-mix(in srgb, var(--cw-surface-raised) 80%, transparent);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+      var(--shadow-elev-2);
+  }
+  /* Modal weight: same glass, bigger lift. Declared after .liquid-glass so it
+     wins when both classes are present. */
+  .liquid-glass-modal {
+    background-color: color-mix(in srgb, var(--cw-surface-raised) 86%, transparent);
+    -webkit-backdrop-filter: blur(32px) saturate(180%);
+    backdrop-filter: blur(32px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+      var(--shadow-elev-3);
+  }
+  .dark .liquid-glass {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      var(--shadow-elev-2);
+  }
+  .dark .liquid-glass-modal {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      var(--shadow-elev-3);
   }
 }
 
@@ -305,7 +505,7 @@
   }
   body {
     background: #ffffff;
-    color: #0f172a;
+    color: #1d1d1f;
     font-family: var(--font-serif);
   }
 }

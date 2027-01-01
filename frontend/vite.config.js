@@ -38,11 +38,52 @@ const API_PATH_PREFIX = (() => {
   return p;
 })();
 
-export default defineConfig({
+/**
+ * The texts of the default language are needed before anything is drawn, but only the
+ * script knows their file. Announced in the page itself, both downloads start at once;
+ * and the size budget (scripts/check-bundle.mjs) counts them, as the reader does.
+ */
+function preloadTexts() {
+  let base = '/';
+  return {
+    name: 'preload-texts',
+    configResolved: (config) => {
+      base = config.base;
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler: (_html, { bundle }) => {
+        const texts = Object.values(bundle ?? {}).find((file) => file.name === 'zh-TW');
+        if (!texts) return [];
+        const attrs = { rel: 'modulepreload', crossorigin: true, href: base + texts.fileName };
+        return [{ tag: 'link', attrs, injectTo: 'head' }];
+      },
+    },
+  };
+}
+
+/** GitHub Pages knows no routes: an address inside the trial gets this page, and the
+ *  router takes it from there. */
+const pageForAnyAddress = {
+  name: 'page-for-any-address',
+  generateBundle: {
+    order: 'post',
+    handler(_options, bundle) {
+      const { source } = bundle['index.html'];
+      this.emitFile({ type: 'asset', fileName: '404.html', source });
+    },
+  },
+};
+
+export default defineConfig(({ mode }) => ({
+  // The web trial lies under the repository's name on GitHub Pages.
+  base: mode === 'trial' ? '/patent-oa-assistant/' : '/',
   // Tailwind v4 runs as a first-party Vite plugin (no PostCSS/autoprefixer).
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), preloadTexts(), mode === 'trial' && pageForAnyAddress],
   server: {
     port: 5173,
+    // The web trial carries the backend's own check of a sentence (src/trial/check.js).
+    fs: mode === 'trial' ? { allow: ['..'] } : {},
     proxy: {
       // Proxy gateway calls so we can hit /api/* from the SPA without CORS
       // friction.
@@ -84,4 +125,4 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.js'],
     css: false,
   },
-});
+}));

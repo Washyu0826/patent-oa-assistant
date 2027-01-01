@@ -89,7 +89,7 @@ function renderApp() {
       <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
-            <MemoryRouter initialEntries={['/login']}>
+            <MemoryRouter initialEntries={['/login?demo']}>
               <App />
               <ToastViewport />
             </MemoryRouter>
@@ -107,6 +107,10 @@ async function loginAndOpenWorkspace() {
   return screen.findByTestId('analyze-submit', {}, { timeout: 5000 });
 }
 
+// Single waits below may take 5 s on a loaded machine; the default limit for a
+// whole test is also 5 s, which would make them unreachable.
+vi.setConfig({ testTimeout: 20_000 });
+
 describe('App render stability', () => {
   it('the workspace settles: no commits while the attorney does nothing', async () => {
     let commits = 0;
@@ -116,7 +120,7 @@ describe('App render stability', () => {
           <I18nextProvider i18n={i18n}>
             <QueryClientProvider client={queryClient}>
               <ThemeProvider>
-                <MemoryRouter initialEntries={['/login']}>
+                <MemoryRouter initialEntries={['/login?demo']}>
                   <App />
                   <ToastViewport />
                 </MemoryRouter>

@@ -129,7 +129,7 @@ test.describe('Upload flow', () => {
     await expect(dz).toBeEnabled();
   });
 
-  test('dragover highlights the drop zone (navy state)', async ({ page }) => {
+  test('dragover highlights the drop zone', async ({ page }) => {
     await openUpload(page);
 
     const dz = visibleMain(page)
@@ -137,24 +137,24 @@ test.describe('Upload flow', () => {
       .first();
     await expect(dz).toBeVisible();
 
-    // Idle: slate border, no navy background. Dispatch real drag events with a
+    // Idle: no accent border or tint. Dispatch real drag events with a
     // genuine DataTransfer (constructed in-page) so React's onDragOver fires and
     // flips the highlight state — a plain-object dataTransfer can't be coerced
     // into a DragEvent by Playwright's dispatchEvent.
-    await expect(dz).not.toHaveClass(/bg-navy-50/);
+    await expect(dz).not.toHaveClass(/bg-brand-soft/);
     await dz.evaluate((el) => {
       const dt = new DataTransfer();
       el.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
     });
-    await expect(dz).toHaveClass(/border-navy-400/);
-    await expect(dz).toHaveClass(/bg-navy-50/);
+    await expect(dz).toHaveClass(/border-accent/);
+    await expect(dz).toHaveClass(/bg-brand-soft/);
 
     // dragleave clears the highlight again.
     await dz.evaluate((el) => {
       const dt = new DataTransfer();
       el.dispatchEvent(new DragEvent('dragleave', { bubbles: true, cancelable: true, dataTransfer: dt }));
     });
-    await expect(dz).not.toHaveClass(/bg-navy-50/);
+    await expect(dz).not.toHaveClass(/bg-brand-soft/);
   });
 
   test('upload renders preview: per-page text, OCR badge, element table, PDF frame', async ({

@@ -75,6 +75,25 @@ export async function mockLogin(page, user, opts = {}) {
 }
 
 /** Stable default for /api/v1/quota — used after a successful login. */
+/** Mock POST /api/v1/auth/guest — someone who files on their own, no account. */
+export async function mockGuest(page, opts = {}) {
+  await page.route('**/api/v1/auth/guest', (route) =>
+    route.fulfill({
+      status: opts.status || 200,
+      contentType: 'application/json',
+      body: JSON.stringify(
+        opts.body || {
+          token: 'fake-token-guest',
+          user_id: 'guest-0011223344556677',
+          tenant_id: 'tenant_self',
+          role: 'applicant',
+          display_name: '訪客',
+        }
+      ),
+    })
+  );
+}
+
 export function defaultQuota(overrides = {}) {
   return {
     user_daily_used: 1500,
@@ -247,6 +266,85 @@ export function mockAnalyze(page, response = defaultAnalysisResponse()) {
   // that need to assert on the request body read `.capture` instead.
   installed.capture = capture;
   return installed;
+}
+
+/** The lines POST /v1/oa/explain sends on the way to the finished answer `result`. */
+export function explanationLines(result) {
+  const ex = result.plain_explanation;
+  const upTo = (asked) => ({
+    asked,
+    issues: ex.issues.filter((i) => i.objection < asked),
+    removed: ex.removed.filter((r) => Number.isInteger(r.objection) && r.objection < asked),
+    uncovered: ex.uncovered.filter((u) => u.objection < asked),
+    unanswered: 0,
+  });
+  return [
+    { ...result, plain_explanation: { ...ex, ...upTo(0), model_used: 'none', read_twice: false } },
+    ...ex.objections.map((_, n) => ({
+      plain_explanation: { ...upTo(n + 1), model_used: ex.model_used, read_twice: ex.read_twice },
+    })),
+    { plain_explanation: ex },
+    { done: true },
+  ];
+}
+
+/** Mock POST /api/v1/oa/explain, all lines at once. Same contract as mockAnalyze. */
+export function mockExplain(page, result) {
+  let resolveCapture;
+  const capture = new Promise((r) => {
+    resolveCapture = r;
+  });
+  const installed = page.route('**/api/v1/oa/explain', (route) => {
+    resolveCapture(route.request().postDataJSON());
+    return route.fulfill(
+      result.status >= 400
+        ? { status: result.status, contentType: 'application/json', body: JSON.stringify(result.body) }
+        : {
+            contentType: 'application/x-ndjson',
+            body: explanationLines(result)
+              .map((line) => `${JSON.stringify(line)}\n`)
+              .join(''),
+          }
+    );
+  });
+  installed.capture = capture;
+  return installed;
+}
+
+/**
+ * The same endpoint, with the test holding the pen: `send(line)` lets one more line
+ * arrive, `cut()` loses the connection, `left()` tells whether the page has gone away.
+ * (page.route can only answer in one piece.) Install it before the page loads.
+ */
+export async function liveExplain(page) {
+  await page.addInitScript(() => {
+    const real = window.fetch;
+    window.__explain = { calls: 0, left: false };
+    window.fetch = (url, init) => {
+      if (!String(url).endsWith('/v1/oa/explain')) return real(url, init);
+      const live = window.__explain;
+      live.calls += 1;
+      const body = new ReadableStream({
+        start(c) {
+          live.send = (line) => c.enqueue(new TextEncoder().encode(`${JSON.stringify(line)}\n`));
+          live.end = () => c.close();
+          live.cut = () => c.error(new TypeError('connection lost'));
+          init.signal.addEventListener('abort', () => {
+            live.left = true;
+            c.error(new DOMException('aborted', 'AbortError'));
+          });
+        },
+      });
+      return Promise.resolve(new Response(body));
+    };
+  });
+  return {
+    send: (line) => page.evaluate((l) => window.__explain.send(l), line),
+    end: () => page.evaluate(() => window.__explain.end()),
+    cut: () => page.evaluate(() => window.__explain.cut()),
+    left: () => page.evaluate(() => window.__explain.left),
+    calls: () => page.evaluate(() => window.__explain.calls),
+  };
 }
 
 /**
@@ -626,11 +724,22 @@ export async function interceptApiCalls(page) {
  * client-side navigation (nav rail click) — a page.goto() would reload the
  * SPA and drop the session. Attorneys land on /home first.
  */
-export async function loginAsAlice(page, path = '/analyze') {
+export async function loginAsAlice(page, path = '/analyze', { presetIntro = true } = {}) {
+  // Preset the first-run-card flag so existing specs and visual baselines do
+  // not see the expectation card. first_run.spec.js opts out to test the card.
+  if (presetIntro) {
+    await page.addInitScript(() => {
+      try {
+        window.localStorage.setItem('pm.intro.v1', '1');
+      } catch {
+        /* storage may be unavailable */
+      }
+    });
+  }
   await mockLogin(page, 'alice');
   await mockQuota(page);
   await mockCases(page);
-  await page.goto('/');
+  await page.goto('/login?demo');
   await page.getByRole('button', { name: /Alice/ }).click();
   await page.waitForURL(/\/home/, { timeout: 5000 });
   await gotoNav(page, path);

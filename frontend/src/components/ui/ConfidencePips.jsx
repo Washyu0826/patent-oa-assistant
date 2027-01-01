@@ -6,6 +6,10 @@ import { PIP_MAX, confidencePips } from '../../lib/confidence.js';
  * thresholds and why this replaces the percentage. `labelKey` names what is
  * being rated (e.g. 'confidence.kind.parse'); the exact % stays available via
  * aria-label / title.
+ *
+ * @deprecated No render call sites since the UX item-2 revamp — model
+ * self-confidence is no longer displayed (see lib/verifyMethod.js). Kept until
+ * the next cleanup pass because confidence.test.js still covers the lib.
  */
 export default function ConfidencePips({ score, labelKey }) {
   const { t } = useTranslation();

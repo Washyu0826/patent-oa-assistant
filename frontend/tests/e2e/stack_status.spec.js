@@ -20,7 +20,7 @@ async function loginAsDave(page) {
   await mockQuota(page);
   await mockAuditRecent(page);
   await mockAuditVerify(page);
-  await page.goto('/');
+  await page.goto('/login?demo');
   await page.getByRole('button', { name: /Dave/ }).click();
   await page.waitForURL(/\/audit/, { timeout: 5000 });
 }

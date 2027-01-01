@@ -118,7 +118,7 @@ export default function ResponseExportCard({
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
               disabled={!ready}
-              className="mt-0.5 h-4 w-4 rounded border-line-strong accent-navy-900"
+              className="mt-0.5 h-4 w-4 rounded border-line-strong accent-navy-900 dark:accent-navy-400"
               data-testid="response-export-confirm"
             />
             <span>{t('response_export.confirm')}</span>

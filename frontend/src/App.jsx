@@ -1,8 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 
-import Login from './components/Login.jsx';
-import AppShell from './components/AppShell.jsx';
+import Landing from './components/Landing.jsx';
 import { PageLoading } from './components/PageLoading.jsx';
 import RouteErrorBoundary from './components/RouteErrorBoundary.jsx';
 import { CurrentCaseProvider, useCurrentCase } from './lib/currentCase.jsx';
@@ -10,41 +9,50 @@ import { WorkspaceProvider } from './lib/workspace.jsx';
 import { SESSION_EXPIRED_EVENT, api } from './api/client.js';
 import { queryClient } from './lib/queryClient.js';
 import { toast } from './lib/toast.jsx';
+import { TRIAL } from './lib/trial.js';
 import i18n from './lib/i18n.js';
 
 // 設計系統審稿頁（/design）— 內部用，lazy load 讓它不進主 bundle。
 const DesignSystem = lazy(() => import('./components/DesignSystem.jsx'));
 
-// Every signed-in page loads on demand (research 09 FE-L4): the first load
-// was one 368 KB chunk with every page in it, so an auditor downloaded the
-// whole analysis workspace before seeing the audit log. The login screen and
-// the shell stay in the entry chunk — they are the first paint.
+// Only the public front page is in the first download; everything behind it, the shell
+// and the sign-in page included, loads on demand (research 09 FE-L4). What a visitor
+// needs next is fetched while they read (usePrefetch).
+const loadShell = () => import('./components/AppShell.jsx');
+const loadLogin = () => import('./components/Login.jsx');
 const loadAnalyze = () => import('./components/Analyze.jsx');
 const loadAuditView = () => import('./components/AuditView.jsx');
 const loadCaseAdmin = () => import('./components/CaseAdmin.jsx');
 const loadHome = () => import('./components/pages/Home.jsx');
 const loadCases = () => import('./components/pages/Cases.jsx');
+const loadLetter = () => import('./components/pages/Letter.jsx');
+const AppShell = lazy(loadShell);
+const Login = lazy(loadLogin);
 const Analyze = lazy(loadAnalyze);
 const AuditView = lazy(loadAuditView);
 const CaseAdmin = lazy(loadCaseAdmin);
 const Home = lazy(loadHome);
 const Cases = lazy(loadCases);
+const Letter = lazy(loadLetter);
 
-// The pages each role's navigation leads to, fetched while the browser is
-// idle right after sign-in (review W2b-E2). Two reasons: the first click needs
-// no download, and an open tab keeps working across a redeploy — the new
-// image no longer serves the old hashed chunk files, and a chunk fetched only
-// later would 404 (and a reload signs the user out: the session is memory-only).
-const PAGES_FOR_ROLE = {
+// Where each reader goes next, fetched while the browser is idle (review W2b-E2).
+// Two reasons: the click needs no download, and an open tab keeps working across a
+// redeploy — the new image no longer serves the old hashed chunk files, and a chunk
+// fetched only later would 404 (and a reload signs the user out: the session is
+// memory-only).
+const NEXT_FOR = {
+  '/': [loadShell, loadLetter],
+  '/login': [loadShell],
   attorney: [loadHome, loadAnalyze, loadCases],
   paralegal: [loadHome, loadAnalyze, loadCases],
   auditor: [loadAuditView, loadCases],
   it_admin: [loadCaseAdmin, loadAuditView],
+  applicant: [loadLetter],
 };
 
-function usePrefetchPages(role) {
+function usePrefetch(reader) {
   useEffect(() => {
-    const loaders = PAGES_FOR_ROLE[role];
+    const loaders = NEXT_FOR[reader];
     if (!loaders) return undefined;
     const run = () => loaders.forEach((load) => load().catch(() => {}));
     if (typeof window.requestIdleCallback === 'function') {
@@ -53,7 +61,7 @@ function usePrefetchPages(role) {
     }
     const id = setTimeout(run, 1500);
     return () => clearTimeout(id);
-  }, [role]);
+  }, [reader]);
 }
 
 function DesignRoute() {
@@ -69,6 +77,7 @@ function DesignRoute() {
  *   • attorney / paralegal → /home         (deadlines + cases)
  *   • auditor              → /audit        (read-only audit log)
  *   • it_admin             → /admin/cases  (case registry)
+ *   • applicant            → /letter       (their own notice, explained)
  */
 function landingPathForRole(role) {
   switch (role) {
@@ -76,6 +85,8 @@ function landingPathForRole(role) {
       return '/audit';
     case 'it_admin':
       return '/admin/cases';
+    case 'applicant':
+      return '/letter';
     default:
       return '/home';
   }
@@ -104,7 +115,7 @@ export default function App() {
   const [trustContext, setTrustContext] = useState({ caseId: '', maskedEntityCount: 0 });
   // Keys the per-page error boundary: navigating away clears a page's error.
   const { pathname } = useLocation();
-  usePrefetchPages(session?.role);
+  usePrefetch(session?.role || pathname);
 
   const handleLogout = useCallback(() => {
     setSession((cur) => {
@@ -136,13 +147,23 @@ export default function App() {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
+  if (!session && TRIAL) {
+    return (
+      <Routes>
+        <Route path="/" element={<FrontRoute onSession={setSession} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    );
+  }
   if (!session) {
-    // Login + the design-system review page are the only public routes.
+    // Public: the front page (applicants), firm sign-in, the design review page.
     return (
       <Routes>
         <Route path="/login" element={<LoginRoute onLogin={setSession} />} />
         <Route path="/design" element={<DesignRoute />} />
-        <Route path="*" element={<LoginRoute onLogin={setSession} />} />
+        <Route path="/" element={<FrontRoute onSession={setSession} />} />
+        <Route path="/letter" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     );
   }
@@ -154,6 +175,7 @@ export default function App() {
     // Keyed by user so a new login never inherits the previous user's case.
     <CurrentCaseProvider key={session.user_id || session.display_name}>
       <WorkspaceProvider>
+      <Suspense fallback={<PageLoading />}>
       <AppShell session={session} onLogout={handleLogout} trustContext={trustContext}>
         <RouteErrorBoundary key={pathname}>
         <Suspense fallback={<PageLoading />}>
@@ -172,8 +194,15 @@ export default function App() {
               }
             />
           )}
-          {session.role !== 'it_admin' && <Route path="/cases" element={<Cases session={session} />} />}
-          <Route path="/audit" element={<AuditRoute session={session} onLogout={handleLogout} />} />
+          {session.role === 'applicant' && (
+            <Route path="/letter" element={<Letter session={session} onLogout={handleLogout} />} />
+          )}
+          {!['it_admin', 'applicant'].includes(session.role) && (
+            <Route path="/cases" element={<Cases session={session} />} />
+          )}
+          {session.role !== 'applicant' && (
+            <Route path="/audit" element={<AuditRoute session={session} onLogout={handleLogout} />} />
+          )}
           {/* Q27 case-registry admin — only mounted for it_admin (the gateway
               403s every other role as well). */}
           {session.role === 'it_admin' && (
@@ -185,8 +214,28 @@ export default function App() {
         </Suspense>
         </RouteErrorBoundary>
       </AppShell>
+      </Suspense>
       </WorkspaceProvider>
     </CurrentCaseProvider>
+  );
+}
+
+function FrontRoute({ onSession }) {
+  const navigate = useNavigate();
+  const { hash } = useLocation();
+  // An e-mailed sign-in link that points at the bare origin still works.
+  if (new URLSearchParams(hash.replace(/^#/, '')).has('token')) {
+    return <LoginRoute onLogin={onSession} />;
+  }
+  return (
+    <Landing
+      onSession={(s, { sample } = {}) => {
+        // The flag rides on the session: once signed in, the router's own
+        // redirect from "/" would drop any navigation state passed here.
+        onSession({ ...s, openSample: Boolean(sample) });
+        navigate('/letter', { replace: true });
+      }}
+    />
   );
 }
 
@@ -195,12 +244,14 @@ function LoginRoute({ onLogin }) {
   // Login expects a single onLogin(session) callback; preserve that contract.
   // Route to the role-appropriate landing page (auditor/it_admin → /audit).
   return (
-    <Login
-      onLogin={(s) => {
-        onLogin(s);
-        navigate(landingPathForRole(s?.role), { replace: true });
-      }}
-    />
+    <Suspense fallback={null}>
+      <Login
+        onLogin={(s) => {
+          onLogin(s);
+          navigate(landingPathForRole(s?.role), { replace: true });
+        }}
+      />
+    </Suspense>
   );
 }
 

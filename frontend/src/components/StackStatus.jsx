@@ -113,7 +113,7 @@ export default function StackStatus() {
       role="status"
       aria-label={t('shell.stack.title')}
     >
-      <span className="text-2xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+      <span className="text-2xs font-medium uppercase tracking-wider text-fg-muted">
         {t('shell.stack.title')}
       </span>
       {STACK_SERVICES.map((service) => (
@@ -130,9 +130,9 @@ export default function StackStatus() {
 }
 
 const DOT_CLASS = {
-  up: 'bg-emerald-500',
-  unknown: 'bg-slate-300 dark:bg-slate-600',
-  checking: 'animate-pulse bg-slate-300 dark:bg-slate-600',
+  up: 'bg-success',
+  unknown: 'bg-line-strong',
+  checking: 'animate-pulse bg-line-strong',
 };
 
 function StatusChip({ id, label, status, t }) {
@@ -142,7 +142,7 @@ function StatusChip({ id, label, status, t }) {
       data-testid={`stack-status-${id}`}
       data-status={status}
       title={`${label} — ${statusText}`}
-      className="inline-flex items-center gap-1.5 text-2xs text-slate-500 dark:text-slate-400"
+      className="inline-flex items-center gap-1.5 text-2xs text-fg-muted"
     >
       <span
         aria-hidden="true"

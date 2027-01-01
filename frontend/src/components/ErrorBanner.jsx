@@ -34,7 +34,7 @@ export default function ErrorBanner({ error, onRetry, onDismiss, onLogin }) {
   return (
     <div
       role="alert"
-      className="flex flex-col gap-2 rounded-md border border-rose-200 bg-rose-50 p-3 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 sm:flex-row sm:items-start sm:gap-3"
+      className="flex flex-col gap-2 rounded-brand bg-danger-soft p-3 text-danger sm:flex-row sm:items-start sm:gap-3"
     >
       <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
 
@@ -46,7 +46,7 @@ export default function ErrorBanner({ error, onRetry, onDismiss, onLogin }) {
           </p>
         )}
         {info.showDetails && rawMessage && (
-          <details className="mt-1 text-xs text-rose-600/80 dark:text-rose-300/80">
+          <details className="mt-1 text-xs text-danger/80">
             <summary className="cursor-pointer select-none">
               {t('errors.technical_details')}
             </summary>
@@ -70,7 +70,7 @@ export default function ErrorBanner({ error, onRetry, onDismiss, onLogin }) {
             size="xs"
             onClick={onRetry}
             disabled={retryDisabled}
-            className="border-rose-300 text-rose-700 hover:bg-rose-100 hover:text-rose-700 disabled:cursor-not-allowed dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-900/40 dark:hover:text-rose-300"
+            className="text-danger hover:text-danger disabled:cursor-not-allowed"
           >
             {retryDisabled ? t('errors.retry_in', { seconds: countdown }) : t('errors.retry')}
           </Button>
@@ -81,7 +81,7 @@ export default function ErrorBanner({ error, onRetry, onDismiss, onLogin }) {
             variant="outline"
             size="xs"
             onClick={onDismiss}
-            className="border-rose-200 text-rose-600 hover:bg-rose-100 hover:text-rose-600 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-900/40 dark:hover:text-rose-300"
+            className="text-fg-secondary"
           >
             {t('errors.dismiss')}
           </Button>

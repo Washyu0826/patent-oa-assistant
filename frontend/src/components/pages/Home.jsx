@@ -1,21 +1,20 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { FileSearch } from 'lucide-react';
+import { CalendarCheck2, CheckCircle2, FileSearch } from 'lucide-react';
 
 import { useCases } from '../../api/queries.js';
 import { useCurrentCase } from '../../lib/currentCase.jsx';
 import { caseStatus, dashboardStats, upcomingDeadlines } from '../../lib/cases.js';
 import { Button } from '../ui/button.jsx';
-import { KeyFigures, Page, PageHeader, Section } from '../ui/page.jsx';
+import { EmptyState, KeyFigures, Page, PageHeader, Section } from '../ui/page.jsx';
 import ErrorBanner from '../ErrorBanner.jsx';
 import { Skeleton } from '../Skeleton.jsx';
 import { DateText, DaysLeftText, RejectionText, SecurityText } from '../cases/CaseBits.jsx';
 
 /**
- * Attorney / paralegal home, written like a register rather than a dashboard:
- * the key figures in one ruled line, then what is due and what has not been
- * analysed yet, as ruled tables.
+ * Attorney / paralegal home: the key figures as one summary card, then what is
+ * due and what has not been analysed yet, as inset-grouped list cards.
  */
 export default function Home({ session }) {
   const { t } = useTranslation();
@@ -68,7 +67,7 @@ export default function Home({ session }) {
         {loading ? (
           <LoadingRows />
         ) : upcoming.length === 0 ? (
-          <p className="border-t-2 border-fg py-4 text-fg-muted">{t('home.deadlines_empty')}</p>
+          <EmptyState icon={CalendarCheck2} title={t('home.deadlines_empty')} />
         ) : (
           <div className="overflow-x-auto">
             <table className="doc-table" data-testid="home-deadlines">
@@ -121,7 +120,7 @@ export default function Home({ session }) {
         {loading ? (
           <LoadingRows />
         ) : pending.length === 0 ? (
-          <p className="border-t-2 border-fg py-4 text-fg-muted">{t('home.pending_empty')}</p>
+          <EmptyState icon={CheckCircle2} title={t('home.pending_empty')} />
         ) : (
           <div className="overflow-x-auto">
             <table className="doc-table">
@@ -161,7 +160,7 @@ export default function Home({ session }) {
 
 function LoadingRows() {
   return (
-    <div className="space-y-3 border-t-2 border-fg pt-4">
+    <div className="space-y-3">
       {[0, 1, 2].map((i) => (
         <Skeleton key={i} className="h-6 w-full" />
       ))}

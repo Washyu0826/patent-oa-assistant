@@ -7,6 +7,7 @@ import { useCases, useQuota } from '../api/queries.js';
 import { buildCitationLookup, lookupForRejection } from '../lib/citations.js';
 import { useCurrentCase } from '../lib/currentCase.jsx';
 import { buildDeadlineRequestFields } from '../lib/deadlineInputs.js';
+import { hasSeenIntro, markIntroSeen } from '../lib/firstRun.js';
 import { tablesForRejection } from '../lib/elementTable.js';
 import { normalizeRedactionPreview } from '../lib/normalize.js';
 import { toast } from '../lib/toast.jsx';
@@ -16,6 +17,8 @@ import { mergeReceipt } from '../lib/workspaceState.js';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card.jsx';
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from './ui/overlay.jsx';
 import { Page, PageHeader } from './ui/page.jsx';
+import CoverageNav from './analyze/CoverageNav.jsx';
+import FirstRunCard from './analyze/FirstRunCard.jsx';
 import ReferencesPanel from './analyze/ReferencesPanel.jsx';
 import RejectionRail from './analyze/RejectionRail.jsx';
 import RejectionReview from './analyze/RejectionReview.jsx';
@@ -77,6 +80,8 @@ export default function Analyze({ session, onLogout, onTrustChange, initialCaseI
   const [domicile, setDomicile] = useWorkspaceField('domicile', 'unknown');
   const [oaSequence, setOaSequence] = useWorkspaceField('oaSequence', '');
   const [serviceDate, setServiceDate] = useWorkspaceField('serviceDate', '');
+  const [userHint, setUserHint] = useWorkspaceField('userHint', '');
+  const [redteamGhost, setRedteamGhost] = useWorkspaceField('redteamGhost', false);
   const [loadedMeta, setLoadedMeta] = useWorkspaceField('loadedMeta', null);
   const [uploadWarnings, setUploadWarnings] = useWorkspaceField('uploadWarnings', []);
   const [activeRejectionId, setActiveRejectionId] = useWorkspaceField('activeRejectionId', null);
@@ -86,8 +91,17 @@ export default function Analyze({ session, onLogout, onTrustChange, initialCaseI
   const [responseExport] = useWorkspaceField('responseExport', null);
   const responseExported = responseExport !== null;
   const [previewing, setPreviewing] = useState(false);
+  // First-run expectation card (item 5): read localStorage once, synchronously.
+  const [introSeen, setIntroSeen] = useState(hasSeenIntro);
   const [selectedCitation, setSelectedCitation] = useState(null);
+  // Coverage navigation (item 4): "刻意不回應" notes are result-bound and
+  // dropped with the analysis (CASE_BOUND_FIELDS — ids repeat across runs).
+  const [coverageAcks] = useWorkspaceField('coverageAcks', {});
+  const [focusSignal, setFocusSignal] = useState(null);
   const [refsOpen, setRefsOpen] = useState(false);
+  // Dismissing the first-run card unmounts the focused button — hand keyboard
+  // focus to the setup form instead of letting it fall back to <body>.
+  const setupRef = useRef(null);
   const isWide = useMediaQuery(WIDE_QUERY);
 
   const quotaQ = useQuota(session.token);
@@ -194,6 +208,24 @@ export default function Analyze({ session, onLogout, onTrustChange, initialCaseI
 
   const citationLookup = useMemo(() => (result ? buildCitationLookup(result.related_prior_art) : {}), [result]);
 
+  // A pinned evidence card must never outlive its context: switching rejection
+  // or re-analyzing would leave it pointing at another rejection's passage.
+  // The coverage-jump signal is cleared too (rejection ids repeat across
+  // runs, so a stale nonce would replay the scroll/focus on a new analysis);
+  // safe ordering: the matching RejectionReview's consume effect is a child
+  // effect, so it runs before this one on the same commit.
+  useEffect(() => {
+    setSelectedCitation(null);
+    setFocusSignal(null);
+  }, [activeRejectionId, result]);
+
+  // Consume-once backstop for the paths the effect above cannot see, e.g.
+  // 修改輸入 unmounting and remounting the result block with `result` unchanged.
+  const handleFocusConsumed = useCallback(
+    (nonce) => setFocusSignal((cur) => (cur?.nonce === nonce ? null : cur)),
+    []
+  );
+
   const handleCitationClick = useCallback(
     (citation) => {
       setSelectedCitation(citation);
@@ -231,6 +263,9 @@ export default function Analyze({ session, onLogout, onTrustChange, initialCaseI
   async function runAnalyze() {
     // UX-5: a new analysis replaces the result and its sentence decisions.
     if (!(await confirmDiscard('rerun'))) return;
+    // Submitting an analysis counts as having read the first-run card.
+    markIntroSeen();
+    setIntroSeen(true);
     // The provider clears the old result, error and decisions, keeps the
     // inputs, and drops a result that comes back for a case no longer open.
     startAnalysis(session.token, {
@@ -238,6 +273,8 @@ export default function Analyze({ session, onLogout, onTrustChange, initialCaseI
       case_id: caseId,
       target_patent_no: targetPatent,
       ...buildDeadlineRequestFields({ domicile, oaSequence, serviceDate }),
+      ...(userHint.trim() ? { user_hint: userHint } : {}),
+      ...(redteamGhost ? { demo_ghost_citation: true } : {}),
     });
   }
 
@@ -245,7 +282,13 @@ export default function Analyze({ session, onLogout, onTrustChange, initialCaseI
   const allExported =
     responseExported || (rejections.length > 0 && rejections.every((r) => progress[r.rejection_id]?.exported));
   const step = running ? 'analyze' : !showSetup ? (allExported ? 'export' : 'review') : redactPreview ? 'redact' : 'input';
-  const isDegraded = (result?.cost_meta?.model || '').includes('-DEGRADED-');
+  // Mirrors the backend's is_degraded_response: a quarantined draft
+  // (blocked_reason, e.g. prompt_injection) is a degraded result even though
+  // no completed LLM call tagged cost_meta.model with -DEGRADED- — its
+  // placeholder text must never be sign-off-exportable.
+  const isDegraded =
+    (result?.cost_meta?.model || '').includes('-DEGRADED-') ||
+    (result?.drafts ?? []).some((d) => d?.blocked_reason);
 
   return (
     <Page>
@@ -265,8 +308,19 @@ export default function Analyze({ session, onLogout, onTrustChange, initialCaseI
 
       {running && <RunningPanel startedAt={run.startedAt} onCancel={cancelAnalysis} />}
 
+      {showSetup && !introSeen && (
+        <FirstRunCard
+          onDismiss={() => {
+            markIntroSeen();
+            setIntroSeen(true);
+            requestAnimationFrame(() => setupRef.current?.focus?.());
+          }}
+        />
+      )}
+
       {showSetup && (
-        <SetupPanel
+        <div ref={setupRef} tabIndex={-1} className="outline-none">
+          <SetupPanel
           caseId={caseId}
           cases={cases}
           onChangeCase={(id) => setCurrentCase(id)}
@@ -290,13 +344,18 @@ export default function Analyze({ session, onLogout, onTrustChange, initialCaseI
           previewing={previewing}
           onAnalyze={runAnalyze}
           running={running}
+          userHint={userHint}
+          setUserHint={setUserHint}
+          redteamGhost={redteamGhost}
+          setRedteamGhost={setRedteamGhost}
           error={error}
           setError={setError}
           onLogout={onLogout}
           redactPreview={redactPreview}
-          quota={quota}
-          quotaUnavailable={quotaUnavailable}
-        />
+            quota={quota}
+            quotaUnavailable={quotaUnavailable}
+          />
+        </div>
       )}
 
       {result && !running && !editing && (
@@ -307,6 +366,21 @@ export default function Analyze({ session, onLogout, onTrustChange, initialCaseI
               <span>{t('analyze.degraded_banner')}</span>
             </div>
           )}
+
+          {/* 漏答提醒 → 導航 — one unanswered rejection = that ground stands. */}
+          <CoverageNav
+            coverage={result.rejection_coverage}
+            rejections={rejections}
+            drafts={result.drafts}
+            acks={coverageAcks}
+            onAck={(rid) =>
+              setResultBound(result, 'coverageAcks', (prev) => ({ ...(prev ?? {}), [rid]: !(prev ?? {})[rid] }))
+            }
+            onJump={(rid, target) => {
+              setActiveRejectionId(rid);
+              setFocusSignal({ rejectionId: rid, target, nonce: Date.now() });
+            }}
+          />
 
           <ResultHeader
             result={result}
@@ -343,10 +417,13 @@ export default function Analyze({ session, onLogout, onTrustChange, initialCaseI
               )}
               {/* Every rejection stays mounted (inactive ones hidden) so each
                   DraftEditor keeps its sentence decisions across switches. */}
-              {rejections.map((r) => (
+              {rejections.map((r, i) => (
                 <div key={r.rejection_id} hidden={r.rejection_id !== activeRejectionId}>
                   <RejectionReview
                     rejection={r}
+                    ordinal={i + 1}
+                    focusSignal={focusSignal}
+                    onFocusConsumed={handleFocusConsumed}
                     draft={result.drafts.find((d) => d.rejection_id === r.rejection_id)}
                     citationLookup={lookupForRejection(citationLookup, r.rejection_id)}
                     elementTables={tablesForRejection(result, r.rejection_id)}
@@ -391,7 +468,12 @@ export default function Analyze({ session, onLogout, onTrustChange, initialCaseI
                     <CardTitle>{t('workspace.references')}</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ReferencesPanel result={result} activeRejectionId={activeRejectionId} selectedCitation={selectedCitation} />
+                    <ReferencesPanel
+                      result={result}
+                      activeRejectionId={activeRejectionId}
+                      selectedCitation={selectedCitation}
+                      onClearSelection={() => setSelectedCitation(null)}
+                    />
                   </CardContent>
                 </Card>
               </aside>
@@ -407,7 +489,12 @@ export default function Analyze({ session, onLogout, onTrustChange, initialCaseI
               <DialogTitle>{t('workspace.references')}</DialogTitle>
             </DialogHeader>
             <DialogBody>
-              <ReferencesPanel result={result} activeRejectionId={activeRejectionId} selectedCitation={selectedCitation} />
+              <ReferencesPanel
+                result={result}
+                activeRejectionId={activeRejectionId}
+                selectedCitation={selectedCitation}
+                onClearSelection={() => setSelectedCitation(null)}
+              />
             </DialogBody>
           </DialogContent>
         </Dialog>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SCRUBBED, scrubSentryEvent } from './sentryScrub.js';
 
-const OA_TEXT = '申請人昕澄科技股份有限公司 請求項9「該第一電動車」缺先行詞 alice@example.com';
+const OA_TEXT = '申請人昕澄科技股份有限公司 請求項9「該備援車位」缺先行詞 alice@example.com';
 
 function rawEvent() {
   return {
@@ -42,7 +42,7 @@ describe('scrubSentryEvent', () => {
   it('removes every copy of OA text and case ids', () => {
     const dumped = JSON.stringify(scrubSentryEvent(rawEvent()));
     expect(dumped).not.toContain('昕澄');
-    expect(dumped).not.toContain('該第一電動車');
+    expect(dumped).not.toContain('該備援車位');
     expect(dumped).not.toContain('alice@example.com');
     expect(dumped).not.toContain('CASE-1');
   });
