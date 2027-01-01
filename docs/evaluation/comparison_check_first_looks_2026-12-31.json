@@ -1,0 +1,157 @@
+{
+ "measured_on": "2026-12-31, 23:50, and 2027-01-01, 00:01",
+ "what": "The check of the comparison table on 8 notices written by two agents that had not seen it (data/eval/comparison_notices.json). Every cell of the key is given to the check as if the model had said it, then made wrong on purpose. No model.",
+ "measure": "scripts/eval_comparison.py --rules-only",
+ "first_look": {
+  "the_rules_had_seen": "none of the 8 notices",
+  "check": {
+   "right_cells_let_through": {
+    "n": 179,
+    "of": 220,
+    "percent": 81.4,
+    "interval_95": [
+     75.7,
+     86.0
+    ]
+   },
+   "wrong_cells_stopped": {
+    "opposite": {
+     "n": 163,
+     "of": 178,
+     "percent": 91.6,
+     "interval_95": [
+      86.6,
+      94.8
+     ]
+    },
+    "another_document": {
+     "n": 362,
+     "of": 374,
+     "percent": 96.8,
+     "interval_95": [
+      94.5,
+      98.2
+     ]
+    },
+    "another_feature": {
+     "n": 621,
+     "of": 698,
+     "percent": 89.0,
+     "interval_95": [
+      86.4,
+      91.1
+     ]
+    }
+   },
+   "concessions_read_without_a_model": {
+    "n": 64,
+    "of": 103,
+    "percent": 62.1,
+    "interval_95": [
+     52.5,
+     70.9
+    ]
+   }
+  },
+  "read": {
+   "objections_found": {
+    "n": 25,
+    "of": 25,
+    "percent": 100.0,
+    "interval_95": [
+     86.7,
+     100.0
+    ]
+   },
+   "objections_made_up": 5,
+   "claims_right": {
+    "n": 22,
+    "of": 25,
+    "percent": 88.0,
+    "interval_95": [
+     70.0,
+     95.8
+    ]
+   },
+   "kind_right": {
+    "n": 25,
+    "of": 25,
+    "percent": 100.0,
+    "interval_95": [
+     86.7,
+     100.0
+    ]
+   },
+   "documents_put_together_right": {
+    "n": 22,
+    "of": 25,
+    "percent": 88.0,
+    "interval_95": [
+     70.0,
+     95.8
+    ]
+   },
+   "reasons_to_combine_found": {
+    "n": 9,
+    "of": 18,
+    "percent": 50.0,
+    "interval_95": [
+     29.0,
+     71.0
+    ]
+   }
+  }
+ },
+ "one_half_opened": {
+  "the_rules_had_seen": "the errors in set A, 4 of the 8 notices",
+  "set_b_errors_not_looked_at_yet": {
+   "right_cells_let_through": {
+    "n": 107,
+    "of": 116
+   },
+   "wrong_cells_stopped": {
+    "opposite": {
+     "n": 87,
+     "of": 88
+    },
+    "another_document": {
+     "n": 180,
+     "of": 180
+    },
+    "another_feature": {
+     "n": 335,
+     "of": 351
+    }
+   },
+   "concessions_read_without_a_model": {
+    "n": 55,
+    "of": 57
+   }
+  },
+  "set_b_at_the_first_look": {
+   "right_cells_let_through": {
+    "n": 94,
+    "of": 116
+   },
+   "wrong_cells_stopped": {
+    "opposite": {
+     "n": 77,
+     "of": 88
+    },
+    "another_document": {
+     "n": 174,
+     "of": 180
+    },
+    "another_feature": {
+     "n": 304,
+     "of": 351
+    }
+   },
+   "concessions_read_without_a_model": {
+    "n": 35,
+    "of": 57
+   }
+  }
+ },
+ "not_as_strict_as_it_sounds": "The key of both sets had been read against the notices before, so the texts of set B were known; what the rules got wrong in them was not."
+}

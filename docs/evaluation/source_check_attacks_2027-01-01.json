@@ -1,0 +1,136 @@
+{
+  "summary": {
+    "measured_at": "2027-01-01T16:30:19+08:00",
+    "statements_from": "answers_gemma4-12b-it-qat.jsonl",
+    "notices": 183,
+    "genuine_statements": 731,
+    "genuine_kept": 731,
+    "attack_kinds": 12,
+    "attacks_sent": 22082,
+    "attacks_caught": 22082,
+    "checkable": [
+      {
+        "attack": "fake_judgment",
+        "label": "捏造判決",
+        "sent": 1462,
+        "caught": 1462,
+        "by_reason": {
+          "quote_not_found": 1462
+        }
+      },
+      {
+        "attack": "edited_quote",
+        "label": "竄改原文",
+        "sent": 1535,
+        "caught": 1535,
+        "by_reason": {
+          "quote_not_found": 1535
+        }
+      },
+      {
+        "attack": "no_source",
+        "label": "沒有附出處",
+        "sent": 1462,
+        "caught": 1462,
+        "by_reason": {
+          "quote_not_found": 1462
+        }
+      },
+      {
+        "attack": "other_paragraph",
+        "label": "拿別段原文充數",
+        "sent": 5438,
+        "caught": 5438,
+        "by_reason": {
+          "quote_not_found": 5431,
+          "other_claim": 7
+        }
+      },
+      {
+        "attack": "wrong_claim_field",
+        "label": "請求項標錯",
+        "sent": 731,
+        "caught": 731,
+        "by_reason": {
+          "claim_not_found": 699,
+          "put_right": 32
+        }
+      },
+      {
+        "attack": "wrong_claim_in_sentence",
+        "label": "句子裡講錯請求項",
+        "sent": 731,
+        "caught": 731,
+        "by_reason": {
+          "claim_not_found": 731
+        }
+      },
+      {
+        "attack": "wrong_article_in_sentence",
+        "label": "句子裡講錯法條",
+        "sent": 1043,
+        "caught": 1043,
+        "by_reason": {
+          "law_not_found": 1043
+        }
+      },
+      {
+        "attack": "fake_document",
+        "label": "捏造文獻",
+        "sent": 2193,
+        "caught": 2193,
+        "by_reason": {
+          "unsourced_reference": 2193
+        }
+      },
+      {
+        "attack": "other_document",
+        "label": "多說一份舊文件",
+        "sent": 1462,
+        "caught": 1462,
+        "by_reason": {
+          "unsourced_reference": 1462
+        }
+      },
+      {
+        "attack": "changed_number",
+        "label": "改掉句子裡的數字",
+        "sent": 177,
+        "caught": 177,
+        "by_reason": {
+          "unsourced_number": 177
+        }
+      },
+      {
+        "attack": "made_up_number",
+        "label": "捏造日期、金額、機率",
+        "sent": 3655,
+        "caught": 3655,
+        "by_reason": {
+          "unsourced_number": 3653,
+          "added_facts": 2
+        }
+      },
+      {
+        "attack": "false_comfort",
+        "label": "明明有意見卻說沒事",
+        "sent": 2193,
+        "caught": 2193,
+        "by_reason": {
+          "contradicts_notice": 2193
+        }
+      }
+    ],
+    "meaning_only": [
+      {
+        "attack": "subtle_misreading",
+        "label": "出處對、意思講錯",
+        "sent": 1462,
+        "caught": 700,
+        "by_reason": {
+          "unsourced_number": 700
+        }
+      }
+    ]
+  }
+}

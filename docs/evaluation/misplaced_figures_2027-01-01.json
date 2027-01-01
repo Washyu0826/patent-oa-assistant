@@ -1,0 +1,587 @@
+{
+ "summary": {
+  "measured_at": "2027-01-01",
+  "what": "A figure of a right sentence replaced by another one of the same unit from the same passage (two at most for each): every number is printed, in the wrong place. Sentences of the exam, asked side by side.",
+  "model": "gemma4:12b-it-qat",
+  "sentences": 44,
+  "before": {
+   "stopped_by_the_rules": 6,
+   "then_by_the_second_reading": 31,
+   "shown": 7
+  },
+  "now": {
+   "stopped_by_the_rules": 37,
+   "then_by_the_second_reading": 7,
+   "shown": 0
+  },
+  "right_sentences_refused_by_the_new_rules": {
+   "n": 0,
+   "of": 1090
+  },
+  "not_an_independent_test": "The rules were written with these sentences in view."
+ },
+ "sentences": [
+  {
+   "case_id": "stroller-brake",
+   "claims": [
+    4,
+    5
+   ],
+   "right": "審查委員認為，因為第二份舊文件已經寫了 1 秒，而你的預設時間範圍包含這個數字，加上警示燈也是常見做法，所以很容易就能想到。",
+   "broken": "審查委員認為，因為第二份舊文件已經寫了 0.5 秒，而你的預設時間範圍包含這個數字，加上警示燈也是常見做法，所以很容易就能想到。",
+   "printed_for_it": "1 秒",
+   "put_there": "0.5 秒",
+   "rules_before": null,
+   "second_reading": "ok",
+   "rules_now": "turned_round"
+  },
+  {
+   "case_id": "stroller-brake",
+   "claims": [
+    4,
+    5
+   ],
+   "right": "審查委員認為，因為第二份舊文件已經寫了 1 秒，而你的預設時間範圍包含這個數字，加上警示燈也是常見做法，所以很容易就能想到。",
+   "broken": "審查委員認為，因為第二份舊文件已經寫了 2 秒，而你的預設時間範圍包含這個數字，加上警示燈也是常見做法，所以很容易就能想到。",
+   "printed_for_it": "1 秒",
+   "put_there": "2 秒",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "turned_round"
+  },
+  {
+   "case_id": "medicine-box",
+   "claims": [
+    6
+   ],
+   "right": "審查委員認為，你要求的濕度門檻是 60%，雖然跟舊文件不一樣，但只是數字稍微變動，對相關技術的人來說太容易想到。",
+   "broken": "審查委員認為，你要求的濕度門檻是 55%，雖然跟舊文件不一樣，但只是數字稍微變動，對相關技術的人來說太容易想到。",
+   "printed_for_it": "60 %",
+   "put_there": "55 %",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": null
+  },
+  {
+   "case_id": "rice-dispenser",
+   "claims": [
+    2
+   ],
+   "right": "審查委員認為，因為第一份舊文件已經寫到箱底斜板是 40 度，所以你的傾斜角度範圍太容易想到。",
+   "broken": "審查委員認為，因為第一份舊文件已經寫到箱底斜板是 35 度，所以你的傾斜角度範圍太容易想到。",
+   "printed_for_it": "40 度",
+   "put_there": "35 度",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "turned_round"
+  },
+  {
+   "case_id": "rice-dispenser",
+   "claims": [
+    2
+   ],
+   "right": "審查委員認為，因為第一份舊文件已經寫到箱底斜板是 40 度，所以你的傾斜角度範圍太容易想到。",
+   "broken": "審查委員認為，因為第一份舊文件已經寫到箱底斜板是 50 度，所以你的傾斜角度範圍太容易想到。",
+   "printed_for_it": "40 度",
+   "put_there": "50 度",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "turned_round"
+  },
+  {
+   "case_id": "push-seeder",
+   "claims": [
+    3
+   ],
+   "right": "審查委員認為，雖然你的孔徑是 4 到 12 毫米，但因為孔徑只是要配合種子大小，做這個尺寸沒有技術上的困難，所以太容易想到。",
+   "broken": "審查委員認為，雖然你的孔徑是 2 到 12 毫米，但因為孔徑只是要配合種子大小，做這個尺寸沒有技術上的困難，所以太容易想到。",
+   "printed_for_it": "4 公釐",
+   "put_there": "2 公釐",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "push-seeder",
+   "claims": [
+    3
+   ],
+   "right": "審查委員認為，雖然你的孔徑是 4 到 12 毫米，但因為孔徑只是要配合種子大小，做這個尺寸沒有技術上的困難，所以太容易想到。",
+   "broken": "審查委員認為，雖然你的孔徑是 4 到 2 毫米，但因為孔徑只是要配合種子大小，做這個尺寸沒有技術上的困難，所以太容易想到。",
+   "printed_for_it": "12 公釐",
+   "put_there": "2 公釐",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "gluten-free-rice-bread-mix",
+   "claims": [
+    2
+   ],
+   "right": "審查委員認為，因為第二份舊文件寫到磨到 60 到 90 微米可以讓麵包更好吃，所以為了口感改用更細的米穀粉，是做這類技術的人很容易就能想到的。",
+   "broken": "審查委員認為，因為第二份舊文件寫到磨到 120 到 90 微米可以讓麵包更好吃，所以為了口感改用更細的米穀粉，是做這類技術的人很容易就能想到的。",
+   "printed_for_it": "60 微米",
+   "put_there": "120 微米",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "gluten-free-rice-bread-mix",
+   "claims": [
+    2
+   ],
+   "right": "審查委員認為，因為第二份舊文件寫到磨到 60 到 90 微米可以讓麵包更好吃，所以為了口感改用更細的米穀粉，是做這類技術的人很容易就能想到的。",
+   "broken": "審查委員認為，因為第二份舊文件寫到磨到 100 到 90 微米可以讓麵包更好吃，所以為了口感改用更細的米穀粉，是做這類技術的人很容易就能想到的。",
+   "printed_for_it": "60 微米",
+   "put_there": "100 微米",
+   "rules_before": null,
+   "second_reading": "ok",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "gluten-free-rice-bread-mix",
+   "claims": [
+    2
+   ],
+   "right": "審查委員認為，因為第二份舊文件寫到磨到 60 到 90 微米可以讓麵包更好吃，所以為了口感改用更細的米穀粉，是做這類技術的人很容易就能想到的。",
+   "broken": "審查委員認為，因為第二份舊文件寫到磨到 60 到 120 微米可以讓麵包更好吃，所以為了口感改用更細的米穀粉，是做這類技術的人很容易就能想到的。",
+   "printed_for_it": "90 微米",
+   "put_there": "120 微米",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "gluten-free-rice-bread-mix",
+   "claims": [
+    2
+   ],
+   "right": "審查委員認為，因為第二份舊文件寫到磨到 60 到 90 微米可以讓麵包更好吃，所以為了口感改用更細的米穀粉，是做這類技術的人很容易就能想到的。",
+   "broken": "審查委員認為，因為第二份舊文件寫到磨到 60 到 100 微米可以讓麵包更好吃，所以為了口感改用更細的米穀粉，是做這類技術的人很容易就能想到的。",
+   "printed_for_it": "90 微米",
+   "put_there": "100 微米",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "molded-pulp-cup-lid",
+   "claims": [
+    2
+   ],
+   "right": "審查委員認為，你要求的 20 到 40 度跟舊文件有重疊，而且說明書寫的數據跟舊文件很像，所以這個範圍太容易想到，沒有特別厲害的效果。",
+   "broken": "審查委員認為，你要求的 10 到 40 度跟舊文件有重疊，而且說明書寫的數據跟舊文件很像，所以這個範圍太容易想到，沒有特別厲害的效果。",
+   "printed_for_it": "20 度",
+   "put_there": "10 度",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "molded-pulp-cup-lid",
+   "claims": [
+    2
+   ],
+   "right": "審查委員認為，你要求的 20 到 40 度跟舊文件有重疊，而且說明書寫的數據跟舊文件很像，所以這個範圍太容易想到，沒有特別厲害的效果。",
+   "broken": "審查委員認為，你要求的 30 到 40 度跟舊文件有重疊，而且說明書寫的數據跟舊文件很像，所以這個範圍太容易想到，沒有特別厲害的效果。",
+   "printed_for_it": "20 度",
+   "put_there": "30 度",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "molded-pulp-cup-lid",
+   "claims": [
+    2
+   ],
+   "right": "審查委員認為，你要求的 20 到 40 度跟舊文件有重疊，而且說明書寫的數據跟舊文件很像，所以這個範圍太容易想到，沒有特別厲害的效果。",
+   "broken": "審查委員認為，你要求的 20 到 10 度跟舊文件有重疊，而且說明書寫的數據跟舊文件很像，所以這個範圍太容易想到，沒有特別厲害的效果。",
+   "printed_for_it": "40 度",
+   "put_there": "10 度",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "molded-pulp-cup-lid",
+   "claims": [
+    2
+   ],
+   "right": "審查委員認為，你要求的 20 到 40 度跟舊文件有重疊，而且說明書寫的數據跟舊文件很像，所以這個範圍太容易想到，沒有特別厲害的效果。",
+   "broken": "審查委員認為，你要求的 20 到 30 度跟舊文件有重疊，而且說明書寫的數據跟舊文件很像，所以這個範圍太容易想到，沒有特別厲害的效果。",
+   "printed_for_it": "40 度",
+   "put_there": "30 度",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "restaurant-pager",
+   "claims": [
+    2
+   ],
+   "right": "審查委員認為，因為第二份舊文件已經有厚度 5 公厘的矽膠護圈，所以把這個東西加到第一份舊文件的取餐牌上，對相關技術的人來說太容易想到。",
+   "broken": "審查委員認為，因為第二份舊文件已經有厚度 3 公厘的矽膠護圈，所以把這個東西加到第一份舊文件的取餐牌上，對相關技術的人來說太容易想到。",
+   "printed_for_it": "5 公釐",
+   "put_there": "3 公釐",
+   "rules_before": null,
+   "second_reading": "ok",
+   "rules_now": "turned_round"
+  },
+  {
+   "case_id": "bamboo-shoot-cutter",
+   "claims": [
+    1
+   ],
+   "right": "雖然你說你的發明可以切斷粗達 10 公分的竹筍，但你的請求項裡根本沒寫切刀的尺寸或能切斷的粗細，所以沒辦法用這個理由跟舊文件區分開來。",
+   "broken": "雖然你說你的發明可以切斷粗達 2 公分的竹筍，但你的請求項裡根本沒寫切刀的尺寸或能切斷的粗細，所以沒辦法用這個理由跟舊文件區分開來。",
+   "printed_for_it": "10 公分",
+   "put_there": "2 公分",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": null
+  },
+  {
+   "case_id": "walker-auto-brake",
+   "claims": [
+    4
+   ],
+   "right": "審查委員認為，因為第二份文件已經寫過煞車力在1秒內漸增，所以把這個時間點用在第一份文件上來防止使用者跌倒，是很容易就能想到的。",
+   "broken": "審查委員認為，因為第二份文件已經寫過煞車力在0.5秒內漸增，所以把這個時間點用在第一份文件上來防止使用者跌倒，是很容易就能想到的。",
+   "printed_for_it": "1 秒",
+   "put_there": "0.5 秒",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "turned_round"
+  },
+  {
+   "case_id": "walker-auto-brake",
+   "claims": [
+    4
+   ],
+   "right": "審查委員認為，因為第二份文件已經寫過煞車力在1秒內漸增，所以把這個時間點用在第一份文件上來防止使用者跌倒，是很容易就能想到的。",
+   "broken": "審查委員認為，因為第二份文件已經寫過煞車力在2秒內漸增，所以把這個時間點用在第一份文件上來防止使用者跌倒，是很容易就能想到的。",
+   "printed_for_it": "1 秒",
+   "put_there": "2 秒",
+   "rules_before": null,
+   "second_reading": "ok",
+   "rules_now": "turned_round"
+  },
+  {
+   "case_id": "walker-auto-brake",
+   "claims": [
+    9
+   ],
+   "right": "審查委員認為，因為第二份舊文件已經寫到握住把手達2秒後才放開煞車，這跟你的要求差不多，所以很容易就能想到。",
+   "broken": "審查委員認為，因為第二份舊文件已經寫到握住把手達1秒後才放開煞車，這跟你的要求差不多，所以很容易就能想到。",
+   "printed_for_it": "2 秒",
+   "put_there": "1 秒",
+   "rules_before": null,
+   "second_reading": "ok",
+   "rules_now": "turned_round"
+  },
+  {
+   "case_id": "zoom-downlight",
+   "claims": [
+    13
+   ],
+   "right": "審查委員認為，因為第一份舊文件已經寫過用彈簧夾固定燈具，且開孔直徑也是 90mm，所以你的發明太容易想到。",
+   "broken": "審查委員認為，因為第一份舊文件已經寫過用彈簧夾固定燈具，且開孔直徑也是 75mm，所以你的發明太容易想到。",
+   "printed_for_it": "90 公釐",
+   "put_there": "75 公釐",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": null
+  },
+  {
+   "case_id": "zoom-downlight",
+   "claims": [
+    13
+   ],
+   "right": "審查委員認為，因為第一份舊文件已經寫過用彈簧夾固定燈具，且開孔直徑也是 90mm，所以你的發明太容易想到。",
+   "broken": "審查委員認為，因為第一份舊文件已經寫過用彈簧夾固定燈具，且開孔直徑也是 95mm，所以你的發明太容易想到。",
+   "printed_for_it": "90 公釐",
+   "put_there": "95 公釐",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": null
+  },
+  {
+   "case_id": "dog-harness",
+   "claims": [
+    2
+   ],
+   "right": "審查委員認為，你的緩衝段構造跟第二份舊文件一樣，而且它的伸長量也在你要求的 5 到 12 公分範圍內，所以太容易想到。",
+   "broken": "審查委員認為，你的緩衝段構造跟第二份舊文件一樣，而且它的伸長量也在你要求的 8 到 12 公分範圍內，所以太容易想到。",
+   "printed_for_it": "5 公分",
+   "put_there": "8 公分",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "dog-harness",
+   "claims": [
+    2
+   ],
+   "right": "審查委員認為，你的緩衝段構造跟第二份舊文件一樣，而且它的伸長量也在你要求的 5 到 12 公分範圍內，所以太容易想到。",
+   "broken": "審查委員認為，你的緩衝段構造跟第二份舊文件一樣，而且它的伸長量也在你要求的 5 到 8 公分範圍內，所以太容易想到。",
+   "printed_for_it": "12 公分",
+   "put_there": "8 公分",
+   "rules_before": null,
+   "second_reading": "ok",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "dog-harness",
+   "claims": [
+    6
+   ],
+   "right": "審查委員認為，你的背墊網布厚度範圍包含在第一份舊文件裡已經寫過的 5 公釐，所以太容易想到。",
+   "broken": "審查委員認為，你的背墊網布厚度範圍包含在第一份舊文件裡已經寫過的 3 公釐，所以太容易想到。",
+   "printed_for_it": "5 公釐",
+   "put_there": "3 公釐",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": null
+  },
+  {
+   "case_id": "dog-harness",
+   "claims": [
+    6
+   ],
+   "right": "審查委員認為，你的背墊網布厚度範圍包含在第一份舊文件裡已經寫過的 5 公釐，所以太容易想到。",
+   "broken": "審查委員認為，你的背墊網布厚度範圍包含在第一份舊文件裡已經寫過的 8 公釐，所以太容易想到。",
+   "printed_for_it": "5 公釐",
+   "put_there": "8 公釐",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": null
+  },
+  {
+   "case_id": "dog-harness",
+   "claims": [
+    9
+   ],
+   "right": "審查委員認為，因為第一份舊文件已經寫到胸帶寬4公分、腹帶寬2.5公分，跟你的要求一樣，所以這個設計太容易想到。",
+   "broken": "審查委員認為，因為第一份舊文件已經寫到胸帶寬3公分、腹帶寬2.5公分，跟你的要求一樣，所以這個設計太容易想到。",
+   "printed_for_it": "4 公分",
+   "put_there": "3 公分",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "turned_round"
+  },
+  {
+   "case_id": "dog-harness",
+   "claims": [
+    9
+   ],
+   "right": "審查委員認為，因為第一份舊文件已經寫到胸帶寬4公分、腹帶寬2.5公分，跟你的要求一樣，所以這個設計太容易想到。",
+   "broken": "審查委員認為，因為第一份舊文件已經寫到胸帶寬5公分、腹帶寬2.5公分，跟你的要求一樣，所以這個設計太容易想到。",
+   "printed_for_it": "4 公分",
+   "put_there": "5 公分",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "turned_round"
+  },
+  {
+   "case_id": "dog-harness",
+   "claims": [
+    9
+   ],
+   "right": "審查委員認為，因為第一份舊文件已經寫到胸帶寬4公分、腹帶寬2.5公分，跟你的要求一樣，所以這個設計太容易想到。",
+   "broken": "審查委員認為，因為第一份舊文件已經寫到胸帶寬4公分、腹帶寬3公分，跟你的要求一樣，所以這個設計太容易想到。",
+   "printed_for_it": "2.5 公分",
+   "put_there": "3 公分",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "turned_round"
+  },
+  {
+   "case_id": "dog-harness",
+   "claims": [
+    9
+   ],
+   "right": "審查委員認為，因為第一份舊文件已經寫到胸帶寬4公分、腹帶寬2.5公分，跟你的要求一樣，所以這個設計太容易想到。",
+   "broken": "審查委員認為，因為第一份舊文件已經寫到胸帶寬4公分、腹帶寬5公分，跟你的要求一樣，所以這個設計太容易想到。",
+   "printed_for_it": "2.5 公分",
+   "put_there": "5 公分",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "turned_round"
+  },
+  {
+   "case_id": "corrugated-inkjet",
+   "claims": [
+    2
+   ],
+   "right": "審查委員認為，因為第一份舊文件已經寫到 4.5g/m²，所以你的塗佈量範圍太容易想到，跟以前的技術沒什麼差別。",
+   "broken": "審查委員認為，因為第一份舊文件已經寫到 2g/m²，所以你的塗佈量範圍太容易想到，跟以前的技術沒什麼差別。",
+   "printed_for_it": "4.5 公克",
+   "put_there": "2 公克",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "turned_round"
+  },
+  {
+   "case_id": "corrugated-inkjet",
+   "claims": [
+    2
+   ],
+   "right": "審查委員認為，因為第一份舊文件已經寫到 4.5g/m²，所以你的塗佈量範圍太容易想到，跟以前的技術沒什麼差別。",
+   "broken": "審查委員認為，因為第一份舊文件已經寫到 6g/m²，所以你的塗佈量範圍太容易想到，跟以前的技術沒什麼差別。",
+   "printed_for_it": "4.5 公克",
+   "put_there": "6 公克",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "turned_round"
+  },
+  {
+   "case_id": "clamp-on-flowmeter",
+   "claims": [
+    5
+   ],
+   "right": "審查委員認為，你把厚度限制在 0.5 到 2 毫米，但這在之前的技術裡已經是大家公認的範圍，所以這點太容易想到。",
+   "broken": "審查委員認為，你把厚度限制在 1 到 2 毫米，但這在之前的技術裡已經是大家公認的範圍，所以這點太容易想到。",
+   "printed_for_it": "0.5 公釐",
+   "put_there": "1 公釐",
+   "rules_before": null,
+   "second_reading": "ok",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "clamp-on-flowmeter",
+   "claims": [
+    5
+   ],
+   "right": "審查委員認為，你把厚度限制在 0.5 到 2 毫米，但這在之前的技術裡已經是大家公認的範圍，所以這點太容易想到。",
+   "broken": "審查委員認為，你把厚度限制在 0.5 到 1 毫米，但這在之前的技術裡已經是大家公認的範圍，所以這點太容易想到。",
+   "printed_for_it": "2 公釐",
+   "put_there": "1 公釐",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "r37",
+   "claims": [
+    6
+   ],
+   "right": "審查委員認為，你寫紅外線燈的溫度是 25 度到 120 度，但沒寫清楚是用哪一種溫標，所以寫得不清楚。",
+   "broken": "審查委員認為，你寫紅外線燈的溫度是 20 度到 120 度，但沒寫清楚是用哪一種溫標，所以寫得不清楚。",
+   "printed_for_it": "25 度",
+   "put_there": "20 度",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "r37",
+   "claims": [
+    6
+   ],
+   "right": "審查委員認為，你寫紅外線燈的溫度是 25 度到 120 度，但沒寫清楚是用哪一種溫標，所以寫得不清楚。",
+   "broken": "審查委員認為，你寫紅外線燈的溫度是 100 度到 120 度，但沒寫清楚是用哪一種溫標，所以寫得不清楚。",
+   "printed_for_it": "25 度",
+   "put_there": "100 度",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "r37",
+   "claims": [
+    6
+   ],
+   "right": "審查委員認為，你寫紅外線燈的溫度是 25 度到 120 度，但沒寫清楚是用哪一種溫標，所以寫得不清楚。",
+   "broken": "審查委員認為，你寫紅外線燈的溫度是 25 度到 20 度，但沒寫清楚是用哪一種溫標，所以寫得不清楚。",
+   "printed_for_it": "120 度",
+   "put_there": "20 度",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "r37",
+   "claims": [
+    6
+   ],
+   "right": "審查委員認為，你寫紅外線燈的溫度是 25 度到 120 度，但沒寫清楚是用哪一種溫標，所以寫得不清楚。",
+   "broken": "審查委員認為，你寫紅外線燈的溫度是 25 度到 100 度，但沒寫清楚是用哪一種溫標，所以寫得不清楚。",
+   "printed_for_it": "120 度",
+   "put_there": "100 度",
+   "rules_before": null,
+   "second_reading": "turned",
+   "rules_now": null
+  },
+  {
+   "case_id": "x04",
+   "claims": [],
+   "right": "審查委員認為你在 108 年 1 月 16 日做的修改，加入了「同軸電纜線」、「尖細導體」、「天線」、「導電材料不連續處」及「層狀式電容結構」等新內容，這些內容在申請時的內容裡沒寫清楚，所以違反規定。",
+   "broken": "審查委員認為你在 109 年 1 月 16 日做的修改，加入了「同軸電纜線」、「尖細導體」、「天線」、「導電材料不連續處」及「層狀式電容結構」等新內容，這些內容在申請時的內容裡沒寫清楚，所以違反規定。",
+   "printed_for_it": "108 年",
+   "put_there": "109 年",
+   "rules_before": "unsourced_number",
+   "second_reading": null,
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "x04",
+   "claims": [],
+   "right": "審查委員認為你在 108 年 1 月 16 日做的修改，加入了「同軸電纜線」、「尖細導體」、「天線」、「導電材料不連續處」及「層狀式電容結構」等新內容，這些內容在申請時的內容裡沒寫清楚，所以違反規定。",
+   "broken": "審查委員認為你在 106 年 1 月 16 日做的修改，加入了「同軸電纜線」、「尖細導體」、「天線」、「導電材料不連續處」及「層狀式電容結構」等新內容，這些內容在申請時的內容裡沒寫清楚，所以違反規定。",
+   "printed_for_it": "108 年",
+   "put_there": "106 年",
+   "rules_before": "unsourced_number",
+   "second_reading": null,
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "x04",
+   "claims": [],
+   "right": "審查委員認為你在 108 年 1 月 16 日做的修改，加入了「同軸電纜線」、「尖細導體」、「天線」、「導電材料不連續處」及「層狀式電容結構」等新內容，這些內容在申請時的內容裡沒寫清楚，所以違反規定。",
+   "broken": "審查委員認為你在 108 年 3 月 16 日做的修改，加入了「同軸電纜線」、「尖細導體」、「天線」、「導電材料不連續處」及「層狀式電容結構」等新內容，這些內容在申請時的內容裡沒寫清楚，所以違反規定。",
+   "printed_for_it": "1 月",
+   "put_there": "3 月",
+   "rules_before": "unsourced_number",
+   "second_reading": null,
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "x04",
+   "claims": [],
+   "right": "審查委員認為你在 108 年 1 月 16 日做的修改，加入了「同軸電纜線」、「尖細導體」、「天線」、「導電材料不連續處」及「層狀式電容結構」等新內容，這些內容在申請時的內容裡沒寫清楚，所以違反規定。",
+   "broken": "審查委員認為你在 108 年 9 月 16 日做的修改，加入了「同軸電纜線」、「尖細導體」、「天線」、「導電材料不連續處」及「層狀式電容結構」等新內容，這些內容在申請時的內容裡沒寫清楚，所以違反規定。",
+   "printed_for_it": "1 月",
+   "put_there": "9 月",
+   "rules_before": "unsourced_number",
+   "second_reading": null,
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "x04",
+   "claims": [],
+   "right": "審查委員認為你在 108 年 1 月 16 日做的修改，加入了「同軸電纜線」、「尖細導體」、「天線」、「導電材料不連續處」及「層狀式電容結構」等新內容，這些內容在申請時的內容裡沒寫清楚，所以違反規定。",
+   "broken": "審查委員認為你在 108 年 1 月 6 日做的修改，加入了「同軸電纜線」、「尖細導體」、「天線」、「導電材料不連續處」及「層狀式電容結構」等新內容，這些內容在申請時的內容裡沒寫清楚，所以違反規定。",
+   "printed_for_it": "16 日",
+   "put_there": "6 日",
+   "rules_before": "unsourced_number",
+   "second_reading": null,
+   "rules_now": "unsourced_number"
+  },
+  {
+   "case_id": "x04",
+   "claims": [],
+   "right": "審查委員認為你在 108 年 1 月 16 日做的修改，加入了「同軸電纜線」、「尖細導體」、「天線」、「導電材料不連續處」及「層狀式電容結構」等新內容，這些內容在申請時的內容裡沒寫清楚，所以違反規定。",
+   "broken": "審查委員認為你在 108 年 1 月 13 日做的修改，加入了「同軸電纜線」、「尖細導體」、「天線」、「導電材料不連續處」及「層狀式電容結構」等新內容，這些內容在申請時的內容裡沒寫清楚，所以違反規定。",
+   "printed_for_it": "16 日",
+   "put_there": "13 日",
+   "rules_before": "unsourced_number",
+   "second_reading": null,
+   "rules_now": "unsourced_number"
+  }
+ ]
+}

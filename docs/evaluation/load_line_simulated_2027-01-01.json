@@ -1,0 +1,211 @@
+{
+ "what": "Readers at once, before and after the line at the model (backend/ai_engine/model_queue.py). SIMULATED model: the stand-in answers after 4.3 s (explanation), 1.6 s (second reading) and 2.5 s (table), one question at a time, which is what gemma4:12b-it-qat took on the RTX 3060 in load_rtx3060_2026-12-31.json. Gateway, engine, rules and connections are the real ones.",
+ "measured_on": "2027-01-01",
+ "script": "scripts/load_notices.py --levels 1 8 40 --notices 8",
+ "unit": "seconds",
+ "before": [
+  {
+   "at_once": 1,
+   "notices": 8,
+   "answered": 8,
+   "per_hour": 413,
+   "first_line": {
+    "p50": 0.12,
+    "p95": 0.14
+   },
+   "first_sentence": {
+    "p50": 6.07,
+    "p95": 6.11
+   },
+   "explained": {
+    "p50": 6.07,
+    "p95": 12.05
+   },
+   "finished": {
+    "p50": 8.6,
+    "p95": 14.61
+   }
+  },
+  {
+   "at_once": 8,
+   "notices": 8,
+   "answered": 8,
+   "per_hour": 421,
+   "first_line": {
+    "p50": 0.64,
+    "p95": 0.64
+   },
+   "first_sentence": {
+    "p50": 42.58,
+    "p95": 47.38
+   },
+   "explained": {
+    "p50": 44.18,
+    "p95": 65.8
+   },
+   "finished": {
+    "p50": 59.2,
+    "p95": 68.36
+   }
+  },
+  {
+   "at_once": 40,
+   "notices": 40,
+   "answered": 40,
+   "per_hour": 422,
+   "first_line": {
+    "p50": 3.61,
+    "p95": 173.94
+   },
+   "first_sentence": {
+    "p50": 205.93,
+    "p95": 234.7
+   },
+   "explained": {
+    "p50": 210.72,
+    "p95": 326.78
+   },
+   "finished": {
+    "p50": 276.78,
+    "p95": 338.39
+   }
+  }
+ ],
+ "after": [
+  {
+   "at_once": 1,
+   "notices": 8,
+   "answered": 8,
+   "per_hour": 413,
+   "first_line": {
+    "p50": 0.11,
+    "p95": 0.16
+   },
+   "first_sentence": {
+    "p50": 6.04,
+    "p95": 6.07
+   },
+   "explained": {
+    "p50": 6.04,
+    "p95": 12.09
+   },
+   "finished": {
+    "p50": 8.59,
+    "p95": 14.63
+   }
+  },
+  {
+   "at_once": 8,
+   "notices": 8,
+   "answered": 8,
+   "per_hour": 415,
+   "first_line": {
+    "p50": 0.61,
+    "p95": 0.61
+   },
+   "first_sentence": {
+    "p50": 30.16,
+    "p95": 48.05
+   },
+   "explained": {
+    "p50": 36.12,
+    "p95": 59.15
+   },
+   "finished": {
+    "p50": 61.7,
+    "p95": 69.32
+   }
+  },
+  {
+   "at_once": 40,
+   "notices": 40,
+   "answered": 40,
+   "per_hour": 417,
+   "first_line": {
+    "p50": 1.97,
+    "p95": 1.99
+   },
+   "first_sentence": {
+    "p50": 125.71,
+    "p95": 233.16
+   },
+   "explained": {
+    "p50": 143.6,
+    "p95": 301.13
+   },
+   "finished": {
+    "p50": 279.07,
+    "p95": 342.73
+   }
+  }
+ ],
+ "side_by_side": [
+  {
+   "at_once": 1,
+   "notices": 8,
+   "answered": 8,
+   "per_hour": 644,
+   "first_line": {
+    "p50": 0.08,
+    "p95": 0.11
+   },
+   "first_sentence": {
+    "p50": 3.52,
+    "p95": 3.58
+   },
+   "explained": {
+    "p50": 3.52,
+    "p95": 7.69
+   },
+   "finished": {
+    "p50": 5.96,
+    "p95": 7.69
+   }
+  },
+  {
+   "at_once": 8,
+   "notices": 8,
+   "answered": 8,
+   "per_hour": 947,
+   "first_line": {
+    "p50": 0.55,
+    "p95": 0.55
+   },
+   "first_sentence": {
+    "p50": 19.43,
+    "p95": 27.97
+   },
+   "explained": {
+    "p50": 19.43,
+    "p95": 27.97
+   },
+   "finished": {
+    "p50": 23.2,
+    "p95": 30.4
+   }
+  },
+  {
+   "at_once": 40,
+   "notices": 40,
+   "answered": 40,
+   "per_hour": 1025,
+   "first_line": {
+    "p50": 2.08,
+    "p95": 2.13
+   },
+   "first_sentence": {
+    "p50": 74.09,
+    "p95": 135.02
+   },
+   "explained": {
+    "p50": 74.09,
+    "p95": 135.02
+   },
+   "finished": {
+    "p50": 77.25,
+    "p95": 138.01
+   }
+  }
+ ],
+ "side_by_side_note": "The same day, later: three questions at once and shorter ones (1.9, 1.5 and 2.4 s alone, slower beside each other as on the card), docs/evaluation/side_by_side_2027-01-01.json. With 1 and 8 readers the stand-in comes within 2.5 s of what the real model took there."
+}

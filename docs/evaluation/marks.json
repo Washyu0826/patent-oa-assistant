@@ -1,0 +1,118 @@
+{
+ "never_above": {
+  "claims_read_wrongly_without_a_word": 0,
+  "wrong_facts_shown": 0,
+  "right_facts_refused": 0.02,
+  "opposite_cells_shown": 0.01,
+  "wrong_meaning_shown": 0.02,
+  "misplaced_figures_shown": 0.05,
+  "objections_without_a_sentence": 0.05,
+  "sentences_read_as_their_opposite": 0.01
+ },
+ "by_chance": {
+  "objections_without_a_sentence": 4,
+  "claims_without_a_sentence": 5,
+  "sentences_with_a_patent_term": 3,
+  "wrong_cells_shown": 1,
+  "cells_left_out": 1,
+  "concessions_left_out": 1
+ },
+ "accepted": {
+  "claims_read_wrongly": [
+   3,
+   183
+  ],
+  "claims_read_wrongly_without_a_word": [
+   0,
+   108
+  ],
+  "claims_not_given_their_own_reason": [
+   0,
+   403
+  ],
+  "places_beside_another_reason": [
+   25,
+   997
+  ],
+  "real_reasons_read_wrongly": [
+   1,
+   75
+  ],
+  "real_documents_not_read": [
+   0,
+   75
+  ],
+  "objections_without_a_sentence": [
+   15,
+   347
+  ],
+  "claims_without_a_sentence": [
+   85,
+   1046
+  ],
+  "sentences_beside_another_reason": [
+   8,
+   398
+  ],
+  "sentences_with_a_patent_term": [
+   2,
+   731
+  ],
+  "wrong_facts_shown": [
+   0,
+   22082
+  ],
+  "right_facts_refused": [
+   0,
+   731
+  ],
+  "wrong_meaning_shown": [
+   2,
+   609
+  ],
+  "right_meaning_refused": [
+   7,
+   496
+  ],
+  "turned_round_shown": [
+   6,
+   189
+  ],
+  "misplaced_figures_shown": [
+   0,
+   34
+  ],
+  "sentences_read_as_their_opposite": [
+   6,
+   1143
+  ],
+  "sentences_the_rules_cannot_read": [
+   394,
+   932
+  ],
+  "wrong_cells_shown": [
+   3,
+   199
+  ],
+  "opposite_cells_shown": [
+   0,
+   199
+  ],
+  "cells_left_out": [
+   23,
+   220
+  ],
+  "cells_lost_without_a_word": [
+   1,
+   220
+  ],
+  "concessions_left_out": [
+   0,
+   103
+  ],
+  "answers_without_an_end": [
+   0,
+   2694
+  ]
+ }
+}

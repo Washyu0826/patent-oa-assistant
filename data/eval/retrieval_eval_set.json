@@ -35,18 +35,18 @@
       "note": "Examiner-style query: the cited prior art (US6543210) AND the patent that cites it both acceptable."
     },
     {
-      "id": "ev4-tw-charging-load-management",
-      "query": "電動車充電站 充電管理 伺服器 能源管理方案 負載管理 第一參考值 特定事件",
+      "id": "ev4-tw-parking-charging-order",
+      "query": "停車場 充電車位 預定離場時間 剩餘電量 供電順位 總用電量 門檻值",
       "tenant_id": "tenant_a",
-      "relevant": ["TW202617461"],
-      "note": "TW charging-station load-management method patent; query mirrors its claim 1."
+      "relevant": ["TW209900000"],
+      "note": "TW parking-lot charging-order method patent; query mirrors its claim 1."
     },
     {
       "id": "ev5-tw-antecedent-basis-claim9",
-      "query": "充電終止通知 暫停 第一電動車 充電 缺先行詞 antecedent basis",
+      "query": "停止 備援車位 供電 等候資訊 缺先行詞 antecedent basis",
       "tenant_id": "tenant_a",
-      "relevant": ["TW202617461", "TW202617461#claim_9"],
-      "note": "Targets claim 9 of TW202617461 (the antecedent-basis defect the OA flags)."
+      "relevant": ["TW209900000", "TW209900000#claim_9"],
+      "note": "Targets claim 9 of TW209900000 (the antecedent-basis defect the OA flags)."
     },
     {
       "id": "ev6-tw-microchannel-local",

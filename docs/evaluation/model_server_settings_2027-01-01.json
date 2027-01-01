@@ -1,0 +1,187 @@
+{
+ "measured_at": "2027-01-01",
+ "what": "How long one question takes with different settings of the model server. 36 questions of two long notices, asked one after another the way the product asks them (explain, read again, explain, …); medians of 16 each, the first pair left out.",
+ "computer": "RTX 3060 12 GB, Windows 11, Ollama 0.40.25, gemma4:12b-it-qat, context 16,384, thinking off; prompt cache and checkpoints off (LLAMA_ARG_CACHE_RAM=0, LLAMA_ARG_CTX_CHECKPOINTS=0)",
+ "compare_only_within_a_group": "The prompts were changed between the groups, so the questions are not equally long.",
+ "two_places": {
+  "prompts": "explain 12, second reading 6",
+  "rows": [
+   {
+    "setting": "OLLAMA_NUM_PARALLEL=1",
+    "places": 1,
+    "explain_s": 3.98,
+    "second_reading_s": 2.31,
+    "of_which_reading_s": [
+     1.04,
+     1.01
+    ],
+    "graphics_memory_mib": 8255,
+    "same_question_again_after_two_others_s": [
+     1.96,
+     1.96
+    ]
+   },
+   {
+    "setting": "OLLAMA_NUM_PARALLEL=2",
+    "places": 2,
+    "explain_s": 3.16,
+    "second_reading_s": 1.59,
+    "of_which_reading_s": [
+     0.22,
+     0.3
+    ],
+    "graphics_memory_mib": 9151,
+    "same_question_again_after_two_others_s": [
+     1.95,
+     1.94
+    ]
+   }
+  ],
+  "why": "With one place, every question pushes out the instructions of the other kind, and some 1,200 tokens are read anew. With two, each kind finds its own.",
+  "same_words_as_with_one_place": "22 of 34 answers; the others say the same in other words (read by an AI, not by people)",
+  "decision": "0.8 s less for each question, 0.9 GB more graphics memory. Since then a third place for the third kind of question, and the three answered side by side: side_by_side_2027-01-01.json."
+ },
+ "guessing_ahead": {
+  "prompts": "explain 7 and 8",
+  "rows": [
+   {
+    "setting": "none",
+    "places": 1,
+    "explain_s": 4.71,
+    "second_reading_s": 2.33,
+    "of_which_reading_s": [
+     1.0,
+     0.95
+    ]
+   },
+   {
+    "setting": "none, a second time",
+    "places": 1,
+    "explain_s": 4.64,
+    "second_reading_s": 2.27,
+    "of_which_reading_s": [
+     1.0,
+     0.9
+    ]
+   },
+   {
+    "setting": "ngram-cache, 4 tokens",
+    "places": 1,
+    "explain_s": 3.33,
+    "second_reading_s": 1.88,
+    "of_which_reading_s": [
+     1.0,
+     0.91
+    ]
+   },
+   {
+    "setting": "ngram-cache, 8 tokens",
+    "places": 1,
+    "explain_s": 3.43,
+    "second_reading_s": 1.99,
+    "of_which_reading_s": [
+     1.0,
+     0.93
+    ]
+   },
+   {
+    "setting": "ngram-cache, 16 tokens",
+    "places": 1,
+    "explain_s": 3.36,
+    "second_reading_s": 1.93,
+    "of_which_reading_s": [
+     1.0,
+     0.91
+    ]
+   },
+   {
+    "setting": "ngram-simple and ngram-cache, 8 tokens",
+    "places": 1,
+    "explain_s": 3.23,
+    "second_reading_s": 1.95,
+    "of_which_reading_s": [
+     1.0,
+     0.91
+    ]
+   }
+  ],
+  "rows_with_slightly_longer_questions": [
+   {
+    "setting": "ngram-cache, 4 tokens",
+    "places": 1,
+    "explain_s": 3.32,
+    "second_reading_s": 1.84,
+    "of_which_reading_s": [
+     1.0,
+     0.9
+    ],
+    "graphics_memory_mib": 8261,
+    "same_question_again_after_two_others_s": [
+     2.11,
+     0.88
+    ]
+   },
+   {
+    "setting": "ngram-mod, 8 tokens",
+    "places": 1,
+    "explain_s": 3.46,
+    "second_reading_s": 2.26,
+    "of_which_reading_s": [
+     1.01,
+     0.92
+    ],
+    "graphics_memory_mib": 8255,
+    "same_question_again_after_two_others_s": [
+     2.3,
+     1.37
+    ]
+   },
+   {
+    "setting": "ngram-simple, 8 tokens",
+    "places": 1,
+    "explain_s": 4.21,
+    "second_reading_s": 2.19,
+    "of_which_reading_s": [
+     1.01,
+     0.91
+    ],
+    "graphics_memory_mib": 8255,
+    "same_question_again_after_two_others_s": [
+     1.96,
+     1.96
+    ]
+   },
+   {
+    "setting": "ngram-map-k, 8 tokens",
+    "places": 1,
+    "explain_s": 4.23,
+    "second_reading_s": 2.24,
+    "of_which_reading_s": [
+     1.0,
+     0.89
+    ],
+    "graphics_memory_mib": 8257,
+    "same_question_again_after_two_others_s": [
+     1.95,
+     1.95
+    ]
+   },
+   {
+    "setting": "gemma4:e2b-it-qat guesses for the 12B, 8 tokens",
+    "places": 1,
+    "explain_s": 5.5,
+    "second_reading_s": 2.59,
+    "of_which_reading_s": [
+     1.11,
+     1.03
+    ],
+    "graphics_memory_mib": 9761,
+    "same_question_again_after_two_others_s": [
+     3.67,
+     3.51
+    ]
+   }
+  ],
+  "decision": "None ships. The two fast ones (ngram-cache, ngram-mod) answer a question faster when they have seen it before: words of an earlier notice stay in the server's memory, and a notice is not to be kept. The two that forget save about a tenth on explaining. The small model makes it slower."
+ }
+}

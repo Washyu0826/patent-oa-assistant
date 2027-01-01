@@ -1,0 +1,488 @@
+{
+ "measured_on": "2027-01-01",
+ "how": "Four batches of fictitious notices written by other AI agents that had seen neither the rules nor the prompts (the project's CLAUDE.md is loaded for them, which sums up how the checks work). For each batch the rules were frozen first; it was measured once; only then were its mistakes opened and the rules changed. The first batch was not explained by the model in a form that can be compared. The first three are in data/eval/layout_notices.json now, and every one is read like its key: that only says the mistakes are gone. The fourth, in data/eval/unseen_notices.json, was read by the version of 2027-01-01, 12:45. What it taught was put into the rules after that: a sentence that only says which claims are independent, a claim that is only mentioned, paragraphs numbered 4.1, a table of results, and a conclusion in a paragraph of its own. With that 117 of its 122 claims are cut to their own reason and the list of claims is like the key in all ten, which measures nothing any more. The 108 notices of the exam are read as before. A sentence the model writes twice is shown once since then; here two of the wrong ones were shown twice.",
+ "batches": [
+  {
+   "batch": "first",
+   "the_rules_had_been_written_with": "8 long notices of our own",
+   "notices": 8,
+   "rules": {
+    "notices_with_the_challenged_claims_right": 4,
+    "notices_with_every_claim_under_its_own_kind_of_reason_only": 3,
+    "claims_with_a_kind_of_reason": 105,
+    "read": 69,
+    "put_under_one_that_is_not_theirs": 27,
+    "claims_in_the_key": 105,
+    "cut_to_their_own_reason": 55
+   },
+   "each": [
+    {
+     "notice": "rice-dispenser",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": true,
+     "claims_with_a_kind_of_reason": 11,
+     "read": 11,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 11,
+     "cut_to_their_own_reason": 11
+    },
+    {
+     "notice": "hammock-stand",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 13,
+     "read": 13,
+     "put_under_one_that_is_not_theirs": 3,
+     "claims_in_the_key": 13,
+     "cut_to_their_own_reason": 13
+    },
+    {
+     "notice": "drill-guide",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": true,
+     "claims_with_a_kind_of_reason": 11,
+     "read": 11,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 11,
+     "cut_to_their_own_reason": 11
+    },
+    {
+     "notice": "push-seeder",
+     "challenged_claims_right": false,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 14,
+     "read": 10,
+     "put_under_one_that_is_not_theirs": 22,
+     "claims_in_the_key": 14,
+     "cut_to_their_own_reason": 14
+    },
+    {
+     "notice": "freezer-frost-sensor",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": true,
+     "claims_with_a_kind_of_reason": 16,
+     "read": 16,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 16,
+     "cut_to_their_own_reason": 2
+    },
+    {
+     "notice": "nasal-rinse-bottle",
+     "challenged_claims_right": false,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 12,
+     "read": 6,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 12,
+     "cut_to_their_own_reason": 2
+    },
+    {
+     "notice": "gluten-free-rice-bread-mix",
+     "challenged_claims_right": false,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 13,
+     "read": 2,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 13,
+     "cut_to_their_own_reason": 2
+    },
+    {
+     "notice": "molded-pulp-cup-lid",
+     "challenged_claims_right": false,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 15,
+     "read": 0,
+     "put_under_one_that_is_not_theirs": 2,
+     "claims_in_the_key": 15,
+     "cut_to_their_own_reason": 0
+    }
+   ]
+  },
+  {
+   "batch": "second",
+   "the_rules_had_been_written_with": "those and the first batch",
+   "notices": 8,
+   "rules": {
+    "notices_with_the_challenged_claims_right": 7,
+    "notices_with_every_claim_under_its_own_kind_of_reason_only": 4,
+    "claims_with_a_kind_of_reason": 95,
+    "read": 94,
+    "put_under_one_that_is_not_theirs": 38,
+    "claims_in_the_key": 95,
+    "cut_to_their_own_reason": 90,
+    "period_kind_and_final_right": "24 of 24"
+   },
+   "each": [
+    {
+     "notice": "cylinder-stair-cart",
+     "challenged_claims_right": false,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 9,
+     "read": 9,
+     "put_under_one_that_is_not_theirs": 11,
+     "claims_in_the_key": 9,
+     "cut_to_their_own_reason": 9
+    },
+    {
+     "notice": "pond-aeration-control",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": true,
+     "claims_with_a_kind_of_reason": 12,
+     "read": 12,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 12,
+     "cut_to_their_own_reason": 12
+    },
+    {
+     "notice": "tea-residue-tableware",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": true,
+     "claims_with_a_kind_of_reason": 11,
+     "read": 11,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 11,
+     "cut_to_their_own_reason": 10
+    },
+    {
+     "notice": "thermal-silicone-pad",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": true,
+     "claims_with_a_kind_of_reason": 13,
+     "read": 13,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 13,
+     "cut_to_their_own_reason": 11
+    },
+    {
+     "notice": "hand-crank-music-box",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": true,
+     "claims_with_a_kind_of_reason": 10,
+     "read": 10,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 10,
+     "cut_to_their_own_reason": 10
+    },
+    {
+     "notice": "suspension-seatpost",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 12,
+     "read": 11,
+     "put_under_one_that_is_not_theirs": 2,
+     "claims_in_the_key": 12,
+     "cut_to_their_own_reason": 11
+    },
+    {
+     "notice": "restaurant-pager",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 15,
+     "read": 15,
+     "put_under_one_that_is_not_theirs": 15,
+     "claims_in_the_key": 15,
+     "cut_to_their_own_reason": 14
+    },
+    {
+     "notice": "backpack-raincoat",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 13,
+     "read": 13,
+     "put_under_one_that_is_not_theirs": 10,
+     "claims_in_the_key": 13,
+     "cut_to_their_own_reason": 13
+    }
+   ],
+   "model": {
+    "sentences_shown": 104,
+    "sentences_removed": 16,
+    "shown_with_the_wrong_meaning_read_by_another_AI": 4,
+    "challenged_claims_left_to_the_reader": 25,
+    "challenged_claims": 93,
+    "seconds_median": 69.0,
+    "seconds_longest": 116.8,
+    "turned_round": 64,
+    "turned_round_stopped": 64,
+    "right": 64,
+    "right_refused": 4
+   }
+  },
+  {
+   "batch": "third",
+   "the_rules_had_been_written_with": "those and the first two batches",
+   "notices": 10,
+   "rules": {
+    "notices_with_the_challenged_claims_right": 9,
+    "notices_with_every_claim_under_its_own_kind_of_reason_only": 3,
+    "claims_with_a_kind_of_reason": 124,
+    "read": 106,
+    "put_under_one_that_is_not_theirs": 26,
+    "claims_in_the_key": 124,
+    "cut_to_their_own_reason": 97,
+    "period_kind_and_number_of_claims_right": "26 of 30"
+   },
+   "each": [
+    {
+     "notice": "food-waste-dryer",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": true,
+     "claims_with_a_kind_of_reason": 12,
+     "read": 12,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 12,
+     "cut_to_their_own_reason": 12
+    },
+    {
+     "notice": "bamboo-shoot-cutter",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 8,
+     "read": 8,
+     "put_under_one_that_is_not_theirs": 6,
+     "claims_in_the_key": 8,
+     "cut_to_their_own_reason": 8
+    },
+    {
+     "notice": "water-leak-detection",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 10,
+     "read": 10,
+     "put_under_one_that_is_not_theirs": 3,
+     "claims_in_the_key": 10,
+     "cut_to_their_own_reason": 10
+    },
+    {
+     "notice": "pet-dental-chew",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 15,
+     "read": 15,
+     "put_under_one_that_is_not_theirs": 4,
+     "claims_in_the_key": 15,
+     "cut_to_their_own_reason": 15
+    },
+    {
+     "notice": "walker-auto-brake",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 11,
+     "read": 11,
+     "put_under_one_that_is_not_theirs": 1,
+     "claims_in_the_key": 11,
+     "cut_to_their_own_reason": 9
+    },
+    {
+     "notice": "sleeping-mat",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": true,
+     "claims_with_a_kind_of_reason": 12,
+     "read": 12,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 12,
+     "cut_to_their_own_reason": 12
+    },
+    {
+     "notice": "zoom-downlight",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 11,
+     "read": 11,
+     "put_under_one_that_is_not_theirs": 1,
+     "claims_in_the_key": 11,
+     "cut_to_their_own_reason": 9
+    },
+    {
+     "notice": "dog-harness",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 11,
+     "read": 11,
+     "put_under_one_that_is_not_theirs": 11,
+     "claims_in_the_key": 11,
+     "cut_to_their_own_reason": 10
+    },
+    {
+     "notice": "corrugated-inkjet",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": true,
+     "claims_with_a_kind_of_reason": 16,
+     "read": 16,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 16,
+     "cut_to_their_own_reason": 12
+    },
+    {
+     "notice": "clamp-on-flowmeter",
+     "challenged_claims_right": false,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 18,
+     "read": 0,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 18,
+     "cut_to_their_own_reason": 0
+    }
+   ],
+   "model": {
+    "sentences_shown": 124,
+    "sentences_removed": 25,
+    "shown_with_the_wrong_meaning_read_by_another_AI": 4,
+    "challenged_claims_left_to_the_reader": 37,
+    "challenged_claims": 122,
+    "seconds_median": 63.4,
+    "seconds_longest": 82.4,
+    "turned_round": 72,
+    "turned_round_stopped": 68,
+    "right": 72,
+    "right_refused": 6
+   }
+  },
+  {
+   "batch": "fourth",
+   "the_rules_had_been_written_with": "those and the first three batches",
+   "notices": 10,
+   "rules": {
+    "notices_with_the_challenged_claims_right": 9,
+    "notices_with_every_claim_under_its_own_kind_of_reason_only": 4,
+    "claims_with_a_kind_of_reason": 122,
+    "read": 113,
+    "put_under_one_that_is_not_theirs": 15,
+    "claims_in_the_key": 122,
+    "cut_to_their_own_reason": 103,
+    "period_kind_and_number_of_claims_right": "29 of 30"
+   },
+   "each": [
+    {
+     "notice": "bicycle-brake-pad",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 10,
+     "read": 10,
+     "put_under_one_that_is_not_theirs": 3,
+     "claims_in_the_key": 10,
+     "cut_to_their_own_reason": 10
+    },
+    {
+     "notice": "toilet-gel-final",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": true,
+     "claims_with_a_kind_of_reason": 9,
+     "read": 9,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 9,
+     "cut_to_their_own_reason": 8
+    },
+    {
+     "notice": "cold-chain-prediction",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 16,
+     "read": 16,
+     "put_under_one_that_is_not_theirs": 3,
+     "claims_in_the_key": 16,
+     "cut_to_their_own_reason": 16
+    },
+    {
+     "notice": "sliding-window-lock-rejection",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": true,
+     "claims_with_a_kind_of_reason": 11,
+     "read": 11,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 11,
+     "cut_to_their_own_reason": 11
+    },
+    {
+     "notice": "pipette-tip-ejector",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": true,
+     "claims_with_a_kind_of_reason": 13,
+     "read": 13,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 13,
+     "cut_to_their_own_reason": 9
+    },
+    {
+     "notice": "kalimba-tuning",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 12,
+     "read": 12,
+     "put_under_one_that_is_not_theirs": 1,
+     "claims_in_the_key": 12,
+     "cut_to_their_own_reason": 12
+    },
+    {
+     "notice": "oyster-shell-brick",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 12,
+     "read": 12,
+     "put_under_one_that_is_not_theirs": 3,
+     "claims_in_the_key": 12,
+     "cut_to_their_own_reason": 12
+    },
+    {
+     "notice": "preheating-charger",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": true,
+     "claims_with_a_kind_of_reason": 15,
+     "read": 15,
+     "put_under_one_that_is_not_theirs": 0,
+     "claims_in_the_key": 15,
+     "cut_to_their_own_reason": 12
+    },
+    {
+     "notice": "frozen-tapioca-pearls",
+     "challenged_claims_right": false,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 11,
+     "read": 2,
+     "put_under_one_that_is_not_theirs": 4,
+     "claims_in_the_key": 11,
+     "cut_to_their_own_reason": 0
+    },
+    {
+     "notice": "scooter-raincoat",
+     "challenged_claims_right": true,
+     "every_claim_under_its_own_kind_of_reason_only": false,
+     "claims_with_a_kind_of_reason": 13,
+     "read": 13,
+     "put_under_one_that_is_not_theirs": 1,
+     "claims_in_the_key": 13,
+     "cut_to_their_own_reason": 13
+    }
+   ],
+   "model": {
+    "sentences_shown": 108,
+    "sentences_removed": 20,
+    "shown_with_the_wrong_meaning_read_by_another_AI": 9,
+    "challenged_claims_left_to_the_reader": 15,
+    "challenged_claims": 121,
+    "seconds_median": 49.0,
+    "seconds_longest": 72.0,
+    "turned_round": 72,
+    "turned_round_stopped": 69,
+    "right": 72,
+    "right_refused": 5
+   },
+   "figures_put_in_the_wrong_place": {
+    "what": "one figure of a shown sentence replaced by another one of the same unit from the same passage",
+    "sentences": 8,
+    "stopped_by_the_rules": 6,
+    "then_by_the_second_reading": 2,
+    "shown": 0
+   }
+  }
+ ],
+ "the_count_of_the_claims": {
+  "what": "A notice says how many claims there are. Where those objected to and those found in order do not add up to it, the page names the ones it has not read.",
+  "notices": 36,
+  "challenged_claims_read_wrongly": 7,
+  "of_these_pointed_out": 6,
+  "read_rightly": 29,
+  "of_these_pointed_out_for_nothing": 6
+ },
+ "learning_from_half_a_batch": "The third batch came in two halves. After learning from the first, the second, still closed, was read exactly as before: 43 of 68 claims cut to their own reason, 2 of 5 notices under the right kind of reason."
+}

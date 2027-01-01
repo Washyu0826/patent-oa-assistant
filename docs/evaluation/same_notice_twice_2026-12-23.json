@@ -1,0 +1,8 @@
+{
+ "measured_at": "2026-12-23T23:07:10+08:00",
+ "model": "gemma4:12b-it-qat",
+ "compared_with": "plain_explanations_gemma4-12b-it-qat.json",
+ "notices": 30,
+ "word_for_word_the_same": 30,
+ "different": []
+}

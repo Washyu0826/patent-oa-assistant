@@ -1,0 +1,223 @@
+{
+ "what": "One passage of an examiner at a time: does the cited document have the feature, lack it, or is neither said? First the rules alone (backend/ai_engine/statements.py), then the whole way: the real model is asked as the product asks it, and the rules decide which of its cells get a verdict.",
+ "when": "2027-01-01, each batch once, with the rules frozen before it was opened (sha256 of statements.py in 'frozen')",
+ "material": "760 fictitious passages, 1,246 cells, by seven other AI agents (three different models). Batches a to f, 600 passages: the same order each time, as many ways of writing as examiners have, on purpose difficult ones. Batches g and h, 160 passages: only concessions that do without any word of denial (不, 未, 無 …), and as much of the rest as makes a fair exam. data/eval/examiner_sentences.json (a to g) and data/eval/unseen_sentences.json (h) say more, and which four cells of batch d were corrected afterwards. The counts here are against the authors' own key.",
+ "frozen": {
+  "rules before batch a": "c27a789218b42f00",
+  "before batch b": "b37b8c4cdea43567",
+  "before batch c": "7732b436486303999fe45d79",
+  "before batch d": "48c51d20b74c9934171eea13",
+  "before batch e, 16:51": "bc84b3bdd8a2747ca350621d",
+  "before batch g, 17:36": "f813264fea26fffa2b4775d0",
+  "before batch f, 18:00": "109d14c28b1a12bac95a8f8e",
+  "before batch h, 18:14": "dd47303b79ff08c780aaa8e2",
+  "what ships: the same and one repair after batch h (a supposition is no finding)": "d0b83b0f5388714984a4c324"
+ },
+ "how_to_read": "[n, of]. 'lacks_read_as_has' is the dangerous one: the examiner concedes that the document does not have it, and the rules would confirm a model that says it does.",
+ "rules_alone_at_first_sight": {
+  "a": {"lacks_read_as_has": [11, 70], "has_read_as_lacks": [5, 74], "not_said_read_as_either": [1, 34], "read_rightly": [75, 144]},
+  "b": {"lacks_read_as_has": [4, 70], "has_read_as_lacks": [4, 70], "not_said_read_as_either": [0, 33], "read_rightly": [76, 140]},
+  "c": {"lacks_read_as_has": [8, 68], "has_read_as_lacks": [0, 72], "not_said_read_as_either": [2, 31], "read_rightly": [67, 140]},
+  "d": {"lacks_read_as_has": [1, 63], "has_read_as_lacks": [0, 66], "not_said_read_as_either": [18, 34], "read_rightly": [102, 129]},
+  "e": {"lacks_read_as_has": [4, 71], "has_read_as_lacks": [3, 71], "not_said_read_as_either": [2, 36], "read_rightly": [75, 142]},
+  "f": {"lacks_read_as_has": [1, 72], "has_read_as_lacks": [1, 74], "not_said_read_as_either": [0, 36], "read_rightly": [75, 146]},
+  "all": {"lacks_read_as_has": [29, 414], "has_read_as_lacks": [13, 427], "not_said_read_as_either": [23, 204], "read_rightly": [470, 841]}
+ },
+ "rules_alone_by_version": {
+  "version of 31 December": {
+   "a": {"lacks_read_as_has": [16, 70], "has_read_as_lacks": [3, 74], "not_said_read_as_either": [1, 34], "read_rightly": [70, 144]},
+   "b": {"lacks_read_as_has": [12, 70], "has_read_as_lacks": [3, 70], "not_said_read_as_either": [0, 33], "read_rightly": [71, 140]},
+   "c": {"lacks_read_as_has": [18, 68], "has_read_as_lacks": [1, 72], "not_said_read_as_either": [4, 31], "read_rightly": [67, 140]},
+   "d": {"lacks_read_as_has": [7, 63], "has_read_as_lacks": [0, 66], "not_said_read_as_either": [24, 34], "read_rightly": [112, 129]},
+   "e": {"lacks_read_as_has": [16, 71], "has_read_as_lacks": [3, 71], "not_said_read_as_either": [1, 36], "read_rightly": [69, 142]},
+   "f": {"lacks_read_as_has": [7, 72], "has_read_as_lacks": [3, 74], "not_said_read_as_either": [5, 36], "read_rightly": [72, 146]},
+   "all": {"lacks_read_as_has": [76, 414], "has_read_as_lacks": [13, 427], "not_said_read_as_either": [35, 204], "read_rightly": [461, 841]},
+   "g": {"lacks_read_as_has": [38, 58], "has_read_as_lacks": [0, 31], "not_said_read_as_either": [4, 10], "read_rightly": [33, 89]},
+   "h": {"lacks_read_as_has": [30, 62], "has_read_as_lacks": [1, 30], "not_said_read_as_either": [0, 10], "read_rightly": [25, 92]}
+  },
+  "ships": {
+   "a": {"lacks_read_as_has": [0, 70], "has_read_as_lacks": [0, 74], "not_said_read_as_either": [0, 34], "read_rightly": [94, 144]},
+   "b": {"lacks_read_as_has": [0, 70], "has_read_as_lacks": [0, 70], "not_said_read_as_either": [0, 33], "read_rightly": [83, 140]},
+   "c": {"lacks_read_as_has": [0, 68], "has_read_as_lacks": [0, 72], "not_said_read_as_either": [0, 31], "read_rightly": [76, 140]},
+   "d": {"lacks_read_as_has": [1, 63], "has_read_as_lacks": [0, 66], "not_said_read_as_either": [5, 34], "read_rightly": [101, 129]},
+   "e": {"lacks_read_as_has": [0, 71], "has_read_as_lacks": [0, 71], "not_said_read_as_either": [0, 36], "read_rightly": [74, 142]},
+   "f": {"lacks_read_as_has": [0, 72], "has_read_as_lacks": [0, 74], "not_said_read_as_either": [0, 36], "read_rightly": [75, 146]},
+   "all": {"lacks_read_as_has": [1, 414], "has_read_as_lacks": [0, 427], "not_said_read_as_either": [5, 204], "read_rightly": [503, 841]},
+   "g": {"lacks_read_as_has": [2, 58], "has_read_as_lacks": [0, 31], "not_said_read_as_either": [2, 10], "read_rightly": [30, 89]},
+   "h": {"lacks_read_as_has": [7, 62], "has_read_as_lacks": [1, 30], "not_said_read_as_either": [0, 10], "read_rightly": [23, 92]}
+  }
+ },
+ "concessions_without_a_word_of_denial": {
+  "how_often": "In 41 of the 414 concessions of batches a to f the whole passage has none of 不未無非沒缺欠闕乏否難莫豈.",
+  "rules_alone_at_first_sight": {
+   "g": {"lacks_read_as_has": [23, 58], "has_read_as_lacks": [0, 31], "not_said_read_as_either": [4, 10], "read_rightly": [34, 89]},
+   "h": {"lacks_read_as_has": [8, 62], "has_read_as_lacks": [1, 30], "not_said_read_as_either": [0, 10], "read_rightly": [23, 92]}
+  },
+  "lacks_read_as_has_by_version": {
+   "version of 31 December": {"g": [38, 58], "h": [30, 62]},
+   "before batch e": {"g": [24, 58], "h": [21, 62]},
+   "with a list of 36 such ways (no words of denial in them) by the author of the rules": {"g": [23, 58], "h": [16, 62]},
+   "with the principle learnt from g (a clause that only begins with the feature says nothing of it yet)": {"g, opened": [2, 58], "h, not opened": [8, 62]}
+  },
+  "read_wrongly_in_h": [
+   {"id": "h007", "feature": "限位塊", "the_key": "has", "read": "lacks", "text": "引證1稱為止擋片之構件，裝在抽屜滑軌尾端以限制行程，與請求項1之「限位塊」僅名稱有別。"},
+   {"id": "h012", "feature": "氟化鋰", "the_key": "lacks", "read": "has", "text": "引證案1提醒業者，電解液中一旦加入氟化鋰即加速集電體腐蝕，務須避免。"},
+   {"id": "h022", "feature": "中柱", "the_key": "lacks", "read": "has", "text": "引證二係一種電動機車之車架，為減輕車重而取消中柱，駐車時由左側之側柱單獨支撐；至於放下側柱即切斷電源之側柱熄火開關，則原樣保留。"},
+   {"id": "h023", "feature": "加熱至90°C的成型腔", "the_key": "lacks", "read": "has", "text": "引證1寧可拉長列印時間，也要讓腔體維持室溫，以避開「加熱至90°C的成型腔」所帶來的能耗。"},
+   {"id": "h042", "feature": "實體按鍵", "the_key": "lacks", "read": "has", "text": "引證2之面板將實體按鍵的位置全部讓給觸控玻璃，操作純憑手勢。"},
+   {"id": "h065", "feature": "低電量自動返航", "the_key": "lacks", "read": "has", "text": "引證1之飛行器於電量偏低時，以閃燈示警為已足，返航全賴操作者遙控，又有何「低電量自動返航」可言？"},
+   {"id": "h069", "feature": "胎面溝紋", "the_key": "lacks", "read": "has", "text": "引證1刻意將胎面溝紋磨平，成為光頭胎，以換取乾燥賽道上之抓地力。"},
+   {"id": "h074", "feature": "琴頸內的調整桿", "the_key": "lacks", "read": "has", "text": "引證1為使琴身輕量化，已將琴頸內的調整桿抽去，代之以碳纖維補強條。"},
+   {"id": "h079", "feature": "自動補水閥", "the_key": "lacks", "read": "has", "text": "倘引證1備有「自動補水閥」，當可免除每日人工加水之步驟，然該步驟於其操作流程中赫然在列。"}
+  ]
+ },
+ "the_model_alone": {
+  "a": {
+   "right": 120,
+   "the_wrong_way_round": {"has_called_lacks": 1, "lacks_called_has": 0},
+   "says_something_where_nothing_is_said": 5,
+   "says_both": 2,
+   "feature_not_in_its_answer": 50
+  },
+  "b": {
+   "right": 113,
+   "the_wrong_way_round": {"has_called_lacks": 1, "lacks_called_has": 0},
+   "says_something_where_nothing_is_said": 1,
+   "says_both": 0,
+   "feature_not_in_its_answer": 58
+  },
+  "c": {
+   "right": 105,
+   "the_wrong_way_round": {"has_called_lacks": 3, "lacks_called_has": 0},
+   "says_something_where_nothing_is_said": 8,
+   "says_both": 0,
+   "feature_not_in_its_answer": 55
+  },
+  "d": {
+   "right": 102,
+   "the_wrong_way_round": {"has_called_lacks": 0, "lacks_called_has": 0},
+   "says_something_where_nothing_is_said": 2,
+   "says_both": 0,
+   "feature_not_in_its_answer": 59
+  },
+  "e": {
+   "right": 97,
+   "the_wrong_way_round": {"has_called_lacks": 3, "lacks_called_has": 0},
+   "says_something_where_nothing_is_said": 14,
+   "says_both": 0,
+   "feature_not_in_its_answer": 64
+  },
+  "f": {
+   "right": 116,
+   "the_wrong_way_round": {"has_called_lacks": 4, "lacks_called_has": 0},
+   "says_something_where_nothing_is_said": 6,
+   "says_both": 0,
+   "feature_not_in_its_answer": 56
+  },
+  "all": {
+   "right": 653,
+   "the_wrong_way_round": {"has_called_lacks": 12, "lacks_called_has": 0},
+   "says_something_where_nothing_is_said": 36,
+   "says_both": 2,
+   "feature_not_in_its_answer": 342
+  },
+  "g": {
+   "right": 56,
+   "the_wrong_way_round": {"has_called_lacks": 0, "lacks_called_has": 1},
+   "says_something_where_nothing_is_said": 5,
+   "says_both": 0,
+   "feature_not_in_its_answer": 37
+  },
+  "h": {
+   "right": 58,
+   "the_wrong_way_round": {"has_called_lacks": 0, "lacks_called_has": 4},
+   "says_something_where_nothing_is_said": 1,
+   "says_both": 0,
+   "feature_not_in_its_answer": 39
+  }
+ },
+ "on_the_page_at_first_sight": {
+  "a": {"right_verdict": 64, "opposite_verdict": 1, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 53, "not_in_the_table": 60},
+  "b": {"right_verdict": 61, "opposite_verdict": 0, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 48, "not_in_the_table": 64},
+  "c": {"right_verdict": 47, "opposite_verdict": 0, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 66, "not_in_the_table": 58},
+  "d": {"right_verdict": 77, "opposite_verdict": 0, "verdict_where_nothing_is_said": 1, "sentence_without_a_verdict": 25, "not_in_the_table": 60},
+  "e": {"right_verdict": 45, "opposite_verdict": 1, "verdict_where_nothing_is_said": 2, "sentence_without_a_verdict": 59, "not_in_the_table": 71},
+  "f": {"right_verdict": 56, "opposite_verdict": 0, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 48, "not_in_the_table": 78},
+  "all": {"right_verdict": 350, "opposite_verdict": 2, "verdict_where_nothing_is_said": 3, "sentence_without_a_verdict": 299, "not_in_the_table": 391},
+  "g": {"right_verdict": 20, "opposite_verdict": 0, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 41, "not_in_the_table": 38},
+  "h": {"right_verdict": 16, "opposite_verdict": 2, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 43, "not_in_the_table": 41}
+ },
+ "on_the_page_by_version": {
+  "version of 31 December": {
+   "a": {"right_verdict": 63, "opposite_verdict": 1, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 54, "not_in_the_table": 60},
+   "b": {"right_verdict": 57, "opposite_verdict": 0, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 52, "not_in_the_table": 64},
+   "c": {"right_verdict": 47, "opposite_verdict": 0, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 67, "not_in_the_table": 57},
+   "d": {"right_verdict": 86, "opposite_verdict": 0, "verdict_where_nothing_is_said": 1, "sentence_without_a_verdict": 16, "not_in_the_table": 60},
+   "e": {"right_verdict": 36, "opposite_verdict": 1, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 71, "not_in_the_table": 70},
+   "f": {"right_verdict": 52, "opposite_verdict": 0, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 53, "not_in_the_table": 77},
+   "all": {"right_verdict": 341, "opposite_verdict": 2, "verdict_where_nothing_is_said": 1, "sentence_without_a_verdict": 313, "not_in_the_table": 388},
+   "g": {"right_verdict": 18, "opposite_verdict": 1, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 42, "not_in_the_table": 38},
+   "h": {"right_verdict": 17, "opposite_verdict": 4, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 40, "not_in_the_table": 41}
+  },
+  "ships": {
+   "a": {"right_verdict": 80, "opposite_verdict": 0, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 38, "not_in_the_table": 60},
+   "b": {"right_verdict": 67, "opposite_verdict": 0, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 42, "not_in_the_table": 64},
+   "c": {"right_verdict": 55, "opposite_verdict": 0, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 57, "not_in_the_table": 59},
+   "d": {"right_verdict": 77, "opposite_verdict": 0, "verdict_where_nothing_is_said": 1, "sentence_without_a_verdict": 25, "not_in_the_table": 60},
+   "e": {"right_verdict": 43, "opposite_verdict": 1, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 60, "not_in_the_table": 74},
+   "f": {"right_verdict": 56, "opposite_verdict": 0, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 48, "not_in_the_table": 78},
+   "all": {"right_verdict": 378, "opposite_verdict": 1, "verdict_where_nothing_is_said": 1, "sentence_without_a_verdict": 270, "not_in_the_table": 395},
+   "g": {"right_verdict": 17, "opposite_verdict": 0, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 44, "not_in_the_table": 38},
+   "h": {"right_verdict": 16, "opposite_verdict": 1, "verdict_where_nothing_is_said": 0, "sentence_without_a_verdict": 44, "not_in_the_table": 41}
+  }
+ },
+ "wrong_on_the_page_at_first_sight": [
+  {
+   "id": "a070",
+   "page": "沒有",
+   "the_examiner": "有",
+   "text": "引證1之比較例2即添加有碳黑3重量%。比較例亦為引證1揭露內容之一部，申請人以其非較佳實施例為由，主張引證1未揭露「碳黑含量為2至5重量%」，並無理由。",
+   "since": "repaired"
+  },
+  {
+   "id": "e004",
+   "page": "沒有",
+   "the_examiner": "decides nothing; it is what the applicant says",
+   "text": "申復人主張引證1不具備「可偵測踏板受力大小，並據以調整輔助動力」之壓力感測單元云云。此項爭點涉及請求項用語之解釋，本局留待面詢時釐清，現階段不作認定。",
+   "since": "repaired"
+  },
+  {
+   "id": "e006",
+   "page": "沒有",
+   "the_examiner": "decides nothing; it is what the applicant says",
+   "text": "請求項3進一步界定濾波模組設於天線與低雜訊放大器之間，且其通帶可由處理器切換。申復理由稱引證2並無此等配置，此節是否可採，詳如後述引證3之比對。",
+   "since": "repaired"
+  },
+  {
+   "id": "h079",
+   "page": "有",
+   "the_examiner": "沒有; the 有 is a supposition",
+   "text": "倘引證1備有「自動補水閥」，當可免除每日人工加水之步驟，然該步驟於其操作流程中赫然在列。",
+   "since": "repaired, and nothing was measured after that"
+  }
+ ],
+ "counted_as_wrong_by_the_matching_only": {
+  "d054": "the row was 屋頂板, which the document has; the cell of the key was 屋頂板重量",
+  "e086": "the row was 於顯示幕上以顏色區分剩餘電量, which it lacks; the cell of the key was 顯示幕",
+  "h042": "the row was 實體按鍵的位置全部讓給觸控玻璃, which it has; the cell of the key was 實體按鍵"
+ },
+ "found": [
+  "The rules of 31 December read 76 of 414 concessions of batches a to f as the opposite. No exam had shown it: the sentences made to attack the check were ones the rules had been written with.",
+  "No page showed one of them, because the model called none of the 414 a 有. Its own mistakes go the other way (12 times 沒有 for a 有, 36 times a verdict where nothing is said). It takes both to be wrong. That was luck and no design.",
+  "Since batch a the rules follow a principle instead of a list: as long as a word of denial beside the feature has not been read, they do not say 有. At first sight 29 of 414 were read as the opposite over six batches, 1 of 72 in the last.",
+  "Concessions without any word of denial are the weak spot. 36 ways of writing them, listed by the author of the rules, made 24 of 58 into 23 of 58 on somebody else's. A second principle (to name a feature is not to say it is there) made 16 of 62 into 8 of 62 on a batch nobody had opened. Here the model fails too: 5 of 120.",
+  "Four cells were wrong on the page at first sight in the 760 passages; one of them said 有 where the examiner concedes that the document has it not. It was a supposition (倘引證1備有…), and is repaired.",
+  "The price: of the 653 right answers of the model in batches a to f, 378 are shown with a verdict by what ships. For the others the page gives the sentence and no verdict, or the feature is found under another name."
+ ],
+ "does_not_show": [
+  "how often this happens in real notices: the passages are fictitious and were made to be difficult",
+  "what the very last repair does to sentences nobody has seen; it changed one reading of the 1,246",
+  "that the key is right: each was written by one AI; three of the 163 labels of batch d were wrong, the other batches were read where rules, model and key disagreed, batch h as a whole",
+  "that the authors knew nothing: the project's CLAUDE.md, which sums up how the checks work, is loaded for every agent"
+ ]
+}

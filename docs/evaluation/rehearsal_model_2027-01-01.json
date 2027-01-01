@@ -1,0 +1,15 @@
+{
+ "rehearsal": "model",
+ "on": "2027-01-01",
+ "script": "scripts/rehearse.py model",
+ "mails_while_all_was_well": [],
+ "seconds_until_somebody_was_told": 277.2,
+ "seconds_until_told_that_it_is_over": 60.0,
+ "a_reader_meanwhile": {
+  "seconds_to_the_deadline_and_the_original": 0.08,
+  "plain_sentences": false
+ },
+ "plain_sentences_before_and_after": true,
+ "mail": "[PatentMind] Ollama 沒有回應，AI 模型不能用\n\nOllama 沒有回應，AI 模型不能用。\n\n影響：申請人看得到期限和審查委員的原文，看不到白話說明。\n\n先做：重新啟動 Ollama：docker compose restart ollama。第一次載入模型要一到兩分鐘。\n\n從 01 月 01 日 03:09 開始。\n\n主機：（這台電腦的名稱）\n",
+ "ok": true
+}
