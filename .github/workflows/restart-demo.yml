@@ -37,7 +37,7 @@ jobs:
             echo "HF_TOKEN secret or HF_SPACE_ID variable not set; skipping the restart."
           fi
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.cfg.outputs.ready == 'true'
         with:
           python-version: "3.13"
