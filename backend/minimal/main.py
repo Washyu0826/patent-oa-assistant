@@ -299,12 +299,13 @@ def _orchestrate_analysis(
         valid_model = draft_meta.get("model_used", valid_model)
 
     deadline_data = calculate_deadline(
-        oa_doc.received_date,
+        oa_doc.received_date if oa_doc.received_date_found else None,
         jurisdiction="TW",
         calendar_version=settings.HOLIDAY_CALENDAR_VERSION,
     )
     deadline = DeadlineInfo(**deadline_data)
-    oa_doc.deadline = deadline.statutory_deadline
+    if deadline.statutory_deadline:
+        oa_doc.deadline = deadline.statutory_deadline
 
     for draft in drafts:
         draft.draft_text = masking.unmask(draft.draft_text, user.tenant_id)

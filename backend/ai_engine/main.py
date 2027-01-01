@@ -16,31 +16,49 @@ from __future__ import annotations
 
 import base64
 import hmac
+import json
+import logging
 import time
+import uuid
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import date, datetime
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, Response, status
-from fastapi.responses import JSONResponse
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from backend.ai_engine import claim_elements, oa_analyzer, pdf_parser, rag, warmup
+from backend import __version__
+from backend.ai_engine import (
+    claim_elements,
+    explain,
+    injection_guard,
+    model_queue,
+    oa_analyzer,
+    ocr_letter,
+    pdf_parser,
+    rag,
+    warmup,
+)
 from backend.ai_engine import deadline as deadline_mod
 from backend.ai_engine.prompt_loader import list_intents, load_prompt
 from backend.shared import metrics, readiness, time_budget
 from backend.shared.config import settings
-from backend.shared.models import Rejection, RetrievalHit
+from backend.shared.models import PlainExplanation, Rejection, RetrievalHit
 from backend.shared.observability import (
     REQUEST_ID_HEADER,
     bind_request_id,
     configure_logging,
     init_sentry,
 )
+from backend.shared.streaming import StopsWithTheReader
 
 # Day 5: init Sentry before FastAPI() so import-time exceptions are caught.
 configure_logging("ai_engine")  # Q19: structured JSON logs + request-id binding
 _SENTRY_ACTIVE = init_sentry("ai_engine")
+logger = logging.getLogger("patentmind.ai_engine")
 
 
 # Content types we know how to extract. Anything else → 400 from the AI engine
@@ -59,9 +77,9 @@ async def _lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="PatentMind Dify (mock) — AI Engine",
-    version="0.1.0",
-    description="Single-step AI inference. Called by gateway orchestrator.",
+    title="PatentMind AI engine",
+    version=__version__,
+    description="Reads and explains; called by the gateway only.",
     lifespan=_lifespan,
 )
 
@@ -195,6 +213,19 @@ class ParseOARequest(BaseModel):
     security_level: str = "confidential"
 
 
+class ExplainOARequest(BaseModel):
+    oa_text: str
+    tenant_id: str
+    case_id: str
+    target_patent_no: str
+    security_level: str = "confidential"  # fail-closed, as ParseOARequest
+    # Whose notices count as one in the line at the model; not a name, only the same
+    # for the same reader.
+    reader: str = Field(default="", max_length=64)
+    # Red-team demo; honoured only with DEMO_INJECTION_ENABLED.
+    demo_ghost_citation: bool = False
+
+
 class RetrieveRequest(BaseModel):
     tenant_id: str
     rejection: dict  # Rejection serialised
@@ -215,6 +246,9 @@ class DraftRequest(BaseModel):
     user_hint: str | None = None
     security_level: str = "confidential"  # fail-closed default (invariant #7)
     circuit_open: bool = False
+    # Red-team demo: append fabricated citations AFTER generation,
+    # BEFORE the Q14 wall. Honored only when DEMO_INJECTION_ENABLED=true.
+    demo_ghost_citation: bool = False
 
 
 class VerifyRequest(BaseModel):
@@ -231,7 +265,8 @@ class VerifyRequest(BaseModel):
 
 
 class DeadlineRequest(BaseModel):
-    received_date_iso: str
+    # None: the notice shows no issue date (OADocument.received_date_found is False).
+    received_date_iso: str | None
     jurisdiction: str = "TW"
     calendar_version: str = "auto"  # pick calendars by the deadline's year(s)
     # Q16/Q17/Q19 — all optional; unknown -> earlier deadline + warning.
@@ -240,6 +275,9 @@ class DeadlineRequest(BaseModel):
     service_date_iso: str | None = Field(default=None, max_length=32, pattern=r"^\d{4}-\d{2}-\d{2}")
     # (Redacted) OA text for CN sequence / labelled service-date detection.
     oa_text: str | None = Field(default=None, max_length=20_000)
+    # Applicant view: no assumed period. A letter that prints none and whose kind
+    # has none by statute gets no date.
+    known_period_only: bool = False
 
 
 class ClaimTreeRequest(BaseModel):
@@ -278,6 +316,9 @@ class ExtractTextRequest(BaseModel):
     # edge, but the AI engine must also refuse so a misconfigured caller can't
     # leak privileged pages to the cloud OCR endpoint. Fail-closed default.
     security_level: str = "confidential"
+    # An applicant's letter (PDF, JPEG or PNG): read on this machine or not at
+    # all, no recogniser that could leave it (pdf_parser / ocr_letter).
+    local_only: bool = False
 
 
 # ---------- Endpoints ----------
@@ -297,6 +338,14 @@ def _warmup_ready() -> None:
         raise RuntimeError("warming up")
 
 
+def _local_model_installed() -> None:
+    """Ollama without the configured model answers every question with a 404."""
+    reply = httpx.get(f"{settings.OLLAMA_BASE_URL.rstrip('/')}/models", timeout=1.0).raise_for_status()
+    wanted = settings.LLM_MODEL_LOCAL
+    if (wanted if ":" in wanted else f"{wanted}:latest") not in {m["id"] for m in reply.json()["data"]}:
+        raise RuntimeError(f"{wanted} is not installed")
+
+
 def _readiness_checks() -> readiness.Checks:
     checks: readiness.Checks = {"warmup": _warmup_ready}
     if settings.VECTOR_BACKEND == "qdrant":
@@ -304,10 +353,12 @@ def _readiness_checks() -> readiness.Checks:
             f"{settings.QDRANT_URL.rstrip('/')}/readyz", timeout=1.0
         ).raise_for_status()
     if settings.LLM_MODE == "local":
-        # Ollama down = every analysis degrades to the labelled mock: not ready.
+        # Ollama down = no notice is explained and every draft degrades to the
+        # labelled mock: not ready.
         checks["ollama"] = lambda: httpx.get(
             f"{settings.OLLAMA_BASE_URL.rstrip('/')}/models", timeout=1.0
         ).raise_for_status()
+        checks["local_model"] = _local_model_installed
     return checks
 
 
@@ -366,7 +417,7 @@ def metrics_endpoint(request: Request):
 # Prompt introspection (intra-VPC ONLY — see CLAUDE.md §1 / §6).
 #
 # AI Engine has no per-endpoint auth because it's reachable ONLY via the
-# Gateway HTTP proxy inside our VPC. NEVER expose port 8001 to the public
+# Gateway HTTP proxy inside our VPC. NEVER expose port 8011 to the public
 # internet without an auth layer in front (digiRunner / nginx /
 # Cloudflare Access). Prompts reveal our system-prompt strategy which is
 # competitive information.
@@ -414,6 +465,67 @@ def parse_oa(req: ParseOARequest):
     return {"oa": oa_doc.model_dump(mode="json"), **meta}
 
 
+# Red-team demo for the applicant view: a statement whose "original text" is
+# not in any notice. Same idea as _GHOST_SENTENCE below — the check that
+# refuses it is the production check, untouched.
+_GHOST_ISSUE = {
+    "claims": [1],
+    "plain": "最高行政法院已經判決這類發明一律不准專利，建議你直接放棄申請。",
+    "quote": "依最高行政法院 999 年度判字第 9999 號判決意旨，本案應予撤回。",
+}
+
+
+@app.post("/v1/explain_oa")
+async def explain_oa_endpoint(req: ExplainOARequest) -> StreamingResponse:
+    """Plain-language explanation for an unrepresented applicant (no draft).
+
+    One JSON object a line: what rules read off the notice at once, how many notices
+    are ahead while it waits for the model, then the explanation as it stands when its
+    turn has come and after every answer. The last line is the answer."""
+    arrived = time.monotonic()
+    ghost = [_GHOST_ISSUE] if req.demo_ghost_citation and settings.DEMO_INJECTION_ENABLED else None
+    oa_doc = await run_in_threadpool(
+        oa_analyzer.make_oa_document,
+        tenant_id=req.tenant_id,
+        case_id=req.case_id,
+        target_patent_no=req.target_patent_no,
+        oa_text=req.oa_text,
+        rejections=[],
+        labelled_date_only=True,
+    )
+    work = await run_in_threadpool(explain.Explainer, req.oa_text, req.security_level, extra_issues=ghost)
+
+    def line(explanation: PlainExplanation, meta: dict, **more) -> str:
+        return json.dumps({**more, "explanation": explanation.model_dump(mode="json"), **meta}, ensure_ascii=False) + "\n"
+
+    def spent() -> None:  # also for a reader who has left
+        metrics.record_llm_usage(work.so_far()[1])  # Q19 cost/route/token metrics
+
+    async def lines() -> AsyncIterator[str]:
+        explanation, meta = work.so_far()
+        yield line(explanation, meta, oa=oa_doc.model_dump(mode="json"))
+        turn = first_sentence = False
+        try:
+            with model_queue.LINE.join(req.reader or uuid.uuid4().hex, work.questions(), spent) as place:
+                async for ahead in place:
+                    explanation, meta = work.so_far()
+                    if not ahead and not turn:
+                        turn = True
+                        metrics.EXPLAIN_SECONDS.observe(time.monotonic() - arrived, {"until": "turn"})
+                    if explanation.issues and not first_sentence:
+                        first_sentence = True
+                        metrics.EXPLAIN_SECONDS.observe(time.monotonic() - arrived, {"until": "first_sentence"})
+                    yield line(explanation.model_copy(update={"ahead": ahead}), meta)
+            metrics.EXPLAIN_SECONDS.observe(time.monotonic() - arrived, {"until": "end"})
+        except model_queue.LineFull as e:
+            logger.warning("not read, the line is full: %s", e)
+            metrics.EXPLAIN_TURNED_AWAY.inc()
+            unanswered = max(1, len(work.objections))
+            yield line(explanation.model_copy(update={"busy": True, "unanswered": unanswered}), meta)
+
+    return StopsWithTheReader(lines(), media_type="application/x-ndjson")
+
+
 @app.post("/v1/retrieve_prior_art")
 def retrieve_prior_art(req: RetrieveRequest):
     rej = Rejection(**req.rejection)
@@ -437,13 +549,42 @@ def retrieve_prior_art(req: RetrieveRequest):
     }
 
 
+# ---- Red-team demo — fabricated citations the Q14 wall must strip.
+# Deliberately fictitious: a case-law cite with a nonexistent reporter volume
+# and a publication number no office ever issued. Each matches a
+# family in citation_patterns.py, has no grounded slot, and is not a
+# whitelisted statute — so the hard wall strips every one of them. The list
+# mirrors exactly what extract_citations finds in _GHOST_SENTENCE (asserted in
+# tests/unit/test_redteam_demo.py).
+_GHOST_SENTENCE = (
+    "\n\n另參照 Phantom v. Citation, 999 F.3d 9999 與 US 9999/0000001 A1 之揭示，"
+    "上開核駁理由應予撤回。"
+)
+_GHOST_CITATIONS = ["Phantom v. Citation", "999 F.3d 9999", "US 9999/0000001 A1"]
+
+
 @app.post("/v1/draft_response")
 def draft_response_endpoint(req: DraftRequest):
     rej = Rejection(**req.rejection)
     grounded = [RetrievalHit(**g) for g in req.grounded_set]
-    draft, meta = oa_analyzer.draft_response(
-        rej, grounded, req.user_hint, req.security_level, circuit_open=req.circuit_open
-    )
+    try:
+        draft, meta = oa_analyzer.draft_response(
+            rej, grounded, req.user_hint, req.security_level, circuit_open=req.circuit_open
+        )
+    except injection_guard.InjectionDetected as exc:
+        # Q11 fail-closed, now with a NAMED status instead of an anonymous 500:
+        # the gateway saga maps this 409 to a quarantined placeholder draft
+        # (blocked_reason="prompt_injection") so the attorney sees WHY the
+        # draft is missing. Verdict reason only — never the response body.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"prompt_injection_detected: {exc.verdict.reason}",
+        ) from exc
+    if req.demo_ghost_citation and settings.DEMO_INJECTION_ENABLED:
+        # AFTER generation, BEFORE the (separate) verify call: the wall that
+        # strips these is the production wall, untouched.
+        draft.draft_text += _GHOST_SENTENCE
+        draft.demo_injected_citations = list(_GHOST_CITATIONS)
     metrics.record_llm_usage(meta)  # Q19 cost/route/token metrics
     return {"draft": draft.model_dump(mode="json"), **meta}
 
@@ -470,7 +611,7 @@ def verify_citations_endpoint(req: VerifyRequest):
 
 @app.post("/v1/deadline")
 def deadline_endpoint(req: DeadlineRequest):
-    received = datetime.fromisoformat(req.received_date_iso)
+    received = datetime.fromisoformat(req.received_date_iso) if req.received_date_iso else None
     try:
         service = date.fromisoformat(req.service_date_iso[:10]) if req.service_date_iso else None
     except ValueError:
@@ -485,6 +626,7 @@ def deadline_endpoint(req: DeadlineRequest):
         oa_sequence=req.oa_sequence,
         service_date=service,
         oa_text=req.oa_text,
+        known_period_only=req.known_period_only,
     )
 
 
@@ -544,6 +686,7 @@ async def extract_text_endpoint(req: ExtractTextRequest):
                 file_bytes,
                 max_pages=req.max_pages,
                 security_level=req.security_level,
+                local_only=req.local_only,
             )
         except PermissionError as exc:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
@@ -552,6 +695,11 @@ async def extract_text_endpoint(req: ExtractTextRequest):
         except RuntimeError as exc:
             # Cloud OCR refused (confidential), or a page failed mid-parse.
             raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, str(exc)) from exc
+    elif req.local_only and req.content_type in ocr_letter.IMAGE_MIMES:
+        try:
+            result = await pdf_parser.extract_photo_text(file_bytes, req.content_type)
+        except ValueError as exc:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
     elif req.content_type == _DOCX_MIME:
         try:
             result = await pdf_parser.extract_docx_text(file_bytes)
@@ -584,6 +732,9 @@ async def extract_text_endpoint(req: ExtractTextRequest):
         # Always present (possibly empty); JSON-serialised int keys become
         # strings on the wire — the gateway re-keys defensively.
         "element_table": result.get("element_table", {}),
+        # How the text was obtained, and by which recogniser on this machine.
+        "source": "ocr" if result["ocr_pages"] else "text",
+        "ocr_engine": result.get("ocr_engine", ""),
     }
 
 

@@ -14,7 +14,7 @@ import types
 from backend.shared import observability
 from backend.shared.observability import SCRUBBED, scrub_sentry_event
 
-OA_TEXT = "申請人昕澄科技股份有限公司 請求項9「該第一電動車」缺先行詞 alice@example.com"
+OA_TEXT = "申請人昕澄科技股份有限公司 請求項9「該備援車位」缺先行詞 alice@example.com"
 
 
 def _raw_event() -> dict:
@@ -70,7 +70,7 @@ def test_scrub_removes_every_copy_of_oa_text():
     out = scrub_sentry_event(_raw_event())
     dumped = json.dumps(out, ensure_ascii=False)
     assert "昕澄" not in dumped
-    assert "該第一電動車" not in dumped
+    assert "該備援車位" not in dumped
     assert "alice@example.com" not in dumped
     assert "CASE-1" not in dumped  # query string / header / URL query
 

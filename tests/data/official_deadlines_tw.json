@@ -1,0 +1,603 @@
+{
+ "about": "Service dates and last days as computed by 經濟部, the courts and TIPO's own examination guidelines, to check the deadline engine against somebody else's answers. No names of persons. Quotes are verbatim, white space removed.",
+ "how": {
+  "engine": "a letter was served; calculate_deadline is run on it",
+  "arithmetic": "another statutory period; the engine's month/day arithmetic and rest-day rule are called directly",
+  "period_end_only": "only the day the period runs out is compared"
+ },
+ "limits": "Decisions of 2011-2022: the holiday tables start in 2025, so every rest day here is a weekend or is stated in the decision itself. No decision that computes the 30 days of 訴願法 §14 was found; days are covered by three 60-day cases and one 30-day example.",
+ "collected": "2026-12-23",
+ "pairs": [
+  {
+   "how": "engine",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10806306750號",
+   "decided": "2019-06-21",
+   "event": "refusal served",
+   "event_date": "2019-01-18",
+   "months": 2,
+   "period_end": "2019-03-18",
+   "last_day": "2019-03-18",
+   "quotes": [
+    "該審定書並於108年1月18日送達訴願人",
+    "應於審定書送達後2個月內（即108年3月18日前）申請再審查"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1744854502134.pdf"
+  },
+  {
+   "how": "engine",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10806305210號",
+   "decided": "2019-05-27",
+   "event": "refusal served",
+   "event_date": "2018-09-21",
+   "months": 2,
+   "period_end": "2018-11-21",
+   "last_day": "2018-11-21",
+   "quotes": [
+    "該審定書並於107年9月21日送達",
+    "應於審定書送達後2個月內（即107年11月21日前）申請再審查"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1744854473792.pdf"
+  },
+  {
+   "how": "engine",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10806315310號",
+   "decided": "2019-12-24",
+   "event": "refusal served",
+   "event_date": "2018-08-15",
+   "months": 2,
+   "period_end": "2018-10-15",
+   "last_day": "2018-10-15",
+   "quotes": [
+    "應於該核駁審定書送達之次日起（107年8月16日）2個月內，即107年10月15日（含當日）以前向原處分機關申請再審查"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1744855566490.pdf"
+  },
+  {
+   "how": "engine",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10206106950號",
+   "decided": "2013-10-09",
+   "event": "refusal served",
+   "event_date": "2013-02-23",
+   "months": 2,
+   "period_end": "2013-04-23",
+   "last_day": "2013-04-23",
+   "quotes": [
+    "該審定書並於102年2月23日送達",
+    "應於審定書送達後2個月內(即)102年4月23日前，申請再審查"
+   ],
+   "url": "https://www.tipo.gov.tw/tw/patents/506-7309.html"
+  },
+  {
+   "how": "engine",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10206092430號",
+   "decided": "2013-01-29",
+   "event": "refusal served",
+   "event_date": "2012-07-26",
+   "days": 60,
+   "period_end": "2012-09-24",
+   "last_day": "2012-09-24",
+   "quotes": [
+    "於101年7月26日合法送達代理人之次日起60日之法定不變期間內，即至遲應於101年9月24日（該日為星期一，非星期日、紀念日或其他休假日）申請再審查"
+   ],
+   "note": "Patent Act before 2013: 60 days.",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854780334.pdf"
+  },
+  {
+   "how": "engine",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10106116060號",
+   "decided": "2013-02-06",
+   "event": "refusal served",
+   "event_date": "2012-05-31",
+   "days": 60,
+   "period_end": "2012-07-30",
+   "last_day": "2012-07-30",
+   "quotes": [
+    "應自101年6月1日起算60日內，即於101年7月30日前申請再審查"
+   ],
+   "note": "Patent Act before 2013: 60 days.",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1744854876603.pdf"
+  },
+  {
+   "how": "engine",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10406314360號",
+   "decided": "2015-08-27",
+   "event": "refusal served",
+   "event_date": "2011-10-04",
+   "days": 60,
+   "period_end": "2011-12-03",
+   "last_day": "2011-12-05",
+   "moved_by": "Saturday",
+   "quotes": [
+    "自100年10月5日起計算60日（因末日100年12月3日為星期六，順延2日），其最遲應於100年12月5日向原處分機關提出再審查申請"
+   ],
+   "note": "Patent Act before 2013: 60 days.",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1744854439374.pdf"
+  },
+  {
+   "how": "engine",
+   "authority": "智慧財產及商業法院判決",
+   "number": "110年度行專訴字第25號",
+   "decided": "2021-11-25",
+   "event": "allowance served",
+   "event_date": "2019-12-19",
+   "months": 3,
+   "period_end": "2020-03-19",
+   "last_day": "2020-03-19",
+   "quotes": [
+    "於108年12月19日電子送達予原告之代理人",
+    "系爭申請案應於109年3月19日前提出發明專利分割申請"
+   ],
+   "note": "Period for a divisional application (專利法 §34).",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1744855498136.pdf"
+  },
+  {
+   "how": "engine",
+   "authority": "智慧財產及商業法院判決",
+   "number": "110年度行專訴字第25號",
+   "decided": "2021-11-25",
+   "event": "allowance served",
+   "event_date": "2019-12-16",
+   "months": 3,
+   "period_end": "2020-03-16",
+   "last_day": "2020-03-16",
+   "quotes": [
+    "初審核准審定書送達日期為108年12月16日",
+    "其發明專利分割申請之法定期間末日為109年3月16日"
+   ],
+   "note": "A second application in the same judgment.",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1744855498136.pdf"
+  },
+  {
+   "how": "engine",
+   "authority": "智慧局專利審查基準",
+   "number": "第一篇第十七章 1.1（計算例）",
+   "decided": null,
+   "event": "allowance served",
+   "event_date": "2012-12-20",
+   "months": 3,
+   "period_end": "2013-03-20",
+   "last_day": "2013-03-20",
+   "quotes": [
+    "核准審定書於101年12月20日送達申請人，自101年12月21日起算，至102年3月20日前應繳納證書費"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1751965078423.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10306100730號",
+   "decided": "2014-02-12",
+   "event": "earliest priority date",
+   "event_date": "2012-04-20",
+   "months": 16,
+   "period_end": "2013-08-20",
+   "last_day": "2013-08-20",
+   "quotes": [
+    "第1項申請日為西元2012年4月20日申請之美國",
+    "最早優先權日後16個月內(至102年8月20日止)"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854780334.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10306111210號",
+   "decided": "2014-11-11",
+   "event": "earliest priority date",
+   "event_date": "2012-07-03",
+   "months": 16,
+   "period_end": "2013-11-03",
+   "last_day": "2013-11-04",
+   "moved_by": "Sunday",
+   "quotes": [
+    "西元2012年7月3",
+    "按法定期限之末日102年11月3日為星期日，順延至其次日上班日"
+   ],
+   "note": "A page break splits 7月3日 in the source.",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854780334.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10806300120號",
+   "decided": "2019-02-21",
+   "event": "earliest priority date",
+   "event_date": "2017-05-08",
+   "months": 16,
+   "period_end": "2018-09-08",
+   "last_day": "2018-09-10",
+   "moved_by": "Saturday",
+   "quotes": [
+    "西元2017年5月8日向美國申請",
+    "於最早之優先權日16個月內(至107年9月8日止)",
+    "107年9月10日(適逢假日順延2日）"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854779460.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "智慧財產法院判決",
+   "number": "105年度行專訴字第94號",
+   "decided": "2017-08-30",
+   "event": "earliest priority date",
+   "event_date": "2014-12-23",
+   "months": 16,
+   "period_end": "2016-04-23",
+   "last_day": "2016-04-25",
+   "moved_by": "Saturday",
+   "quotes": [
+    "最早之優先權日為103年12月23日",
+    "至遲應於105年4月25日（105年4月23日為週六，應以次星期一上午為期間末日）前提出"
+   ],
+   "note": "The court says Monday MORNING (行政程序法 §48-4).",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1744855020341.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "智慧財產法院判決",
+   "number": "106年度行專訴字第20號",
+   "decided": "2017-08-02",
+   "event": "earliest priority date",
+   "event_date": "2014-12-29",
+   "months": 16,
+   "period_end": "2016-04-29",
+   "last_day": "2016-04-29",
+   "quotes": [
+    "申請日：103年12月29日",
+    "最早之優先權日後16個月內（105年4月29日止）"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1744855197406.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10206105360號",
+   "decided": "2013-10-24",
+   "event": "filing date",
+   "event_date": "2009-11-27",
+   "months": 36,
+   "period_end": "2012-11-27",
+   "last_day": "2012-11-27",
+   "quotes": [
+    "申請日為98年11月27日",
+    "最遲應於101年11月27日前提出申請"
+   ],
+   "note": "Three years to request examination (專利法 §38).",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1744854301302.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "智慧財產法院判決",
+   "number": "109年度行專訴字第23號",
+   "decided": "2020-09-09",
+   "event": "first filing abroad",
+   "event_date": "2018-10-05",
+   "months": 12,
+   "period_end": "2019-10-05",
+   "last_day": "2019-10-05",
+   "make_up_workday": "2019-10-05",
+   "quotes": [
+    "自107年10月5日起算12個月之末日為108年10月5日",
+    "可知該日為補行上班日"
+   ],
+   "note": "A Saturday that was a make-up working day does not move the deadline. Taiwan has had none since 2025.",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854779460.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10406308400號",
+   "decided": "2015-05-27",
+   "event": "earliest priority date",
+   "event_date": "2013-04-04",
+   "months": 16,
+   "period_end": "2014-08-04",
+   "last_day": "2014-08-04",
+   "quotes": [
+    "主張西元2013年4月4日美國",
+    "至遲應於103年8月4日前檢送2項優先權證明文件正本"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854780007.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10406308400號",
+   "decided": "2015-05-27",
+   "event": "day set by TIPO",
+   "event_date": "2014-10-04",
+   "days": 0,
+   "period_end": "2014-10-04",
+   "last_day": "2014-10-06",
+   "moved_by": "Saturday",
+   "quotes": [
+    "103年10月6日(10月4日為星期六，順延至10月6日)"
+   ],
+   "note": "Only the rest-day rule: the day itself was set in a letter.",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854780007.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10506302420號",
+   "decided": "2016-03-10",
+   "event": "earliest priority date",
+   "event_date": "2014-03-10",
+   "months": 16,
+   "period_end": "2015-07-10",
+   "last_day": "2015-07-10",
+   "quotes": [
+    "主張西元2014年3月10日美國",
+    "至遲應於104年7月10日前檢送優先權證明文件到局"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854780007.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10506313830號",
+   "decided": "2016-12-23",
+   "event": "earliest priority date",
+   "event_date": "2014-09-08",
+   "months": 16,
+   "period_end": "2016-01-08",
+   "last_day": "2016-01-08",
+   "quotes": [
+    "申請日為西元2014年9月8日",
+    "應於最早優先權日後16個月內(至105年1月8日"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854780007.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "最高行政法院判決",
+   "number": "108年度判字第516號",
+   "decided": "2019-11-13",
+   "event": "earliest priority date",
+   "event_date": "2015-09-04",
+   "months": 16,
+   "period_end": "2017-01-04",
+   "last_day": "2017-01-04",
+   "quotes": [
+    "自西元2015年9月4日起16個月內（即106年1月4日前）"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854779460.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "智慧財產及商業法院判決",
+   "number": "110年度行專訴字第55號",
+   "decided": "2022-04-28",
+   "event": "earliest priority date",
+   "event_date": "2020-01-03",
+   "months": 16,
+   "period_end": "2021-05-03",
+   "last_day": "2021-05-03",
+   "quotes": [
+    "主張西元2020年1月3日之美國",
+    "應於最早優先權日後16個月內（110年5月3日）檢送優先權證明文件"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854779168.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10906309790號",
+   "decided": "2020-10-13",
+   "event": "earliest priority date",
+   "event_date": "2018-12-10",
+   "months": 16,
+   "period_end": "2020-04-10",
+   "last_day": "2020-04-10",
+   "quotes": [
+    "主張西元2018年12月10日之日本",
+    "請於109年4月10日前補送優先權證明文件正本"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854779168.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10606311220號",
+   "decided": "2017-10-13",
+   "event": "earliest priority date",
+   "event_date": "2015-09-24",
+   "months": 16,
+   "period_end": "2017-01-24",
+   "last_day": "2017-01-24",
+   "quotes": [
+    "以西元2015年9月24日申請之美國",
+    "於106年1月24日前檢送所主張之國際優先權證明文件"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854779750.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10306128340號",
+   "decided": "2015-01-07",
+   "event": "earliest priority date",
+   "event_date": "2013-03-21",
+   "months": 16,
+   "period_end": "2014-07-21",
+   "last_day": "2014-07-21",
+   "quotes": [
+    "以西元2013年3月21日申請大陸地區",
+    "最早優先權日後16個月內(至103年7月21日止)"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854780007.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10806316840號",
+   "decided": "2020-02-19",
+   "event": "earliest priority date",
+   "event_date": "2018-03-05",
+   "months": 16,
+   "period_end": "2019-07-05",
+   "last_day": "2019-07-05",
+   "quotes": [
+    "主張西元2018年3月5日之美國",
+    "於108年7月5日前（最早優先權日後16個月內）"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854779460.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "智慧局專利審查基準",
+   "number": "第一篇第十六章 4（計算例）",
+   "decided": null,
+   "event": "cause of the delay ended",
+   "event_date": "2012-07-31",
+   "days": 30,
+   "period_end": "2012-08-30",
+   "last_day": "2012-08-30",
+   "quotes": [
+    "若該天災原因於7月31日消滅，則專利權人應於8月30日前以書面敘明理由，申請回復原狀"
+   ],
+   "note": "Thirty days. The example names no year; 2012 is the edition it first appeared in.",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1751965078423.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "智慧局專利審查基準",
+   "number": "第一篇第十七章（計算例）",
+   "decided": null,
+   "event": "payment deadline",
+   "event_date": "2012-07-10",
+   "months": 6,
+   "period_end": "2013-01-10",
+   "last_day": "2013-01-10",
+   "quotes": [
+    "原繳費期限為101年7月10日前，專利權人未於6個月補繳期限屆滿前(即102年1月10日前)"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1751965078423.pdf"
+  },
+  {
+   "how": "arithmetic",
+   "authority": "智慧局專利審查基準",
+   "number": "第一篇第十七章（計算例）",
+   "decided": null,
+   "event": "late-payment deadline",
+   "event_date": "2013-01-10",
+   "months": 12,
+   "period_end": "2014-01-10",
+   "last_day": "2014-01-10",
+   "quotes": [
+    "專利權人得於補繳期限屆滿後1年內(即103年1月10日前)申請回復專利權"
+   ],
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1751965078423.pdf"
+  },
+  {
+   "how": "period_end_only",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10606311280號",
+   "decided": "2017-10-24",
+   "event": "earliest priority date",
+   "event_date": "2015-10-28",
+   "months": 16,
+   "period_end": "2017-02-28",
+   "last_day": null,
+   "quotes": [
+    "以104年10月28日申請之美國",
+    "最早之優先權日後16個月內(即106年2月28日前)"
+   ],
+   "note": "The decision names this day without saying whether the rest day moves it, so only the month arithmetic is compared.",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854779750.pdf"
+  },
+  {
+   "how": "period_end_only",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10406300440號",
+   "decided": "2015-01-27",
+   "event": "earliest priority date",
+   "event_date": "2013-07-11",
+   "months": 10,
+   "period_end": "2014-05-11",
+   "last_day": null,
+   "quotes": [
+    "主張西元2013年7月11日",
+    "應於103年5月11日前補正優先權證明文件正本"
+   ],
+   "note": "The decision names this day without saying whether the rest day moves it, so only the month arithmetic is compared. Design patents: ten months.",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854780007.pdf"
+  },
+  {
+   "how": "period_end_only",
+   "authority": "最高行政法院判決",
+   "number": "106年度判字第182號",
+   "decided": "2017-04-13",
+   "event": "earliest priority date",
+   "event_date": "2013-09-03",
+   "months": 16,
+   "period_end": "2015-01-03",
+   "last_day": null,
+   "quotes": [
+    "以2013年9月3日申請之日本",
+    "應於104年1月3日前檢送優先權證明文件"
+   ],
+   "note": "The decision names this day without saying whether the rest day moves it, so only the month arithmetic is compared.",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854779750.pdf"
+  },
+  {
+   "how": "period_end_only",
+   "authority": "經濟部訴願決定",
+   "number": "經訴字第10306109980號",
+   "decided": "2014-10-22",
+   "event": "earliest priority date",
+   "event_date": "2012-12-19",
+   "months": 16,
+   "period_end": "2014-04-19",
+   "last_day": null,
+   "quotes": [
+    "以西元2012年12月19日申請之美國",
+    "最早優先權日後16個月內(至103年4月19日止)"
+   ],
+   "note": "The decision names this day without saying whether the rest day moves it, so only the month arithmetic is compared.",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854780334.pdf"
+  },
+  {
+   "how": "period_end_only",
+   "authority": "最高行政法院判決",
+   "number": "108年度判字第309號",
+   "decided": "2019-06-26",
+   "event": "earliest priority date",
+   "event_date": "2014-01-24",
+   "months": 16,
+   "period_end": "2015-05-24",
+   "last_day": null,
+   "quotes": [
+    "申請日：西元2014年1月24日",
+    "104年5月24日前檢送所主張國外優先權之證明文件"
+   ],
+   "note": "The decision names this day without saying whether the rest day moves it, so only the month arithmetic is compared.",
+   "url": "https://www.tipo.gov.tw/wSite/public/Attachment/0/f1753854779460.pdf"
+  }
+ ],
+ "left_out": [
+  {
+   "number": "經訴字第11106306260號",
+   "why": "names 2022-04-04 as the last day for the priority document but not the priority date"
+  },
+  {
+   "number": "經法字第11317303760號",
+   "why": "second refusal of 2024-05-07, 30 days to appeal; neither the service date nor the last day is stated"
+  },
+  {
+   "number": "最高行政法院104年度判字第183號",
+   "why": "says six months had passed, not which day was the last"
+  },
+  {
+   "number": "補正期日（104-05-23、106-01-05、109-04-09、101-01-23、101-04-22、103-01-03）",
+   "why": "six dates set in letters; the length of the period or its start is not stated"
+  }
+ ]
+}

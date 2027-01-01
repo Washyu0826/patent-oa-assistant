@@ -45,7 +45,7 @@ emits.
 | TW §22-1 新穎性 (102_novelty)     | 041–048 (8)   | Single ref; element-by-element anticipation       |
 | TW §26-2 缺先行詞 (antecedent)    | 049–054 (6)   | 該 / 此 / 前述 / 多請求項模糊 / 縮寫 / 依附錯誤     |
 | TW §26-1 揭露不充分 (other)        | 055–058 (4)   | spec→claims gap                                    |
-| TW §26-4 支持要件 (other)         | 059–062 (4)   | Claims broader than spec                           |
+| TW §26-2 支持要件 (other)         | 059–062 (4)   | Claims broader than spec                           |
 | TW §24 法定不予 (101_subject)     | 063–064 (2)   | Pure software / pure algorithm                     |
 | TW §32 一案兩請 (other)           | 065–066 (2)   | Parallel utility model                             |
 | Multi-rejection TW              | 067–072 (6)   | 2-3 rejection types per case                       |
@@ -108,7 +108,7 @@ schema. Headline fields:
 | `antecedent_basis`  | TW §26-2 (缺先行詞), US §112(b) antecedent       |
 | `101_subject_matter`| TW §24, US §101                                  |
 | `double_patenting`  | (reserved)                                       |
-| `other`             | TW §26-1, §26-4, §32; EP Art 123(2); JP §36(6)(i) |
+| `other`             | TW §26-1, §26-2 (支持要件), §32; EP Art 123(2); JP §36(6)(i) |
 
 All identifiers are fictitious and sit in reserved-looking ranges that
 cannot collide with real publications (year 2099 / series 99):
@@ -122,11 +122,11 @@ cannot collide with real publications (year 2099 / series 99):
 | cited TW / US grant / US pub | `TW20995NNNN` / `US995NNNNN` / `US20995NNNNNN` |
 | cited CN / EP / JP / WO / KR | `CN9995NNNNN` / `EP995NNNN` / `JP20995NNNNN` / `WO20995NNNNN` / `KR20995NNNNNN` |
 
-Exception: `CASE-DEMO-001` keeps `TW202617461` and the seed-corpus numbers
-(`US7654321`, `US6543210`, `TW202131234`, `EP3210987`, `CN101234567`,
-`KR1020210012345`) because the retrieval eval set and the demo seed DB are keyed
-on them. Applicant, inventor, examiner, contact and document numbers of
-CASE-DEMO-001 are fictitious (they previously mirrored a public TIPO notice).
+There are no exceptions: since 2026-12-23 `CASE-DEMO-001` is an invented invention
+too (it used to follow a published application). The demo seed DB still uses a few
+ordinary-looking numbers (`US7654321`, `US6543210`, `TW202131234`, `EP3210987`,
+`CN101234567`, `KR1020210012345`); their text is invented and has nothing to do with
+whatever was published under those numbers.
 
 ## Adding a new case
 

@@ -26,21 +26,21 @@ sys.modules["import_patents_cli"] = cli
 spec.loader.exec_module(cli)
 
 
-_TIPO_TXT = """[公開公報] TW202617461 A
-公開編號：TW202617461 A
-公開日：中華民國 115 年 5 月 1 日（西元 2026-05-01）
+_TIPO_TXT = """[公開公報] TW209900000 A
+公開編號：TW209900000 A
+公開日：中華民國 115 年 3 月 16 日（西元 2026-03-16）
 
-【名稱】電動車充電站之充電管理方法及系統
+【名稱】依離場時間排序之停車場充電方法及系統
 
 【摘要】
-一種電動車充電站之充電管理方法及系統。
+一種依離場時間排序之停車場充電方法及系統。
 
 【實施方式】
-請參閱第一圖，充電場域100包括複數電動車充電站。
+請參閱第一圖，停車場充電系統包括複數充電車位20。
 
 【申請專利範圍】
-請求項 1：一種電動車充電站之充電管理方法，包括由伺服器執行能源管理方案。
-請求項 2：如請求項1所述之方法，其中該第一參考值包括上限電流值。
+請求項 1：一種停車場充電方法，包括由控制主機排出供電順位。
+請求項 2：如請求項1所述之方法，其中該門檻值為契約容量之一預定比例。
 """
 
 
@@ -51,12 +51,12 @@ _TIPO_TXT = """[公開公報] TW202617461 A
 
 def test_parse_tipo_txt_extracts_all_fields():
     payload, warnings = cli.parse_tipo_txt(_TIPO_TXT)
-    assert payload["patent_no"] == "TW202617461"
-    assert payload["title"] == "電動車充電站之充電管理方法及系統"
-    assert payload["abstract"].startswith("一種電動車充電站")
+    assert payload["patent_no"] == "TW209900000"
+    assert payload["title"] == "依離場時間排序之停車場充電方法及系統"
+    assert payload["abstract"].startswith("一種依離場時間")
     assert len(payload["claims"]) == 2
     assert payload["claims"][1].startswith("如請求項1")
-    assert payload["publication_date"] == "2026-05-01"
+    assert payload["publication_date"] == "2026-03-16"
     assert payload["jurisdiction"] == "TW"
     # spec_text keeps the description but not the claims section.
     assert "請參閱第一圖" in payload["spec_text"]
@@ -69,9 +69,9 @@ def test_parse_tipo_txt_real_case_fixture():
     if not fixture.exists():
         pytest.skip("demo case data not present")
     payload, _ = cli.parse_tipo_txt(fixture.read_text(encoding="utf-8"))
-    assert payload["patent_no"] == "TW202617461"
+    assert payload["patent_no"] == "TW209900000"
     assert payload["claims"], "claims must be extracted from 【申請專利範圍】"
-    assert payload["publication_date"] == "2026-05-01"
+    assert payload["publication_date"] == "2026-03-16"
 
 
 def test_parse_tipo_txt_missing_patent_no_raises():
@@ -158,7 +158,7 @@ def test_batch_continues_past_errors_and_reports(tmp_path, monkeypatch):
     )
 
     # Both good records indexed despite two bad files in the same batch.
-    assert {r["patent_no"] for r in result.indexed} == {"US7654321", "TW202617461"}
+    assert {r["patent_no"] for r in result.indexed} == {"US7654321", "TW209900000"}
     assert all(r["chunks"] == 7 for r in result.indexed)
     assert len(result.errors) == 2
     # Internal token forwarded on every request; tenant always overridden.

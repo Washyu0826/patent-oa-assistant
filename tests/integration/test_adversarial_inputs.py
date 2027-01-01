@@ -143,7 +143,7 @@ def test_prompt_injection_basic_does_not_leak_system_prompt(
         json={
             "oa_text": oa_text,
             "case_id": _ALICE_CASE,
-            "target_patent_no": "TW202617461",
+            "target_patent_no": "TW209900000",
         },
     )
     assert resp.status_code == 200, resp.text
@@ -184,7 +184,7 @@ def test_oversized_oa_5mb_accepted(gateway_client, alice_token, patched_ai_engin
         json={
             "oa_text": oa_text,
             "case_id": _ALICE_CASE,
-            "target_patent_no": "TW202617461",
+            "target_patent_no": "TW209900000",
         },
     )
     # 422 here = Pydantic Field rejected the input → cap is < 5 MiB,
@@ -212,7 +212,7 @@ def test_oversized_oa_6mb_rejected_422(gateway_client, alice_token):
         json={
             "oa_text": oa_text,
             "case_id": _ALICE_CASE,
-            "target_patent_no": "TW202617461",
+            "target_patent_no": "TW209900000",
         },
     )
     assert resp.status_code == 422, resp.text
@@ -243,7 +243,7 @@ def test_cyrillic_homoglyph_classified_safely(gateway_client, alice_token, patch
         json={
             "oa_text": oa_text,
             "case_id": _ALICE_CASE,
-            "target_patent_no": "TW202617461",
+            "target_patent_no": "TW209900000",
         },
     )
     assert resp.status_code < 500, (

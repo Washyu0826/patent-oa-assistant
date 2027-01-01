@@ -45,7 +45,8 @@ def _recent_rows(client, auditor_token: str, limit: int = 200) -> list[dict]:
         headers={"Authorization": f"Bearer {auditor_token}"},
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()
+    # Signing in and reading the trail leave rows of their own.
+    return [row for row in resp.json() if row["endpoint"] not in ("/v1/audit/recent", "/v1/auth/login")]
 
 
 def _segments():

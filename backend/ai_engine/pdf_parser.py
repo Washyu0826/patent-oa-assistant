@@ -12,21 +12,19 @@ Public surface:
 
     extract_docx_text(docx_bytes) -> ExtractResult
 
-File bytes never touch disk: PyMuPDF and python-docx are both happy with
-in-memory byte streams.
+File bytes never touch disk, and are opened in another process
+(``backend.reader``): what arrives here is text and pixels.
 """
 
 from __future__ import annotations
 
 import asyncio
-import io
 import logging
 import re
-from typing import TypedDict
+from typing import Any, TypedDict
 
-import fitz  # PyMuPDF
-
-from backend.ai_engine import llm_client, ocr_local
+from backend import reader
+from backend.ai_engine import llm_client, ocr_letter, ocr_local
 from backend.shared.config import settings
 
 logger = logging.getLogger(__name__)
@@ -98,6 +96,15 @@ async def _ocr_page(png_bytes: bytes, *, security_level: str) -> tuple[str, dict
     )
 
 
+# ---------- Opening the file -------------------------------------------------
+
+
+async def _open(data: bytes, content_type: str, **ask: Any) -> reader.Opened:
+    """In a process that holds no key (``backend.reader``): PDFium, the image decoders and
+    the XML parser never see a stranger's file inside this one."""
+    return await asyncio.to_thread(reader.open_file, data, content_type, url=settings.READER_URL, **ask)
+
+
 class PageQuality(TypedDict):
     """Per-page extraction quality signal (Q8 — scan-quality surfacing).
 
@@ -110,8 +117,8 @@ class PageQuality(TypedDict):
     source: str  # "text" (born-digital) | "ocr" (scanned)
     char_count: int  # characters extracted for this page
     low_text: bool  # True ⇒ suspiciously little text for the source
-    # Coarse 0..1 confidence heuristic. Text-layer pages are 1.0 (PyMuPDF
-    # extraction is exact); OCR pages get a length-derived proxy until a real
+    # Coarse 0..1 confidence heuristic. Text-layer pages are 1.0 (the text is
+    # stored in the file); OCR pages get a length-derived proxy until a real
     # OCR engine returns per-word confidence (tesseract image_to_data / Vision).
     confidence: float
 
@@ -134,6 +141,8 @@ class ExtractResult(TypedDict):
     # indexing as `pages`. Empty list only for a zero-page extraction (which is
     # itself a hard error for PDF; possible for an all-blank DOCX).
     page_quality: list[PageQuality]
+    # The recogniser on this machine that read an applicant's pages, or "".
+    ocr_engine: str
     # 0-indexed pages whose extraction looks too thin (bad scan / blank page).
     # Subset relationship is NOT guaranteed with ocr_pages: a born-digital page
     # can also be near-empty (e.g. a divider page).
@@ -142,23 +151,126 @@ class ExtractResult(TypedDict):
 
 # ---------- PDF -------------------------------------------------------------
 
+# "1 1 4": three or more single digits one space apart.
+_SPACED_DIGITS_RE = re.compile(r"(?<!\d)(?<!\d )\d(?: \d){2,}(?!\d)")
+_SOLID_NUMBER_RE = re.compile(r"\d{3,}")
+# A run of one- or two-character ASCII tokens one space apart ("O f f i c e",
+# "T W2 0 9"). Kerning leaves the odd pair together, hence "or two".
+_SPACED_RUN_RE = re.compile(r"(?<![!-~])[!-~]{1,2}(?: [!-~]{1,2})+(?![!-~])")
+
+
+def _join_run(m: re.Match[str]) -> str:
+    tokens = m.group(0).split(" ")
+    singles = sum(len(t) == 1 for t in tokens)
+    # "as it is" is English, not an artefact. A pair must be two single characters.
+    return "".join(tokens) if singles >= (2 if len(tokens) == 2 else 0.7 * len(tokens)) else m.group(0)
+
+
+def join_spaced_characters(pages: list[str]) -> list[str]:
+    """Undo a text-layer artefact: "1 1 4  年 5  月 2 9  日" -> "114 年 5 月 29 日".
+
+    A PDF whose digits and letters are set in a CJK font, a full character wide,
+    comes out with a space after every one of them. Read literally it has no
+    dates, no claim number above 9, and no phone number for the masking rules to
+    catch.
+
+    Only for documents in which such runs outnumber ordinary numbers, so
+    "claims 1 2 3" in a normal document is left alone. A real space shows up as
+    two spaces there, so numbers and words that belong apart stay apart.
+    """
+    text = "\n".join(pages)
+    spaced = len(_SPACED_DIGITS_RE.findall(text))
+    if spaced < 3 or spaced <= len(_SOLID_NUMBER_RE.findall(text)):
+        return pages
+    out = []
+    for page in pages:
+        page = _SPACED_RUN_RE.sub(_join_run, page)
+        page = re.sub(r"(?<=\d) (?=[\d、，。；）)」】])", "", page)
+        page = re.sub(r"(?<=[（(]) (?=\S)|(?<=\S) (?=[)）])", "", page)  # "( 二)"
+        page = re.sub(r"(?<=\S) {2,}(?=\S)", " ", page)
+        out.append(page)
+    return out
+
+
+# Notices run to a handful of pages; at 1-3 s a page this stays inside the
+# gateway's 120 s for one upload.
+_MAX_LETTER_SCANS = 12
+
+
+async def _read_letter_scans(scans: list[tuple[int, reader.Page]], warnings: list[str]) -> tuple[dict[int, str], str]:
+    """Pages of an applicant's letter without a text layer -> ({page: text},
+    engine). A page that cannot be read here stays empty and is named in
+    ``warnings``; it is never handed to any other recogniser."""
+    if not scans:
+        return {}, ""
+    try:
+        texts, engine = await asyncio.to_thread(
+            lambda: ocr_letter.read_pages([page.gray() for _number, page in scans[:_MAX_LETTER_SCANS]])
+        )
+    except ocr_letter.LetterOcrError as exc:
+        pages = ", ".join(str(number + 1) for number, _page in scans)
+        warnings.append(f"page {pages} has no readable text layer (likely a scan) and was not read: {exc}")
+        return {}, ""
+    if len(scans) > _MAX_LETTER_SCANS:
+        warnings.append(f"only the first {_MAX_LETTER_SCANS} scanned pages were read")
+    found = {number: text for (number, _page), text in zip(scans, texts, strict=False)}
+    warnings.extend(f"page {number + 1} has no readable text" for number, text in found.items() if not text)
+    return found, engine
+
+
+async def extract_photo_text(image: bytes, mime: str) -> ExtractResult:
+    """One photographed page of an applicant's letter, read on this machine.
+
+    Raises ValueError for a file that is no image. A machine without a
+    recogniser gives an empty page and a warning, like a scan always did."""
+    warnings: list[str] = []
+    gray = await asyncio.to_thread((await _open(image, mime)).pages[0].gray)
+    try:
+        pages, engine = await asyncio.to_thread(ocr_letter.read_pages, [gray])
+        if not pages[0]:
+            warnings.append("no text was found in the photo")
+        elif min(gray.shape) < ocr_letter.SMALL_SIDE:
+            warnings.append("the photo is small; some characters may be missing or wrong")
+    except ocr_letter.LetterOcrError as exc:
+        pages, engine = [""], ""
+        warnings.append(f"the photo was not read: {exc}")
+    quality, low = _build_quality(pages, ["ocr"] * len(pages))
+    return ExtractResult(
+        pages=pages,
+        page_count=len(pages),
+        ocr_pages=[0] if pages[0] else [],
+        warnings=warnings,
+        char_count=sum(len(p) for p in pages),
+        usage=_zero_usage(),
+        element_table={},
+        page_quality=quality,
+        ocr_engine=engine,
+        low_text_pages=low,
+    )
+
 
 async def extract_pdf_text(
     pdf_bytes: bytes,
     max_pages: int = 100,
     *,
     security_level: str = "public",
+    local_only: bool = False,
 ) -> ExtractResult:
     """Parse a PDF in memory; OCR any page whose text layer is too thin.
 
+    ``local_only``: an applicant's letter. Pages without a text layer go to the
+    recogniser on this machine (``ocr_letter``) and never to ``_ocr_page``, whose
+    backends include a cloud model. Without a recogniser the page stays empty and
+    a warning says so.
+
     Raises:
-        ValueError       — bytes are not a valid PDF, are empty, the document
+        ValueError       — bytes are not a valid PDF, are empty or damaged, take
+                           more time or memory than a page should, the document
                            has zero pages, or the page count exceeds the hard
                            `MAX_PDF_PAGES` ceiling. Each is a clear, testable
                            error — never a crash or a silent empty result.
         PermissionError  — PDF is password-protected / encrypted.
-        RuntimeError     — PyMuPDF could not render/parse a page, or an OCR
-                           backend call failed.
+        RuntimeError     — an OCR backend call failed.
 
     The per-call `max_pages` cap is enforced as *truncation-with-warning*:
     pages beyond the cap are dropped and a warning recorded. We do NOT 413
@@ -167,9 +279,6 @@ async def extract_pdf_text(
     with more pages than that is refused outright as a likely malformed /
     zip-bomb payload.
     """
-    if not pdf_bytes:
-        raise ValueError("empty PDF bytes")
-
     warnings: list[str] = []
     pages_text: list[str] = []
     ocr_page_indices: list[int] = []
@@ -180,103 +289,83 @@ async def extract_pdf_text(
     # before reading any page — so a misconfigured caller is refused even if
     # the PDF happens to have a full text layer (the policy is about *capability*
     # to keep the doc local, not just the pages that need OCR today).
-    if _is_confidential(security_level):
+    if _is_confidential(security_level) and not local_only:
         _resolve_ocr_backend(security_level)  # raises if not tesseract
 
-    try:
-        doc = fitz.open(stream=pdf_bytes, filetype="pdf")
-    except Exception as exc:  # PyMuPDF raises various exceptions; normalise.
-        raise ValueError(f"not a valid PDF: {exc}") from exc
+    if not pdf_bytes:
+        raise ValueError("empty PDF bytes")
+    opened = await _open(
+        pdf_bytes,
+        reader.PDF,
+        pages=max_pages,
+        thin=settings.MIN_CHARS_PER_PAGE_FOR_TEXT,
+        pictures=_MAX_LETTER_SCANS if local_only else max_pages,
+        most=settings.MAX_PDF_PAGES,
+    )
 
-    with doc:
-        if doc.needs_pass:
-            raise PermissionError("PDF is password-protected. Decrypt before uploading.")
+    # A structurally valid container without a page tree. Refuse loudly rather than
+    # returning an empty result that a caller would mistake for "nothing to say".
+    if opened.total <= 0:
+        raise ValueError(
+            "PDF has zero pages — the file is empty, corrupt, or not a "
+            "real PDF despite its header."
+        )
+    # Absolute ceiling, independent of the per-call cap: a document that claims
+    # millions of pages is almost certainly malformed or hostile.
+    if opened.total > settings.MAX_PDF_PAGES:
+        raise ValueError(
+            f"PDF declares {opened.total} pages, exceeding the hard cap of "
+            f"{settings.MAX_PDF_PAGES} (MAX_PDF_PAGES). Refusing as a "
+            "likely malformed or hostile document."
+        )
+    if opened.total > max_pages:
+        warnings.append(f"PDF has {opened.total} pages; truncated to first {max_pages}.")
 
-        total_pages = doc.page_count
+    # Pages with a text layer are done. The others were drawn, at 200 dpi, for a recogniser.
+    letter_scans: list[tuple[int, reader.Page]] = []
+    ocr_jobs: list[tuple[int, reader.Page]] = []
+    for page_idx, page in enumerate(opened.pages):
+        scan = len(page.text) < settings.MIN_CHARS_PER_PAGE_FOR_TEXT
+        if scan:
+            (letter_scans if local_only else ocr_jobs).append((page_idx, page))
+        pages_text.append("" if scan and not local_only else page.text)
+        page_sources.append("ocr" if scan and not local_only else "text")
 
-        # Zero-page document: a structurally-valid PDF container with no pages
-        # (or a non-PDF whose bytes happened to start with "%PDF-" and opened
-        # but carry no page tree). Refuse loudly rather than returning an empty
-        # result that a downstream caller would mistake for "nothing to say".
-        if total_pages <= 0:
-            raise ValueError(
-                "PDF has zero pages — the file is empty, corrupt, or not a "
-                "real PDF despite its header."
-            )
+    # Bounded concurrency: a cap of 4 keeps us under Anthropic per-key rate
+    # limits during a 50-page scanned PDF burst.
+    usage_totals = _zero_usage()
+    if ocr_jobs:
+        ocr_page_indices = [idx for idx, _ in ocr_jobs]
+        sem = asyncio.Semaphore(max(1, settings.OCR_PARALLELISM))
 
-        # Absolute ceiling — independent of the per-call truncation cap. A doc
-        # claiming millions of pages is almost certainly a malformed / hostile
-        # payload; reject before we allocate per-page work.
-        if total_pages > settings.MAX_PDF_PAGES:
-            raise ValueError(
-                f"PDF declares {total_pages} pages, exceeding the hard cap of "
-                f"{settings.MAX_PDF_PAGES} (MAX_PDF_PAGES). Refusing as a "
-                "likely malformed or hostile document."
-            )
+        async def _ocr_one(page_idx: int, page: reader.Page) -> tuple[int, str, dict]:
+            async with sem:
+                png = await asyncio.to_thread(lambda: ocr_letter.as_png(page.gray()))
+                text, usage = await _ocr_page(png, security_level=security_level)
+                return page_idx, text, usage
 
-        if total_pages > max_pages:
-            warnings.append(f"PDF has {total_pages} pages; truncated to first {max_pages}.")
-            effective_pages = max_pages
-        else:
-            effective_pages = total_pages
+        results = await asyncio.gather(
+            *(_ocr_one(idx, page) for idx, page in ocr_jobs),
+            return_exceptions=True,
+        )
+        for r in results:
+            if isinstance(r, BaseException):
+                # Surface as RuntimeError so the gateway returns 5xx; the
+                # alternative — swallowing the error and returning a blank
+                # page — would silently lose evidence in a legal workflow.
+                raise RuntimeError(f"vision_ocr failed for a page: {r}") from r
+            page_idx, text, usage = r
+            pages_text[page_idx] = text
+            _add_usage(usage_totals, usage)
 
-        # Phase 1: cheap PyMuPDF text extract. Pages with too little text are
-        # marked for OCR but we *don't* serialise the OCR calls inside this
-        # loop — we collect them and fire them in parallel below.
-        ocr_jobs: list[tuple[int, bytes]] = []  # (page_index, png_bytes)
-        for page_idx in range(effective_pages):
-            try:
-                page = doc.load_page(page_idx)
-                text = page.get_text() or ""
-            except Exception as exc:
-                raise RuntimeError(f"failed to parse page {page_idx} of PDF: {exc}") from exc
+    recognised, ocr_engine = await _read_letter_scans(letter_scans, warnings)
+    for page_idx, text in recognised.items():
+        if len(text) > len(pages_text[page_idx]):
+            pages_text[page_idx] = text
+            page_sources[page_idx] = "ocr"
+            ocr_page_indices.append(page_idx)
 
-            text = text.strip()
-            if len(text) >= settings.MIN_CHARS_PER_PAGE_FOR_TEXT:
-                # Born-digital page: embedded text layer is rich enough; use it
-                # directly and skip OCR entirely.
-                pages_text.append(text)
-                page_sources.append("text")
-                continue
-
-            # Scanned / image-only page: the text layer is too thin, so fall
-            # back to OCR. Render at 200 dpi and queue for the parallel pass.
-            try:
-                pix = page.get_pixmap(dpi=200, alpha=False)
-                png_bytes = pix.tobytes("png")
-            except Exception as exc:
-                raise RuntimeError(f"failed to render page {page_idx} for OCR: {exc}") from exc
-            pages_text.append("")  # placeholder, filled in below
-            page_sources.append("ocr")
-            ocr_jobs.append((page_idx, png_bytes))
-
-        # Phase 2: bounded-concurrency OCR. Default cap of 4 keeps us under
-        # Anthropic per-key rate limits during a 50-page scanned PDF burst.
-        usage_totals = _zero_usage()
-        if ocr_jobs:
-            ocr_page_indices = [idx for idx, _ in ocr_jobs]
-            sem = asyncio.Semaphore(max(1, settings.OCR_PARALLELISM))
-
-            async def _ocr_one(page_idx: int, png: bytes) -> tuple[int, str, dict]:
-                async with sem:
-                    text, usage = await _ocr_page(png, security_level=security_level)
-                    return page_idx, text, usage
-
-            results = await asyncio.gather(
-                *(_ocr_one(idx, png) for idx, png in ocr_jobs),
-                return_exceptions=True,
-            )
-
-            for r in results:
-                if isinstance(r, BaseException):
-                    # Surface as RuntimeError so the gateway returns 5xx; the
-                    # alternative — swallowing the error and returning a blank
-                    # page — would silently lose evidence in a legal workflow.
-                    raise RuntimeError(f"vision_ocr failed for a page: {r}") from r
-                page_idx, text, usage = r
-                pages_text[page_idx] = text
-                _add_usage(usage_totals, usage)
-
+    pages_text = join_spaced_characters(pages_text)
     char_count = sum(len(p) for p in pages_text)
 
     page_quality, low_text_pages = _build_quality(pages_text, page_sources)
@@ -284,11 +373,11 @@ async def extract_pdf_text(
     # Document-level scan warning: if a large fraction of pages needed OCR the
     # document is effectively a scan, and the caller may want to set lower
     # expectations on extraction fidelity / element-table completeness.
-    if effective_pages and ocr_page_indices:
-        ratio = len(ocr_page_indices) / effective_pages
+    if ocr_page_indices:
+        ratio = len(ocr_page_indices) / len(pages_text)
         if ratio >= settings.OCR_SCANNED_DOC_WARN_RATIO:
             warnings.append(
-                f"{len(ocr_page_indices)}/{effective_pages} pages required OCR "
+                f"{len(ocr_page_indices)}/{len(pages_text)} pages required OCR "
                 f"({ratio:.0%}); document is likely a scan — extraction quality "
                 "may be degraded."
             )
@@ -304,6 +393,7 @@ async def extract_pdf_text(
         usage=usage_totals,
         element_table=_safe_element_table(pages_text),
         page_quality=page_quality,
+        ocr_engine=ocr_engine if ocr_page_indices else "",
         low_text_pages=low_text_pages,
     )
 
@@ -326,32 +416,7 @@ async def extract_docx_text(docx_bytes: bytes) -> ExtractResult:
     """
     if not docx_bytes:
         raise ValueError("empty DOCX bytes")
-
-    try:
-        from docx import Document
-    except ImportError as exc:  # pragma: no cover — listed in requirements
-        raise RuntimeError(
-            "python-docx not installed. Add `python-docx==1.1.2` to backend/requirements.txt."
-        ) from exc
-
-    try:
-        doc = Document(io.BytesIO(docx_bytes))
-    except Exception as exc:
-        # python-docx wraps zipfile/parse errors in PackageNotFoundError /
-        # InvalidXmlError. Surface a consistent type for the gateway.
-        raise ValueError(f"not a valid DOCX: {exc}") from exc
-
-    paragraphs = [p.text for p in doc.paragraphs if p.text and p.text.strip()]
-    if not paragraphs:
-        # Fallback: try table cells. Some legal templates put body text in
-        # a single-cell table for layout reasons.
-        for table in doc.tables:
-            for row in table.rows:
-                for cell in row.cells:
-                    for p in cell.paragraphs:
-                        if p.text and p.text.strip():
-                            paragraphs.append(p.text)
-
+    paragraphs = [page.text for page in (await _open(docx_bytes, reader.DOCX)).pages]
     char_count = sum(len(p) for p in paragraphs)
 
     # Every DOCX "page" is a text paragraph (source="text"); OCR never runs.
@@ -366,6 +431,7 @@ async def extract_docx_text(docx_bytes: bytes) -> ExtractResult:
         usage=_zero_usage(),
         element_table=_safe_element_table(paragraphs),
         page_quality=page_quality,
+        ocr_engine="",
         low_text_pages=low_text_pages,
     )
 
@@ -406,7 +472,7 @@ def _build_quality(pages: list[str], sources: list[str]) -> tuple[list[PageQuali
 
     Heuristics (deliberately simple; replace with real OCR per-word confidence
     when tesseract `image_to_data` / Claude-Vision structured output lands):
-      - text-layer page  → confidence 1.0 (PyMuPDF extraction is exact).
+      - text-layer page  → confidence 1.0 (the text is stored in the file).
       - ocr page         → confidence scales with extracted length, capped at
                            0.95 since OCR is never certain; an empty/near-empty
                            OCR page lands near 0 and is flagged low_text.
@@ -447,238 +513,6 @@ def _build_quality(pages: list[str], sources: list[str]) -> tuple[list[PageQuali
         )
 
     return quality, low_text_pages
-
-
-# ---------- Q8 figure / region extraction (P1 — layout-based detector) ------
-
-# Caption patterns mapping a figure label to its drawing region.
-#   western: "FIG. 1", "FIG 2A", "FIGURE 3", "Figs. 4" …
-#   CJK:     「第 1 圖」「第三圖」「第2图」 (TW 圖 + CN 简体 图)
-_FIG_CAPTION_RE = re.compile(
-    r"FIG(?:URE)?S?\.?\s*(?P<western>\d{1,3}[A-Za-z]?)"
-    r"|第\s*(?P<cjk>[0-9０-９一二三四五六七八九十百]{1,4})\s*[圖图]",
-    re.IGNORECASE,
-)
-
-_CJK_DIGIT_MAP = str.maketrans("０１２３４５６７８９", "0123456789")
-_CJK_NUMERALS = {
-    "一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
-    "六": 6, "七": 7, "八": 8, "九": 9, "十": 10,
-}  # fmt: skip
-
-# Clustering / filtering knobs (PDF points; 72 pt = 1 inch).
-_CLUSTER_GAP_PT = 24.0  # rects closer than this merge into one figure region
-_MIN_REGION_AREA_PT2 = 400.0  # drop clusters smaller than ~20×20pt (stray rules)
-_CAPTION_MAX_DIST_PT = 200.0  # a caption further than this is not "for" a region
-
-
-def _normalise_fig_label(match: re.Match[str]) -> str:
-    """Normalise a caption regex match to a plain figure label string.
-
-    "FIG. 2A" -> "2A"; 「第３圖」-> "3"; 「第三圖」-> "3". CJK numerals are
-    resolved for the common 1–99 range (十/廿 composition); anything exotic is
-    returned verbatim — the label is an identifier, not arithmetic.
-    """
-    western = match.group("western")
-    if western:
-        return western.upper()
-    raw = (match.group("cjk") or "").translate(_CJK_DIGIT_MAP)
-    if raw.isdigit():
-        return str(int(raw))
-    # CJK numeral composition: 三 -> 3, 十 -> 10, 十五 -> 15, 二十一 -> 21.
-    total, current = 0, 0
-    for ch in raw:
-        val = _CJK_NUMERALS.get(ch)
-        if val is None:
-            return raw  # unexpected char — return verbatim
-        if val == 10:
-            total += (current or 1) * 10
-            current = 0
-        else:
-            current = val
-    return str(total + current) if (total or current) else raw
-
-
-def _rects_close(a: fitz.Rect, b: fitz.Rect, gap: float) -> bool:
-    """True when two rects intersect once each is inflated by ``gap/2``."""
-    ax = fitz.Rect(a.x0 - gap / 2, a.y0 - gap / 2, a.x1 + gap / 2, a.y1 + gap / 2)
-    return ax.intersects(fitz.Rect(b.x0 - gap / 2, b.y0 - gap / 2, b.x1 + gap / 2, b.y1 + gap / 2))
-
-
-def _cluster_rects(
-    items: list[tuple[fitz.Rect, str]], gap: float
-) -> list[tuple[fitz.Rect, set[str]]]:
-    """Agglomerate (rect, source) items into merged regions.
-
-    Classic union-by-merge loop: keep folding any two clusters whose bounding
-    boxes come within ``gap`` of each other until a fixed point. O(n²) per
-    pass, fine for the tens-to-hundreds of strokes a patent drawing page has.
-    """
-    clusters: list[tuple[fitz.Rect, set[str]]] = [(fitz.Rect(r), {src}) for r, src in items]
-    merged = True
-    while merged:
-        merged = False
-        out: list[tuple[fitz.Rect, set[str]]] = []
-        for rect, sources in clusters:
-            for i, (orect, osources) in enumerate(out):
-                if _rects_close(rect, orect, gap):
-                    out[i] = (orect | rect, osources | sources)
-                    merged = True
-                    break
-            else:
-                out.append((rect, sources))
-        clusters = out
-    return clusters
-
-
-async def extract_figure_regions(
-    pdf_bytes: bytes,
-    page_index: int,
-    *,
-    security_level: str = "public",
-) -> list[dict]:
-    """Q8 P1 — detect per-figure regions on a (drawing) page.
-
-    Layout-based detector, fully on-prem (PyMuPDF only — no LLM call):
-
-      1. Collect raster-image placements (``page.get_images`` +
-         ``get_image_rects``) and vector-drawing strokes (``page.get_drawings``).
-      2. Agglomerate them into figure-sized clusters (rects within
-         ``_CLUSTER_GAP_PT`` of each other merge; sub-``_MIN_REGION_AREA_PT2``
-         clusters — stray rules/underlines — are dropped).
-      3. Match "FIG. N" / 「第 N 圖」 caption text blocks to the nearest
-         cluster so each region carries its figure label.
-
-    Returns a list of region dicts, top-to-bottom::
-
-        {
-          "page":    int,                  # 0-indexed page
-          "figure":  str | None,           # normalised label ("1", "2A") or None
-          "caption": str | None,           # matched caption text, e.g. "FIG. 1"
-          "bbox":    [x0, y0, x1, y1],     # PDF points, page coordinate space
-          "sources": ["image" | "drawing", ...],
-        }
-
-    A text-only page (no images, no vector art) yields ``[]`` — the historical
-    stub contract callers already rely on. A future Vision pass can crop each
-    ``bbox`` and ask "what does numeral 102 point at"; the routing guard below
-    already enforces that a confidential doc's crops could only ever go to an
-    on-prem backend (invariant #7 / Q15).
-
-    Raises ``ValueError`` for empty/invalid PDF bytes or an out-of-range
-    ``page_index``; ``PermissionError`` for an encrypted PDF — mirroring
-    ``extract_pdf_text`` so callers handle one error surface.
-    """
-    if _is_confidential(security_level):
-        # Defense-in-depth, same as `_resolve_ocr_backend`: refuse to even
-        # *contemplate* cloud figure extraction for a privileged doc. Checked
-        # BEFORE parsing so a misconfigured caller is refused outright.
-        if settings.OCR_BACKEND not in LOCAL_OCR_BACKENDS:
-            raise RuntimeError(
-                f"figure-region extraction for confidential document "
-                f"(security_level={security_level!r}) requires an on-prem "
-                f"backend; OCR_BACKEND={settings.OCR_BACKEND!r} is forbidden "
-                "(invariant #7 / Q15). Cloud Vision figure crops are not "
-                "allowed for confidential cases."
-            )
-
-    if not pdf_bytes:
-        raise ValueError("empty PDF bytes")
-    try:
-        doc = fitz.open(stream=pdf_bytes, filetype="pdf")
-    except Exception as exc:
-        raise ValueError(f"not a valid PDF: {exc}") from exc
-
-    with doc:
-        if doc.needs_pass:
-            raise PermissionError("PDF is password-protected. Decrypt before uploading.")
-        if not 0 <= page_index < doc.page_count:
-            raise ValueError(
-                f"page_index {page_index} out of range for a {doc.page_count}-page PDF"
-            )
-        page = doc.load_page(page_index)
-
-        # --- 1. candidate rects: raster image placements + vector strokes ---
-        candidates: list[tuple[fitz.Rect, str]] = []
-        for img in page.get_images(full=True):
-            xref = img[0]
-            try:
-                rects = page.get_image_rects(xref)
-            except Exception:  # noqa: BLE001 — a broken xref must not kill the page
-                continue
-            for r in rects:
-                if not r.is_empty:
-                    candidates.append((fitz.Rect(r), "image"))
-        try:
-            drawings = page.get_drawings()
-        except Exception:  # noqa: BLE001 — malformed content stream
-            drawings = []
-        for d in drawings:
-            r = d.get("rect")
-            if r is not None and not fitz.Rect(r).is_infinite:
-                candidates.append((fitz.Rect(r), "drawing"))
-
-        if not candidates:
-            return []  # text-only page — no figure regions (stub-compatible)
-
-        # --- 2. cluster + size-filter ---
-        clusters = [
-            (rect, sources)
-            for rect, sources in _cluster_rects(candidates, _CLUSTER_GAP_PT)
-            if rect.get_area() >= _MIN_REGION_AREA_PT2
-        ]
-        if not clusters:
-            return []
-
-        # --- 3. captions: "FIG. N" / 「第 N 圖」 text blocks ---
-        captions: list[tuple[str, str, fitz.Rect]] = []  # (label, text, rect)
-        try:
-            blocks = page.get_text("blocks") or []
-        except Exception:  # noqa: BLE001
-            blocks = []
-        for blk in blocks:
-            # block tuple: (x0, y0, x1, y1, text, block_no, block_type)
-            if len(blk) >= 7 and blk[6] != 0:
-                continue  # not a text block
-            text = (blk[4] or "").strip()
-            m = _FIG_CAPTION_RE.search(text)
-            if m:
-                captions.append((_normalise_fig_label(m), m.group(0).strip(), fitz.Rect(blk[:4])))
-
-        # --- 4. label each region with its nearest caption ---
-        def _center(r: fitz.Rect) -> tuple[float, float]:
-            return ((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0)
-
-        regions: list[dict] = []
-        for rect, sources in clusters:
-            best: tuple[float, str, str] | None = None  # (dist, label, caption)
-            cx, cy = _center(rect)
-            for label, cap_text, cap_rect in captions:
-                px, py = _center(cap_rect)
-                dist = ((cx - px) ** 2 + (cy - py) ** 2) ** 0.5
-                # Distance to the region EDGE matters more than to its center
-                # for big figures whose caption hugs the bottom edge.
-                edge_dy = max(cap_rect.y0 - rect.y1, rect.y0 - cap_rect.y1, 0.0)
-                score = min(dist, edge_dy + abs(cx - px))
-                if score <= _CAPTION_MAX_DIST_PT and (best is None or score < best[0]):
-                    best = (score, label, cap_text)
-            regions.append(
-                {
-                    "page": page_index,
-                    "figure": best[1] if best else None,
-                    "caption": best[2] if best else None,
-                    "bbox": [
-                        round(rect.x0, 2),
-                        round(rect.y0, 2),
-                        round(rect.x1, 2),
-                        round(rect.y1, 2),
-                    ],
-                    "sources": sorted(sources),
-                }
-            )
-
-        regions.sort(key=lambda r: (r["bbox"][1], r["bbox"][0]))
-        return regions
 
 
 # ---------- usage aggregation helpers --------------------------------------

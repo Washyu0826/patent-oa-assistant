@@ -11,7 +11,7 @@ import json
 
 from backend.gateway import audit
 
-_OA_MARKER = "UNIQUE-OA-MARKER-7F3A 請求項 9 之該第一電動車缺先行詞"
+_OA_MARKER = "UNIQUE-OA-MARKER-7F3A 請求項 9 之該備援車位缺先行詞"
 
 
 def _login(client, user_id: str) -> str:
@@ -49,7 +49,7 @@ def test_analysis_metadata_appears_without_oa_text(gateway_client, alice_token, 
     r = gateway_client.post(
         "/v1/oa/analyze",
         headers={"Authorization": f"Bearer {alice_token}"},
-        json={"oa_text": oa_text, "case_id": "CASE-2025-002", "target_patent_no": "TW202617461"},
+        json={"oa_text": oa_text, "case_id": "CASE-2025-002", "target_patent_no": "TW209900000"},
     )
     assert r.status_code == 200, r.text
 

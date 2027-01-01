@@ -29,15 +29,8 @@ _started = False
 _start_lock = threading.Lock()
 
 
-def _ollama_root() -> str:
-    """OLLAMA_BASE_URL is the OpenAI-compatible base (…/v1); the native API
-    (``/api/generate``) lives at its root."""
-    base = settings.OLLAMA_BASE_URL.rstrip("/")
-    return base[: -len("/v1")] if base.endswith("/v1") else base
-
-
 def _steps() -> list[tuple[str, object]]:
-    from backend.ai_engine import rag
+    from backend.ai_engine import llm_client, rag
 
     steps: list[tuple[str, object]] = []
     # Ollama FIRST: the embedder / reranker pick cuda only when enough VRAM is
@@ -45,15 +38,18 @@ def _steps() -> list[tuple[str, object]]:
     # card from the LLM, which then only partly fits and generates far slower
     # (review W2-B5); this way they see what the LLM left and go to CPU.
     if settings.LLM_MODE == "local":
-        # Native API: a generate with no prompt only loads the model, and
-        # keep_alive keeps it resident (also set OLLAMA_KEEP_ALIVE on the
-        # Ollama server — the OpenAI-compatible calls use the server default).
+        # A generate with no prompt only loads the model. The same context length
+        # as every later call, or Ollama would load it a second time for them.
         steps.append(
             (
                 "ollama",
                 lambda: httpx.post(
-                    f"{_ollama_root()}/api/generate",
-                    json={"model": settings.LLM_MODEL_LOCAL, "keep_alive": settings.OLLAMA_KEEP_ALIVE},
+                    f"{llm_client.ollama_root()}/api/generate",
+                    json={
+                        "model": settings.LLM_MODEL_LOCAL,
+                        "keep_alive": settings.OLLAMA_KEEP_ALIVE,
+                        "options": {"num_ctx": settings.LOCAL_NUM_CTX},
+                    },
                     timeout=float(settings.OLLAMA_TIMEOUT_SEC),
                 ).raise_for_status(),
             )

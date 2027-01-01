@@ -274,8 +274,7 @@ def test_consume_is_rate_limited_per_ip(gateway_client, monkeypatch):
 def auth_mod_audit_rows():
     from backend.gateway import audit as audit_mod
 
-    # Magic endpoints write under the synthetic "_preauth_" tenant.
-    return audit_mod.writer.list_for_tenant("_preauth_", limit=1000)
+    return [r for r in audit_mod.writer.list_for_tenant(None, limit=1000) if "/magic/" in r["endpoint"]]
 
 
 def test_request_writes_exactly_one_audit_row(gateway_client):

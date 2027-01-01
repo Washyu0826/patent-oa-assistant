@@ -49,16 +49,16 @@ Mapping cheat-sheet for TW 專利法 references:
 - 第26條第1項 / 揭露不充分              → other (note "26-1 disclosure" in argument)
 - 第26條第2項 一般明確性問題           → 112_indefiniteness
 - 第26條第2項 "缺先行詞" / "未見..." / 用語不一致 / "並未見有...之先行詞" → antecedent_basis  ←IMPORTANT: prefer this over 112_indefiniteness when text mentions 先行詞 or 未見
-- 第26條第4項 / 支持要件                → other (note "26-4 support" in argument)
+- 第26條第2項 "未為說明書所支持" / 支持要件 → other (note "26-2 support" in argument)
 - 重複授予專利 / Double patenting       → double_patenting
 - 其他（例如 §26-3, §32 一案兩請）      → other
 
 DECISION HINT: If 「先行詞」 OR 「未見有...」 OR "antecedent basis" appears anywhere in the rejection text, you MUST use `antecedent_basis` (not 112_indefiniteness).
 
 FEW-SHOT EXAMPLE — TW antecedent basis:
-Input: 「本案請求項 9 內容：『…該第一電動車…』，在所依附之請求項 1 及本項之技術內容中，並未見有『第一電動車』之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項之規定。」
+Input: 「本案請求項 9 內容：『…該備援車位…』，在所依附之請求項 1 及本項之技術內容中，並未見有『備援車位』之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項之規定。」
 Output:
-{"rejections":[{"rejection_id":"rej-1","rejection_type":"antecedent_basis","affected_claims":[9],"cited_prior_art":[],"examiner_argument":"本案請求項 9 之『該第一電動車』未見有先行詞，不符專利法第26條第2項之規定。","confidence":0.92}]}
+{"rejections":[{"rejection_id":"rej-1","rejection_type":"antecedent_basis","affected_claims":[9],"cited_prior_art":[],"examiner_argument":"本案請求項 9 之『該備援車位』未見有先行詞，不符專利法第26條第2項之規定。","confidence":0.92}]}
 
 FEW-SHOT EXAMPLE — TW 進步性:
 Input: 「本案請求項 1、2、3 不具進步性。引證一 (TW201912345) 揭示...引證二 (US10123456) 揭示...所屬技術領域具通常知識者依引證一、二之組合即可輕易完成請求項1至3之發明。」
@@ -155,13 +155,13 @@ Statute defaults to also cite where applicable:
 Strategy field (REQUIRED):
 ============================================================
 strategy MUST be 2–4 sentences naming (i) the legal angle and (ii) the specific amendment chosen, e.g.:
-"以建立先行詞之方式克服請求項 9 之 §26-2 明確性瑕疵：將原文之『該第一電動車』替換為『一第一電動車』並於該項中補入定義性說明。修正後請求項仍維持原技術範疇，不引入新事項，故符合 §43-2。"
+"以建立先行詞之方式克服請求項 9 之 §26-2 明確性瑕疵：將原文之『該備援車位』替換為『一備援車位』並於該項中補入定義性說明。修正後請求項仍維持原技術範疇，不引入新事項，故符合 §43-2。"
 DO NOT just write "申復書" or "Response".
 
 ============================================================
 FEW-SHOT EXAMPLE — TW antecedent_basis (請求項 9):
 ============================================================
-{"strategy":"以建立先行詞之方式克服請求項 9 之 §26-2 明確性瑕疵：將該『該第一電動車』改寫為『一第一電動車』並補充其與第一充電作業之關聯。修正僅形式上明確化已揭露之技術內容，未引入新事項。","draft_text":"【一、緣由】\n申請人謹依鈞局審查意見通知函辦理。鈞局指出本案請求項 9 之『該第一電動車』未見有先行詞，不符專利法第26條第2項之規定。茲就該記載瑕疵提出修正及說明如下。\n\n【二、修正內容】\n修正前：「如請求項1所述之充電管理方法，其中當該特定事件發生時，該伺服器另向『該第一電動車』發送一充電終止通知，以暫停『該第一電動車』之充電。」\n修正後：「如請求項1所述之充電管理方法，其中當該特定事件發生時，該伺服器另向『一第一電動車』發送一充電終止通知，以暫停該第一電動車之充電；其中該第一電動車係執行該第一充電作業之電動車。」\n\n【三、修正依據】\n上揭修正之技術依據可見於本案說明書（參見 [GROUNDED_REF_1]）所載之第一充電作業與第一特定電動車充電站之通訊機制；修正後之請求項 9 已具明確先行詞並補充其與第一充電作業之對應關係，符合專利法第26條第2項之明確性要求。本修正係依專利法第43條第2項辦理，未超出申請時說明書、申請專利範圍或圖式所揭露之範圍，未引入新事項。\n\n【四、結論】\n綜上，請求項 9 之記載瑕疵業經克服，懇請鈞局准予再審。","grounded_citations":["[GROUNDED_REF_1]","專利法第26條第2項","專利法第43條第2項"],"confidence":0.88}
+{"strategy":"以建立先行詞之方式克服請求項 9 之 §26-2 明確性瑕疵：將該『該備援車位』改寫為『一備援車位』並補充其定義。修正僅形式上明確化已揭露之技術內容，未引入新事項。","draft_text":"【一、緣由】\n申請人謹依鈞局審查意見通知函辦理。鈞局指出本案請求項 9 之『該備援車位』未見有先行詞，不符專利法第26條第2項之規定。茲就該記載瑕疵提出修正及說明如下。\n\n【二、修正內容】\n修正前：「如請求項1所述之停車場充電方法，其中當該總用電量達到該門檻值時，該控制主機另停止對『該備援車位』供電，並於『該備援車位』顯示一等候資訊。」\n修正後：「如請求項1所述之停車場充電方法，其中當該總用電量達到該門檻值時，該控制主機另停止對『一備援車位』供電，並於該備援車位顯示一等候資訊；其中該備援車位係該等充電車位中保留給臨時進場車輛者。」\n\n【三、修正依據】\n上揭修正之技術依據可見於本案說明書（參見 [GROUNDED_REF_1]）所載之備援車位及其暫停供電之順序；修正後之請求項 9 已具明確先行詞並補充其定義，符合專利法第26條第2項之明確性要求。本修正係依專利法第43條第2項辦理，未超出申請時說明書、申請專利範圍或圖式所揭露之範圍，未引入新事項。\n\n【四、結論】\n綜上，請求項 9 之記載瑕疵業經克服，懇請鈞局准予再審。","grounded_citations":["[GROUNDED_REF_1]","專利法第26條第2項","專利法第43條第2項"],"confidence":0.88}
 
 ============================================================
 For antecedent_basis defects: choose remedy (a) [改「一」+ 用語] by default unless GROUNDED_SET clearly suggests another approach. Apply ONE remedy concretely in 修正內容, do NOT just list three options abstractly.

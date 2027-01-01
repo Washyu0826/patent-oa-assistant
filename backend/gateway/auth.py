@@ -1,11 +1,9 @@
 """Gateway auth (Q12).
 
-Three IdP modes are supported in production: built-in / OIDC SAML / magic link.
-POC simplifies to JWT — built-in login (`/v1/auth/login`) and the magic-link
-flow (`issue_magic_token` / `consume_magic_token`, wired to
-`/v1/auth/magic/request` + `/v1/auth/magic/consume`) are implemented here;
-OIDC/SAML remain TODO. The **case_id check** is the part that matters
-most and that we keep verbatim:
+Who somebody is comes from the accounts of this host (`accounts.py`: password or
+mailed link), from an identity provider (OIDC / SAML), from a trusted upstream,
+or — only where a demo was asked for — from the published demo accounts below.
+The **case_id check** is the part that matters most and that we keep verbatim:
 
     Every API call must carry case_id.
     The user must have access to that case.
@@ -91,8 +89,10 @@ import hmac
 import ipaddress
 import logging
 import secrets
+import threading
 import time
 import uuid
+from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -100,7 +100,7 @@ import jwt
 from fastapi import HTTPException, Request, status
 from fastapi.concurrency import run_in_threadpool
 
-from backend.gateway import revocation
+from backend.gateway import accounts, revocation
 from backend.shared.config import _parse_trusted_ips, settings
 from backend.shared.models import User, UserRole
 
@@ -250,16 +250,21 @@ def _maybe_upgrade_hash(user_id: str, password: str) -> bool:
     True when the stored hash was upgraded. No-op (False) when argon2 is
     unavailable, the user is unknown, or the hash is already current.
     """
-    stored = _PASSWORD_HASHES.get(user_id)
+    stored = _get_password_hash(user_id)
     if stored is None or not _needs_rehash(stored):
         return False
-    _PASSWORD_HASHES[user_id] = _ARGON2_HASHER.hash(password)
+    account = accounts.find(user_id)
+    if account is not None:
+        accounts.keep_hash(account.user_id, _ARGON2_HASHER.hash(password))
+    else:
+        _PASSWORD_HASHES[user_id] = _ARGON2_HASHER.hash(password)
     logger.info("auth: upgraded stored password hash to argon2id for user_id=%s", user_id)
     return True
 
 
 # ---------------------------------------------------------------------------
-# POC: in-memory user store. Production: replace with IdP middleware.
+# The published demo accounts. They exist only where a demo was asked for
+# (`demo_accounts_enabled`); real people are in `accounts.py`.
 #
 # Each entry pairs a `User` (the runtime context object that auth_dependency
 # returns and that every downstream module type-hints against) with a
@@ -323,6 +328,14 @@ def demo_passwords_enabled() -> bool:
     return settings.LLM_MODE == "mock"
 
 
+def demo_accounts_enabled() -> bool:
+    """Outside a demo, alice is nobody: neither a password nor an identity provider nor an
+    upstream header can make somebody her."""
+    if settings.DEMO_ACCOUNTS_ENABLED is not None:
+        return settings.DEMO_ACCOUNTS_ENABLED
+    return demo_passwords_enabled() or bool(settings.DEMO_LOGIN_SECRET)
+
+
 # Q23: where a user's magic link is emailed. Sidecar map (like the password
 # hashes) so the shared ``User`` model does not grow a field that would echo
 # into every model_dump / JWT. Demo addresses use the RFC 2606 reserved
@@ -336,7 +349,8 @@ _USER_EMAILS: dict[str, str] = {
 
 
 def get_user_email(user_id: str) -> str | None:
-    return _USER_EMAILS.get(user_id)
+    account = accounts.find(user_id)
+    return account.email if account else _USER_EMAILS.get(user_id)
 
 
 # A fixed dummy hash used by the login endpoint when the requested user_id is
@@ -371,30 +385,97 @@ def _register_federated_user(user: User) -> None:
     A demo user (already in ``_USERS``) is never shadowed — ``_USERS`` always
     wins in ``_lookup_user`` — so this can't be used to override alice's role.
     """
-    if user.user_id in _USERS:
-        return  # never shadow a server-controlled demo identity
+    if known_user(user.user_id) is not None:
+        return  # never shadow a server-controlled identity
     _FEDERATED_USERS[user.user_id] = user
 
 
+# ---------------------------------------------------------------------------
+# Guests: people who file on their own and just received a notice. No account,
+# no identity: each visit gets its own random user id with the APPLICANT role,
+# which can read a notice in plain language and nothing else (no firm case, no
+# AI draft, no audit log). Their own tenant keeps them apart from every firm.
+# ---------------------------------------------------------------------------
+_GUEST_TENANT = "tenant_self"
+# The one case an applicant can work on. Not in the case registry on purpose:
+# unregistered = confidential, so an unpublished invention only ever reaches
+# the local model (invariant #7).
+APPLICANT_CASE_ID = "CASE-MY-001"
+_MAX_GUESTS = 5_000
+_GUESTS: OrderedDict[str, User] = OrderedDict()
+_GUESTS_AT: dict[str, str] = {}  # guest -> address, for ``whose_turn`` only
+_GUESTS_LOCK = threading.Lock()
+
+
+def register_guest(address: str = "") -> User:
+    """A fresh guest. The oldest guest is forgotten beyond ``_MAX_GUESTS`` (their
+    next request gets a 401 and a new start), so the registry cannot grow
+    without bound."""
+    user = User(
+        user_id=f"guest-{secrets.token_hex(8)}",
+        tenant_id=_GUEST_TENANT,
+        role=UserRole.APPLICANT,
+        display_name="訪客",
+        daily_token_quota=settings.GUEST_DAILY_TOKEN_QUOTA,
+    )
+    with _GUESTS_LOCK:
+        _GUESTS[user.user_id] = user
+        _GUESTS_AT[user.user_id] = address
+        while len(_GUESTS) > _MAX_GUESTS:
+            _GUESTS_AT.pop(_GUESTS.popitem(last=False)[0], None)
+    return user
+
+
+def whose_turn(user: User) -> str:
+    """The queue in front of the model gives everybody one turn. A guest counts by address:
+    a new visit costs nothing, so ten visits must not be worth ten turns."""
+    address = _GUESTS_AT.get(user.user_id)
+    return f"guest at {address}" if address else f"{user.tenant_id}/{user.user_id}"
+
+
+def known_user(user_id: str) -> User | None:
+    """Somebody this server knows by name: an account of this host, or a demo account where
+    there are any. A disabled account is nobody, whoever vouches for them."""
+    account = accounts.find(user_id)
+    if account is not None:
+        return account.user if account.active else None
+    return _USERS.get(user_id) if demo_accounts_enabled() else None
+
+
 def _lookup_user(user_id: str) -> User | None:
-    """Resolve a user_id to a User, preferring the server-controlled ``_USERS``
-    table and falling back to the federated registry. ``_USERS`` always wins."""
-    return _USERS.get(user_id) or _FEDERATED_USERS.get(user_id)
-
-
-def _get_user(user_id: str) -> User | None:
-    """Lookup helper — returns the demo user or None.
-
-    Exists as a named function (rather than callers reaching into `_USERS`
-    directly) so the login path has a single chokepoint to instrument /
-    rate-limit / audit when this becomes a real user store.
-    """
-    return _USERS.get(user_id)
+    """The user of a session: known by name, else signed in through an identity
+    provider, else a guest."""
+    return known_user(user_id) or _FEDERATED_USERS.get(user_id) or _GUESTS.get(user_id)
 
 
 def _get_password_hash(user_id: str) -> str | None:
     """Return the stored password hash, or ``None`` for unknown users."""
-    return _PASSWORD_HASHES.get(user_id)
+    account = accounts.find(user_id)
+    return account.password_hash if account else _PASSWORD_HASHES.get(user_id)
+
+
+def password_sign_in(name: str, password: str | None, demo_secret: str | None = None) -> User | None:
+    """Who this is, or None. The same work for an unknown name and for a wrong password (H-8).
+
+    ``demo_secret`` opens the demo accounts without a password, and never an account of this host."""
+    user, account = known_user(name), accounts.find(name)
+    # We pass a dummy hash for the unknown-user case so that the argon2 round still happens.
+    password_ok = bool(password and _verify_password(password, _get_password_hash(name) or _DUMMY_HASH_FOR_TIMING))
+    if user is None:
+        return None
+    if account is None:
+        # Q24: the demo passwords are printed in the repository.
+        password_ok = password_ok and demo_passwords_enabled()
+        if (
+            settings.DEMO_LOGIN_SECRET
+            and demo_secret
+            and hmac.compare_digest(demo_secret, settings.DEMO_LOGIN_SECRET)
+        ):
+            return user
+    if not password_ok:
+        return None
+    _maybe_upgrade_hash(name, password)
+    return user
 
 
 def _internal_headers() -> dict[str, str]:
@@ -415,8 +496,7 @@ def _internal_headers() -> dict[str, str]:
     return {"X-Internal-Token": token}
 
 
-# POC: which case_ids each user has access to.
-# Production: query from case-management system per request.
+# Which cases a demo account may open. For the accounts of this host: ``accounts change --cases``.
 _CASE_ACL: dict[str, set[str]] = {
     "alice": {"CASE-2025-001", "CASE-2025-002", "CASE-2025-003"},
     "bob": {"CASE-2025-001", "CASE-2025-002"},
@@ -439,11 +519,9 @@ def _verifying_key() -> str:
 
 
 def issue_token(user_id: str) -> str:
-    """Sign a short-lived JWT for a demo or federated user.
+    """Sign a short-lived JWT for a user the server vouches for (``_lookup_user``).
 
-    The user must be resolvable via ``_lookup_user`` (the ``_USERS`` demo table
-    OR the federated registry populated by the OIDC/SAML callbacks). An
-    unresolvable user_id raises 404 so a caller can never mint a usable token for
+    An unresolvable user_id raises 404 so a caller can never mint a usable token for
     an identity the server has not vouched for.
     """
     user = _lookup_user(user_id)
@@ -460,8 +538,15 @@ def issue_token(user_id: str) -> str:
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=settings.JWT_EXPIRES_MIN)).timestamp()),
         "jti": str(uuid.uuid4()),
+        **_account_claims(user.user_id),
     }
     return jwt.encode(payload, _signing_key(), algorithm=settings.JWT_ALGO)
+
+
+def _account_claims(user_id: str, *names: str) -> dict[str, int]:
+    """What ties a session or a mailed link to the account as it is now."""
+    account = accounts.find(user_id)
+    return {} if account is None else {name: getattr(account, name) for name in ("version", *names)}
 
 
 def verify_token(token: str) -> User:
@@ -503,6 +588,8 @@ def verify_token(token: str) -> User:
     user = _lookup_user(user_id)
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "unknown user")
+    if payload.get("version") != _account_claims(user_id).get("version"):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "signed out: the password was changed")
     return user
 
 
@@ -567,18 +654,12 @@ def _revocation_unavailable() -> HTTPException:
 # is recorded so a replay (clicking the same link twice, or an attacker who
 # captured it from a log) is rejected.
 #
-# Single-use store: an in-memory set, POC-only. In production this MUST be
-# Redis with a TTL equal to MAGIC_LINK_TTL_MIN (so the consumed-set is bounded
-# and survives a gateway restart / multiple replicas). The in-memory set here
-# is per-process: it is correct for a single-replica POC but would let a replay
-# through on a second replica, which is exactly why prod needs the shared store.
+# A link of an account carries the number of links used so far and works for that
+# number only (`accounts.use_link`), so it stays single-use across a restart. The
+# set below is for the demo accounts, in this process.
 # ---------------------------------------------------------------------------
 _MAGIC_TOKEN_TYP = "magic"
 
-# Consumed magic-token jtis. POC: in-memory, unbounded (entries are short-lived
-# in practice because a jti is only useful until its token expires). Production:
-# Redis SET with `EXPIRE jti <MAGIC_LINK_TTL_MIN*60>` so it self-prunes and is
-# shared across replicas.
 _CONSUMED_MAGIC_JTIS: set[str] = set()
 
 
@@ -596,18 +677,20 @@ def issue_magic_token(user_id: str) -> str:
     endpoint is not a user-enumeration oracle (see H-8 handling on the login
     endpoint).
     """
-    if user_id not in _USERS:
+    user = known_user(user_id)
+    if user is None:
         # Mirror issue_token's contract: refuse unknown users. The request
         # endpoint converts this into a uniform "if the user exists…" response
         # so existence is never leaked.
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"unknown user: {user_id}")
     now = datetime.now(UTC)
     payload = {
-        "sub": user_id,
+        "sub": user.user_id,
         "typ": _MAGIC_TOKEN_TYP,
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=settings.MAGIC_LINK_TTL_MIN)).timestamp()),
         "jti": str(uuid.uuid4()),
+        **_account_claims(user.user_id, "links"),
     }
     return jwt.encode(payload, _signing_key(), algorithm=settings.JWT_ALGO)
 
@@ -656,8 +739,8 @@ def consume_magic_token(token: str) -> str:
         # A session token (or any non-magic token) must not be consumable here.
         raise uniform_401
 
-    user_id = payload.get("sub")
-    if user_id not in _USERS:
+    user_id = str(payload.get("sub"))
+    if known_user(user_id) is None:
         raise uniform_401
 
     jti = payload.get("jti")
@@ -666,9 +749,11 @@ def consume_magic_token(token: str) -> str:
         # rather than allow an un-revocable, infinitely-replayable token.
         raise uniform_401
 
-    # Single-use check + claim. Not atomic in this in-memory POC; production's
-    # Redis store would use `SET jti 1 NX EX <ttl>` so the check-and-set is a
-    # single atomic op immune to the consume-twice race.
+    account = accounts.find(user_id)
+    if account is not None:
+        if payload.get("version") != account.version or not accounts.use_link(user_id, payload.get("links")):
+            raise uniform_401
+        return user_id
     if jti in _CONSUMED_MAGIC_JTIS:
         raise uniform_401
     _CONSUMED_MAGIC_JTIS.add(jti)
@@ -1091,7 +1176,9 @@ def _resolve_idp_user(identity: IdpIdentity) -> User:
     honoured ONLY if it is in ``_UPSTREAM_ASSERTABLE_ROLES`` (ATTORNEY /
     PARALEGAL), otherwise silently downgraded to PARALEGAL.
     """
-    known = _USERS.get(identity.subject)
+    known = known_user(identity.subject)
+    if known is None and accounts.find(identity.subject) is not None:
+        raise IdpError("the account of this user is disabled on this host")
     if known is not None:
         if identity.tenant_hint and identity.tenant_hint != known.tenant_id:
             logger.warning(
@@ -1172,14 +1259,32 @@ def authenticate_saml_acs(
     return user
 
 
+def _allowed_cases(user: User) -> set[str]:
+    if user.role == UserRole.APPLICANT:
+        return {APPLICANT_CASE_ID}
+    account = accounts.find(user.user_id)
+    if account is not None:
+        return account.case_ids
+    return _CASE_ACL.get(user.user_id, set()) if demo_accounts_enabled() else set()
+
+
 def case_scope(user: User) -> tuple[bool, set[str]]:
     """The cases ``user`` may see: ``(all_in_tenant, explicit_case_ids)``.
 
     Same ACL table ``authorize_case_access`` enforces, exposed for listing so
     the case list and the per-request check can never disagree.
     """
-    allowed = _CASE_ACL.get(user.user_id, set())
+    allowed = _allowed_cases(user)
     return "*" in allowed, {c for c in allowed if c != "*"}
+
+
+class Refused(HTTPException):
+    """403 for somebody we know, raised where no endpoint has begun its row of the audit
+    trail yet: whoever answers it writes that row (``main._refused``)."""
+
+    def __init__(self, user: User, detail: str, case_id: str | None = None) -> None:
+        super().__init__(status.HTTP_403_FORBIDDEN, detail)
+        self.user, self.case_id = user, case_id
 
 
 def authorize_case_access(user: User, case_id: str | None) -> None:
@@ -1203,7 +1308,7 @@ def authorize_case_access(user: User, case_id: str | None) -> None:
     if not case_id:
         # Some endpoints (e.g. /health) don't need case_id.
         return
-    allowed = _CASE_ACL.get(user.user_id, set())
+    allowed = _allowed_cases(user)
     if "*" in allowed or case_id in allowed:
         return
     raise HTTPException(
@@ -1319,7 +1424,9 @@ def _user_from_upstream_headers(request: Request) -> User | None:
         return None
 
     role_header = request.headers.get("x-user-role")
-    known = _USERS.get(user_id)
+    known = known_user(user_id)
+    if known is None and accounts.find(user_id) is not None:
+        return None  # disabled on this host
 
     # Resolve role.
     if known is not None:
@@ -1439,7 +1546,10 @@ async def auth_dependency(request: Request) -> User:
             "case_id must be sent in the X-Case-Id header or the JSON body, never in the URL",
         )
     case_id = request.headers.get("X-Case-Id")
-    authorize_case_access(user, case_id)
+    try:
+        authorize_case_access(user, case_id)
+    except HTTPException as exc:
+        raise Refused(user, exc.detail, case_id) from exc
 
     request.state.user = user
     request.state.case_id = case_id
@@ -1492,8 +1602,8 @@ def require_roles(*allowed_roles: UserRole):
 
     async def _role_dependency(user: User = _Depends(auth_dependency)) -> User:
         if user.role not in allowed:
-            raise HTTPException(
-                status.HTTP_403_FORBIDDEN,
+            raise Refused(
+                user,
                 f"Role '{user.role.value}' is not permitted on this endpoint. "
                 f"Required: one of {sorted(r.value for r in allowed)}.",
             )

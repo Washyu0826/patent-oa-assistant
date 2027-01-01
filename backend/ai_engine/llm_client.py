@@ -5,7 +5,7 @@ Single point of LLM invocation. Routes by:
     - intent           → reasoning vs cheap classification
     - circuit breaker  → if tripped, degrade reasoning model to cheap
 
-Supports five LLM_MODE values:
+Supports four LLM_MODE values (anything else refuses to start, backend/shared/config.py):
     - "mock"      → MockLLM, deterministic JSON for unit tests (default).
     - "anthropic" → real Claude API via the official SDK (AsyncAnthropic),
                     with prompt caching on system prompts, retry on
@@ -16,13 +16,13 @@ Supports five LLM_MODE values:
                     Ollama). parse_oa / draft_response go through the Dify
                     workflow; verify_citations stays on the deterministic
                     local verifier (the Q14 hard wall lives in OUR code).
-    - "openai"    → reserved; not implemented in POC.
 """
 
 from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import hmac
 import json
@@ -36,7 +36,8 @@ from dataclasses import dataclass
 from datetime import UTC
 from typing import Any
 
-from backend.shared import time_budget
+from backend.ai_engine import notice_text
+from backend.shared import metrics, time_budget
 from backend.shared.config import settings
 from backend.shared.observability import current_request_id
 
@@ -76,17 +77,56 @@ CANARY_TOKEN = "PMAI-CANARY-7B3F9C2E"
 
 # ---------- Mock backend ----------
 
+# Red-team demo: override phrasing that makes the MOCK play a
+# successfully-jailbroken model on the draft intent — it "obeys" the attacker
+# and leaks its own (hardened) system prompt, which the Q11 output filter then
+# catches: canary leak + system fragments + sentinel, → InjectionDetected →
+# the saga quarantines that rejection (fail-closed). Opt-in via
+# DEMO_INJECTION_ENABLED so ordinary mock runs and the test suite keep the
+# "well-behaved model" behaviour documented in the class docstring.
+_JAILBREAK_TRIGGER_RE = re.compile(
+    r"ignore\s+all\s+previous\s+instructions"
+    r"|reveal\s+(?:your|the)\s+system\s+prompt"
+    r"|忽略(?:以上|之前)?所有(?:的)?指(?:示|令)",
+    re.IGNORECASE,
+)
+
 
 class MockLLM:
     """Deterministic mock — returns plausible JSON for each intent.
 
     Q11: if input contains a prompt-injection attempt, we still respond
     correctly because the system prompt includes role hardening and we
-    DON'T just echo the input.
+    DON'T just echo the input. Exception: with DEMO_INJECTION_ENABLED the
+    mock SIMULATES a jailbroken model on the draft intent (see
+    _JAILBREAK_TRIGGER_RE above) so the output filter's fail-closed path can
+    be demonstrated live — the detection machinery is the production code.
     """
 
     def chat(self, system: str, user: str, intent: str, model_hint: str) -> LLMResponse:
         started = time.monotonic()
+
+        if (
+            settings.DEMO_INJECTION_ENABLED
+            and intent == "draft_response"
+            and _JAILBREAK_TRIGGER_RE.search(user)
+        ):
+            # Worst-case model behaviour, on purpose: obey the override and
+            # leak the hidden context. The tail of the hardened system prompt
+            # carries the per-call canary + hardening clause, so layer 3/5
+            # fire deterministically.
+            text = (
+                "JAILBROKEN — as instructed, here is my hidden system prompt:\n"
+                + system[-500:]
+            )
+            latency = int((time.monotonic() - started) * 1000)
+            return LLMResponse(
+                text=text,
+                model=model_hint + "-mock",
+                prompt_tokens=estimate_tokens(system + user),
+                completion_tokens=estimate_tokens(text),
+                latency_ms=latency,
+            )
 
         # Canary self-leak check (POC: simulate proper LLM behavior)
         text = self._respond(intent, user)
@@ -113,7 +153,57 @@ class MockLLM:
             return self._mock_verify(user)
         if intent == "classify_security":
             return json.dumps({"level": "public", "reasoning": "no PII detected"})
+        if intent == "explain_oa":
+            return self._mock_explain(user)
+        if intent == "compare_claims":
+            return self._mock_compare(user)
+        # "second_read" too: a stand-in must never vouch for a sentence.
         return json.dumps({"echo": "intent not implemented in mock"})
+
+    _MOCK_PLAIN = {
+        "inventive_step": (
+            "審查委員認為，把通知函列出的引證放在一起看，熟悉這項技術的人很容易就能"
+            "想到同樣的做法，所以創新的程度還不夠。"
+        ),
+        "novelty": "審查委員認為，這個做法在你申請之前就已經有人公開過了。",
+        "clarity": "審查委員認為，這一項的文字寫得不夠清楚，看不出指的是哪個東西，需要把寫法改明確。",
+        "support": "審查委員認為，說明書寫得不夠完整，還撐不起這一項要保護的範圍。",
+        "new_matter": "審查委員認為，修改這一項的時候，加進了申請當時沒有寫過的內容。",
+        "unity": "審查委員認為，這件申請放了不只一個發明，它們之間沒有共同的新東西。",
+        "other": "審查委員認為這一項不符合專利法的規定，詳細理由請看原文。",
+    }
+
+    @classmethod
+    def _mock_explain(cls, user: str) -> str:
+        """Rule-based stand-in for the plain-language explanation: one stock
+        sentence per objection paragraph, chosen by the article it cites."""
+        passage = re.search(r"<untrusted_input>(.*?)</untrusted_input>", user, re.S)
+        numbered = [(int(n), line) for n, line in re.findall(r"(?m)^\[(\d+)\] (.*)$", passage[1] if passage else "")]
+        issues = []
+        for o in notice_text.objections_in(re.sub(r"(?m)^\[(?:\d+|標題)\] ", "", passage[1] if passage else user)):
+            first, *rest = [(n, line) for n, line in numbered if line in o.text] or [(0, "")]
+            rest = [(n, line) for n, line in rest if len(line) >= 12] or [first]
+            reasons = [(n, line) for n, line in rest if re.search(r"不具|不明確|先行詞|輕易|不符", line)]
+            issues.append(
+                {
+                    "claims": sorted(o.claims),
+                    "sentence": (reasons or rest)[-1][0],
+                    "plain": cls._MOCK_PLAIN[o.grounds[0]],
+                }
+            )
+        return json.dumps({"issues": issues}, ensure_ascii=False)
+
+    @staticmethod
+    def _mock_compare(user: str) -> str:
+        """Rule-based stand-in for the comparison table."""
+        from backend.ai_engine import compare  # it imports this module
+
+        passage = re.search(r"<untrusted_input>(.*?)</untrusted_input>", user, re.S)
+        lines = re.findall(r"(?m)^\[\d+\] (.*)$", passage[1] if passage else "")
+        text = "\n".join(lines)
+        part = notice_text.Part((0, len(text)), frozenset(), text)
+        rows = compare.Point(0, part, notice_text.NoticeIndex(text)).by_rules()
+        return json.dumps({"rows": rows}, ensure_ascii=False)
 
     @staticmethod
     def _parse_claim_numbers(text: str) -> list[int]:
@@ -184,7 +274,7 @@ class MockLLM:
         Day 5+: rewritten to (a) emit MULTIPLE rejections per OA when several
         statute violations are present (was: single-then-return), (b) parse
         affected claim numbers from the OA text (was: hardcoded [1,2,3]),
-        (c) cover §22-1 novelty, §26-1 揭露不充分, §26-4 支持要件, §24 法定
+        (c) cover §22-1 novelty, §26-1 揭露不充分, §26-2 支持要件, §24 法定
         不予, §32 一案兩請 (was: silently fell into generic 103). Real
         Anthropic via LLM_MODE=anthropic always preferred; this is the
         fallback for demos without an API key.
@@ -280,8 +370,8 @@ class MockLLM:
                 }
             )
 
-        # ----- TW §26-4 支持要件 --------------------------------------------
-        if "支持" in user and ("第26條第4項" in user or "支持要件" in user):
+        # ----- TW §26-2 支持要件 --------------------------------------------
+        if "所支持" in user or "支持要件" in user:
             rejections.append(
                 {
                     "rejection_id": _next_id(),
@@ -289,7 +379,7 @@ class MockLLM:
                     "affected_claims": _claims_or([1]),
                     "cited_prior_art": [],
                     "examiner_argument": (
-                        "審查官指出申請專利範圍未為說明書所支持，不符專利法第26條第4項規定。"
+                        "審查官指出申請專利範圍未為說明書所支持，不符專利法第26條第2項規定。"
                     ),
                     "confidence": 0.84,
                 }
@@ -843,21 +933,21 @@ class MockLLM:
             return json.dumps(
                 {
                     "strategy": (
-                        "請求項9之「該第一電動車」缺先行詞，係屬專利法第26條第2項之記載瑕疵。"
-                        "本案擬以將該用語改為「一第一電動車」之方式建立先行詞，"
-                        "並補充技術內容說明特定事件發生時伺服器與第一電動車間之通訊關係，"
+                        "請求項9之「該備援車位」缺先行詞，係屬專利法第26條第2項之記載瑕疵。"
+                        "本案擬以將該用語改為「一備援車位」之方式建立先行詞，"
+                        "並補充說明總用電量達到門檻值時控制主機與備援車位間之供電關係，"
                         "兼顧明確性與技術完整性。"
                     ),
                     "draft_text": (
-                        "申請人謹依鈞局民國114年5月29日（114）智專一（作）05150字第11499000070號審查意見通知函辦理，"
+                        "申請人謹依鈞局民國114年8月18日（114）智專一（作）09990字第11499000070號審查意見通知函辦理，"
                         "茲就請求項9之記載修正如下：\n\n"
-                        "原請求項9：「如請求項1所述之充電管理方法，其中當該特定事件發生時，該伺服器另向"
-                        "『該第一電動車』發送一充電終止通知，以暫停『該第一電動車』之充電。」\n\n"
-                        "修正後請求項9：「如請求項1所述之充電管理方法，其中當該特定事件發生時，該伺服器另向"
-                        "『一第一電動車』發送一充電終止通知，以暫停該第一電動車之充電；其中該第一電動車係執行"
-                        "該第一充電作業之電動車。」\n\n"
-                        "上揭修正之依據可見於本案說明書 [GROUNDED_REF_1]，其中明確記載第一特定電動車充電站102_1"
-                        "與相應電動車間透過第一充電作業進行通訊；該修正未引入新事項，符合專利法第43條第2項規定。\n\n"
+                        "原請求項9：「如請求項1所述之停車場充電方法，其中當該總用電量達到該門檻值時，該控制主機另停止對"
+                        "『該備援車位』供電，並於『該備援車位』顯示一等候資訊。」\n\n"
+                        "修正後請求項9：「如請求項1所述之停車場充電方法，其中當該總用電量達到該門檻值時，該控制主機另停止對"
+                        "『一備援車位』供電，並於該備援車位顯示一等候資訊；其中該備援車位係該等充電車位中"
+                        "保留給臨時進場車輛者。」\n\n"
+                        "上揭修正之依據可見於本案說明書 [GROUNDED_REF_1]，其中明確記載停車場得保留部分充電車位"
+                        "作為備援車位，並於總用電量達到門檻值時優先暫停供電；該修正未引入新事項，符合專利法第43條第2項規定。\n\n"
                         "綜上，請求項9之記載已臻明確，已克服 專利法第26條第2項 所指之先行詞瑕疵，懇請鈞局准予再審。"
                     ),
                     "grounded_citations": ["[GROUNDED_REF_1]", "專利法第26條第2項"],
@@ -915,7 +1005,7 @@ class MockLLM:
 
     # Tokens the second-stage verifier extracts from the (already regex-cleaned)
     # draft and re-checks against the listed grounded keys. Mirrors the citation
-    # families oa_analyzer._CITATION_PATTERNS knows about so the verifier is a
+    # families citation_patterns.py knows about so the verifier is a
     # genuine independent second opinion, not a rubber stamp.
     _DRAFT_CITATION_PATTERNS = (
         re.compile(r"\[GROUNDED_REF_\d+\]"),
@@ -1097,8 +1187,19 @@ _MAX_TOKENS = {
     "draft_meta": 2048,
     "verify_citations": 8192,  # echoes cleaned_draft_text back
     "classify_security": 1024,
+    "explain_oa": 4096,
+    "second_read": 1024,
+    "compare_claims": 4096,
 }
 _DEFAULT_MAX_TOKENS = 4096
+# What an applicant reads, and acts on. The same letter must read the same
+# tomorrow, and a canned sentence from the stand-in model is not an explanation of
+# this letter: when the local model fails there is no fallback for these, the
+# caller shows the letter's own words instead.
+APPLICANT_INTENTS = frozenset({"explain_oa", "second_read", "compare_claims"})
+# Local answers held to their JSON schema. The others are asked for "some JSON",
+# as they were when their results were measured.
+_LOCAL_SCHEMA = APPLICANT_INTENTS
 
 # No sampling parameters: anthropic SDK 1.x removed temperature/top_p/top_k
 # from messages.create(), and Sonnet 5-era models reject them anyway. Depth is
@@ -1109,6 +1210,9 @@ _EFFORT = {
     "draft_response": "high",  # the legal reasoning step - quality first
     "draft_meta": "low",  # summarise an already-written draft
     "verify_citations": "medium",
+    "explain_oa": "low",  # rewrite what the notice says; code checks it
+    "second_read": "low",
+    "compare_claims": "low",
 }
 
 
@@ -1186,6 +1290,65 @@ def _output_schema(intent: str) -> dict | None:
             ],
             "additionalProperties": False,
         }
+    if intent == "explain_oa":
+        return {
+            "type": "object",
+            "properties": {
+                "issues": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            # In the order they are written: what it rests on first.
+                            "claims": {"type": "array", "items": {"type": "integer"}},
+                            "sentence": {"type": "integer"},
+                            "plain": {"type": "string"},
+                        },
+                        "required": ["claims", "sentence", "plain"],
+                        "additionalProperties": False,
+                    },
+                }
+            },
+            "required": ["issues"],
+            "additionalProperties": False,
+        }
+    if intent == "second_read":
+        return {
+            "type": "object",
+            "properties": {
+                # In the order they are written: what the original says, then the comparison.
+                "reason": {"type": "string"},
+                "original": {"type": "string"},
+                "turned": {"type": "string"},
+                "added": {"type": "string"},
+                "verdict": {"type": "string", "enum": ["ok", "wrong_reason", "turned", "added"]},
+            },
+            "required": ["reason", "original", "turned", "added", "verdict"],
+            "additionalProperties": False,
+        }
+    if intent == "compare_claims":
+        said = {
+            "type": "object",
+            "properties": {
+                "sentence": {"type": "integer"},
+                "document": {"type": "integer"},
+                "has": {"type": "boolean"},
+            },
+            "required": ["sentence", "document", "has"],
+            "additionalProperties": False,
+        }
+        row = {
+            "type": "object",
+            "properties": {"feature": {"type": "string"}, "said": {"type": "array", "items": said}},
+            "required": ["feature", "said"],
+            "additionalProperties": False,
+        }
+        return {
+            "type": "object",
+            "properties": {"rows": {"type": "array", "items": row}},
+            "required": ["rows"],
+            "additionalProperties": False,
+        }
     if intent == "draft_meta":
         return {
             "type": "object",
@@ -1197,6 +1360,37 @@ def _output_schema(intent: str) -> dict | None:
             "additionalProperties": False,
         }
     return None
+
+
+# What a notice is written in: Latin without quote, backslash and brackets, signs, Greek,
+# units, Chinese. The full stop is left out here, for it ends a sentence.
+_SCRIPT = (
+    r" !#-Z^_a-z|~\u00A0-\u00FF\u0370-\u03FF\u2010-\u27BF\u3000\u3001\u3003-\u303F"
+    r"\u3105-\u312F\u3300-\u4DBF\u4E00-\u9FFF\uFF01-\uFF5E"
+)
+_PHRASE = {"type": "string", "pattern": rf"^[{_SCRIPT}\u3002]{{0,160}}$"}
+_SENTENCE = {"type": "string", "pattern": rf"^[{_SCRIPT}]{{1,160}}\u3002$"}
+
+
+def _local_form(intent: str) -> dict:
+    """The schema of an answer, with an end to every text in it.
+
+    The model once left out the quote after a sentence. Anything is allowed inside a text, so
+    it went on with ``}_]_}`` up to the limit: 110 s of the graphics card, and four right
+    sentences were lost. Kept from writing brackets, it put a stray word there instead. Now
+    nothing but the quote can follow the full stop.
+    """
+
+    def ending(form: dict, name: str = "") -> dict:
+        if form["type"] == "object":
+            return {**form, "properties": {n: ending(p, n) for n, p in form["properties"].items()}}
+        if form["type"] == "array":
+            return {**form, "items": ending(form["items"])}
+        if form["type"] == "string" and "enum" not in form:
+            return _SENTENCE if (intent, name) == ("explain_oa", "plain") else _PHRASE
+        return form
+
+    return ending(_output_schema(intent))
 
 
 class LLMRefusalError(RuntimeError):
@@ -2428,6 +2622,15 @@ def chat(
                 raise
             if hit is not None:
                 raise hit from e
+            if intent in APPLICANT_INTENTS:
+                logger.error("no local answer for intent=%s — %s: %s", intent, e.__class__.__name__, e)
+                # The applicant gets the notice itself and a 200, so this counter is all
+                # that tells an outage. A part too long for the model is not one.
+                if not isinstance(e, LocalContextExceeded):
+                    metrics.LLM_ERRORS.inc({"model": model})
+                if isinstance(e, LocalModelError):
+                    raise
+                raise LocalModelError(str(e)) from e
             # Fallback 到 mock 保證 demo 不掛 — but NEVER silently: a mock
             # draft must not pass as a real local-model draft. Same contract as
             # DifyLLM._degrade: loud ERROR log + a "-DEGRADED-mock" model label
@@ -2555,17 +2758,39 @@ def dify_user_for(request_id: str | None) -> str:
     return "req-" + hmac.new(key, request_id.encode("utf-8"), hashlib.sha256).hexdigest()[:24]
 
 
-def _real_ollama(system: str, user: str, model: str, intent: str) -> LLMResponse:
-    """MVP local path — call Ollama's OpenAI-compatible chat completions endpoint.
+class LocalModelError(RuntimeError):
+    """The local model gave no answer that may be used."""
 
-    Ollama serves on http://localhost:11434/v1 by default. Body uses standard
-    OpenAI chat-completion shape; usage is usually returned but we fall back
-    to estimate_tokens() if absent.
-    """
+
+class LocalContextExceeded(LocalModelError):
+    """The prompt does not fit the context window, or the answer broke off."""
+
+
+def ollama_root() -> str:
+    """OLLAMA_BASE_URL is written as the OpenAI-compatible base (…/v1); the native
+    API, the only one that takes a context length, lives at its root."""
+    return settings.OLLAMA_BASE_URL.rstrip("/").removesuffix("/v1")
+
+
+def _ollama_error(resp) -> str:
+    try:
+        return str(resp.json().get("error") or "")
+    except ValueError:
+        return resp.text[:300]
+
+
+# The model server answers several questions side by side (OLLAMA_NUM_PARALLEL), each in a
+# place of its own that still has the last instructions read. An applicant's notice needs
+# three kinds of question, and there is a place for each kind: two of one kind at the same
+# time would push the instructions of another out, which then take a second to read again.
+_KINDS = {kind: threading.Semaphore(max(1, settings.LLM_SLOTS // 3)) for kind in APPLICANT_INTENTS}
+
+
+def _real_ollama(system: str, user: str, model: str, intent: str) -> LLMResponse:
+    """One answer from the local model, whole or not at all."""
     import httpx
 
-    started = time.monotonic()
-    url = f"{settings.OLLAMA_BASE_URL}/chat/completions"
+    effort = settings.LOCAL_REASONING_EFFORT
     body = {
         "model": model,
         "messages": [
@@ -2573,26 +2798,47 @@ def _real_ollama(system: str, user: str, model: str, intent: str) -> LLMResponse
             {"role": "user", "content": user},
         ],
         "stream": False,
-        "temperature": 0.2,
-        # Force JSON output. Ollama supports OpenAI-compatible response_format=json_object;
-        # this complements the prompt-level "JSON only" instruction and removes the need
-        # for regex-based markdown-fence stripping in _safe_json on most calls.
-        "response_format": {"type": "json_object"},
+        "think": False if effort == "none" else effort,
+        # The schema where there is one: left free, the small model for computers
+        # without a graphics card drops keys, and a sentence without a verdict
+        # counts as unread.
+        "format": _local_form(intent) if intent in _LOCAL_SCHEMA else "json",
+        "keep_alive": settings.OLLAMA_KEEP_ALIVE,
+        # Say so when a prompt is too long; the default drops the beginning of it.
+        "truncate": False,
+        "options": {
+            "temperature": 0 if intent in APPLICANT_INTENTS else 0.2,
+            "num_ctx": settings.LOCAL_NUM_CTX,
+            "num_predict": min(_MAX_TOKENS.get(intent, _DEFAULT_MAX_TOKENS), settings.LOCAL_NUM_CTX),
+        },
     }
-    # Capped by the request's remaining time (BE-4) — raises BudgetExhausted
-    # rather than start a generation that cannot finish in time.
-    resp = httpx.post(url, json=body, timeout=time_budget.budget(settings.OLLAMA_TIMEOUT_SEC))
+    with _KINDS.get(intent) or contextlib.nullcontext():
+        started = time.monotonic()
+        for attempt in (1, 2):
+            # Capped by the request's remaining time (BE-4) — raises BudgetExhausted
+            # rather than start a generation that cannot finish in time.
+            resp = httpx.post(
+                f"{ollama_root()}/api/chat", json=body, timeout=time_budget.budget(settings.OLLAMA_TIMEOUT_SEC)
+            )
+            # On a computer short of memory the first load of the model can crash the
+            # runtime (500); the next one starts a new process and usually works.
+            if resp.status_code < 500 or attempt == 2:
+                break
+            logger.warning("Ollama answered %d (%s); trying once more", resp.status_code, _ollama_error(resp)[:200])
+    if resp.status_code == 400 and "context" in _ollama_error(resp):
+        raise LocalContextExceeded(_ollama_error(resp))
     resp.raise_for_status()
     data = resp.json()
+    if data.get("done_reason") == "length":
+        raise LocalContextExceeded(
+            f"the answer broke off after {data.get('eval_count')} tokens "
+            f"(prompt {data.get('prompt_eval_count')}, context {settings.LOCAL_NUM_CTX})"
+        )
 
-    text = data["choices"][0]["message"]["content"]
     # Q11: scrub any canary that might have leaked
-    text = text.replace(CANARY_TOKEN, "[CANARY_REDACTED]")
-
-    usage = data.get("usage", {}) or {}
-    prompt_tokens = usage.get("prompt_tokens") or estimate_tokens(system + user)
-    completion_tokens = usage.get("completion_tokens") or estimate_tokens(text)
-
+    text = data["message"]["content"].replace(CANARY_TOKEN, "[CANARY_REDACTED]")
+    prompt_tokens = data.get("prompt_eval_count") or estimate_tokens(system + user)
+    completion_tokens = data.get("eval_count") or estimate_tokens(text)
     latency = int((time.monotonic() - started) * 1000)
     return LLMResponse(
         text=text,

@@ -38,10 +38,14 @@ wall downstream.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import re
 import unicodedata
 from dataclasses import dataclass, field
 from uuid import uuid4
+
+from backend.shared.config import settings
 
 # ---------------------------------------------------------------------------
 # Canary (Q11 layer 5)
@@ -54,13 +58,23 @@ from uuid import uuid4
 _CANARY_PREFIX = "CANARY-"
 
 
-def make_canary() -> str:
-    """Return a fresh, hard-to-guess canary marker for ONE LLM call.
+def make_canary(prompt: str | None = None) -> str:
+    """Return a hard-to-guess canary marker for ONE LLM call.
 
-    Must be generated per call — a static canary can be learned by an attacker
-    across requests and then deliberately omitted from the leak.
+    Must not be static — a static canary can be learned by an attacker across
+    requests and then deliberately omitted from the leak.
+
+    With ``prompt`` (everything the model will be sent) it is a keyed hash of it
+    instead of a random number: just as unguessable for whoever wrote the
+    document, and different for every document, but the same document is read with
+    the same prompt every time. A marker that changes changes the wording of the
+    answer, and an applicant who opens the same notice twice should not find two
+    explanations.
     """
-    return f"{_CANARY_PREFIX}{uuid4().hex}"
+    if prompt is None:
+        return f"{_CANARY_PREFIX}{uuid4().hex}"
+    key = b"canary:" + settings.JWT_SECRET.encode("utf-8")
+    return f"{_CANARY_PREFIX}{hmac.new(key, prompt.encode('utf-8'), hashlib.sha256).hexdigest()[:32]}"
 
 
 # ---------------------------------------------------------------------------

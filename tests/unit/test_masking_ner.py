@@ -79,10 +79,10 @@ def test_identity_variants_masked(text, leak):
 # --- does NOT over-mask technical content -----------------------------------
 
 TECHNICAL = [
-    "電動車充電站之充電管理方法及系統",
+    "依離場時間排序之停車場充電方法及系統",
     "該控制電路 3 號腳位輸出一驅動訊號",
-    "電力公司之電網負載達到第一參考值時",
-    "伺服器透過網路接收充電站之裝置資料與充電資料",
+    "停車場之總用電量達到門檻值時",
+    "控制主機取得每一充電車位之預定離場時間",
     "不符專利法第 26 條第 2 項之規定",
     "Claims 1-3 are rejected under 35 U.S.C. § 103 as being obvious over US7654321",
     "the microchannel cooling system with non-uniform cross-section",

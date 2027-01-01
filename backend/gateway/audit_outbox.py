@@ -39,6 +39,7 @@ import json
 import logging
 import os
 import threading
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -126,7 +127,7 @@ def enqueue(**kwargs: Any) -> None:
             if kwargs.get(key) is not None:
                 kwargs[key] = {PREHASHED_KEY: _BaseAuditWriter._hash_payload(kwargs[key])}
         user = kwargs.pop("user", None)
-        record: dict[str, Any] = {"kwargs": kwargs}
+        record: dict[str, Any] = {"at": datetime.now(UTC).isoformat(timespec="seconds"), "kwargs": kwargs}
         if isinstance(user, User):
             record["user"] = _user_to_fields(user)
         elif user is not None:
@@ -191,6 +192,9 @@ def replay_outbox() -> dict[str, int]:
     seen by a subsequent replay. A row that fails again stays in the file for
     the next attempt. The whole read-modify-rewrite is done under the lock so
     a concurrent ``enqueue`` can't lose an append.
+
+    The row gets the time at which it is written, like every row of the chain; the time
+    at which it was due is its ``late_since``.
     """
     path = _outbox_path()
     with _lock:
@@ -200,11 +204,14 @@ def replay_outbox() -> dict[str, int]:
         with open(path, encoding="utf-8") as fh:
             raw_lines = fh.readlines()
 
-        replayed = 0
+        replayed = in_a_row = 0
         still_failed: list[str] = []
         for raw in raw_lines:
             stripped = raw.strip()
             if not stripped:
+                continue
+            if in_a_row >= 3:  # it is the store and not the row: each more would wait for it again
+                still_failed.append(stripped)
                 continue
             try:
                 record = json.loads(stripped)
@@ -221,9 +228,13 @@ def replay_outbox() -> dict[str, int]:
             try:
                 if user_fields is not None:
                     kwargs["user"] = _fields_to_user(user_fields)
+                if record.get("at"):
+                    kwargs["policy_decisions"] = {**(kwargs.get("policy_decisions") or {}), "late_since": record["at"]}
                 audit.writer.write(**kwargs)
                 replayed += 1
+                in_a_row = 0
             except Exception:  # noqa: BLE001 — DB may still be unhappy
+                in_a_row += 1
                 logger.exception(
                     "audit outbox replay failed for endpoint=%s — kept for retry",
                     kwargs.get("endpoint"),

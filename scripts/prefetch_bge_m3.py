@@ -34,7 +34,7 @@ def main() -> int:
             "ERROR: could not import sentence-transformers / torch.\n"
             f"  underlying error: {type(exc).__name__}: {exc}\n\n"
             "The real RAG stack needs these installed in THIS environment:\n"
-            "    pip install 'sentence-transformers>=2.7' torch\n\n"
+            "    pip install -r backend/requirements-embedding.txt\n\n"
             "If you only want the mock/memory POC path you do NOT need this "
             "script — leave EMBEDDING_BACKEND=mock and run scripts/rag_smoke.py.",
             file=sys.stderr,
