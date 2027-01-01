@@ -297,7 +297,7 @@ jobs:
   # Windows, CI renders fonts on Linux).
   # ---------------------------------------------------------------------------
   frontend-e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright 1.60 has no browser for 26.04
     needs: frontend
     permissions:
       contents: read
@@ -513,7 +513,8 @@ jobs:
 
       - name: Keys, a certificate, a folder for the backups
         run: |
-          sed 's/^COMPOSE_FILE=.*/&:compose.onehost.ci.yml/; s/^#COMPOSE_PROFILES/COMPOSE_PROFILES/' onehost.env.example > .env
+          # 443 is taken on GitHub's computers.
+          sed 's/^COMPOSE_FILE=.*/&:compose.onehost.ci.yml/; s/^#COMPOSE_PROFILES/COMPOSE_PROFILES/; s/^#HTTP/HTTP/' onehost.env.example > .env
           for key in JWT_SECRET INTERNAL_TOKEN AUDIT_HMAC_KEY MAPPING_ENCRYPTION_KEY METRICS_TOKEN; do
             sed -i "s/^$key=$/$key=$(openssl rand -hex 32)/" .env
           done

@@ -17,7 +17,7 @@ import time
 import unicodedata
 import zlib
 from difflib import SequenceMatcher
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import numpy as np
 import pytest
@@ -528,7 +528,7 @@ def test_the_picture_goes_in_through_stdin_only(monkeypatch):
     assert pages[0].words == [OcrWord(0, 1, 2, 3, 4, "正")]
     assert b"UElDVFVSRS1CWVRFUw==" in seen["input"]
     assert not any("UElDVFVSRS1" in str(a) for a in seen["args"])
-    assert seen["timeout"] > 0 and Path(seen["args"][0]).is_absolute()
+    assert seen["timeout"] > 0 and PureWindowsPath(seen["args"][0]).is_absolute()
 
 
 @pytest.mark.parametrize(
