@@ -107,7 +107,7 @@ def make():
     lane_head(x0, x1, "安全業務閘道  :8010", None, NAVY_DEEP)
     mods = [("身分與權限", "JWT · 案件 ACL"), ("限流與配額", "成本斷路器"),
             ("資料遮罩", "PII · 客戶詞庫"), ("快取", "租戶隔離"),
-            ("流程編排", "六步業務管線"), ("稽核", "append-only 鏈")]
+            ("流程編排", "六步業務管線"), ("稽核", "append-only")]
     pw, ph = (x1 - x0 - 30 * 2 - 20 * 2) / 3, 150
     for i, (name, subt) in enumerate(mods):
         r, c = divmod(i, 3)

@@ -8,6 +8,10 @@ wire Grafana.
 > 系統 (system) · 品質 (quality) · 業務 (business) · 成本 (cost).
 > The stub it replaces was "Prometheus 指標 stub + JSON log".
 
+Nobody has to look at these numbers: the caretaker (`backend/gateway/caretaker.py`) reads the few that
+matter every minute and writes an e-mail when a person is needed. What it looks at, when it writes and
+what to do then: [ops/README.md](../../ops/README.md). Prometheus and Grafana are for finding out why.
+
 ---
 
 ## 1. `/metrics` — Prometheus exposition
@@ -42,11 +46,14 @@ default is the hand-rolled path the test-suite exercises.
 |---|---|---|---|
 | `http_request_duration_seconds` | histogram | `endpoint`, `method`, `status` | request latency → p50/p95/p99 per route (both services). Buckets 0.05 s → 450 s with the SLO thresholds (25 / 30 / 90 s) as edges; `/v1/health`, `/livez`, `/readyz` and `/metrics` are not timed. (Until 2026-10-03 the top bucket was 10 s, so every analysis fell in +Inf — FAILURE_LOG B-17.) |
 | `analyze_stage_duration_seconds` | histogram | `stage`, `backend`, `outcome` | where an analysis spends its time (gateway side): one sample per AI-Engine call — `stage` = `parse` / `retrieve` / `draft` / `verify` / `deadline` / `claim_tree` / `element_comparison` — plus the gateway's own `redact` / `unmask`; `backend` = `LLM_MODE`; `outcome` = `ok` / `error` / `timeout` (the call or the AI Engine ran out of the analysis deadline — a call never started because no time was left is recorded at ~0 s) / `cancelled` (the analysis failed elsewhere and stopped this call; not this step's error). Stages overlap (dependency-graph scheduling), so this answers "which step is slow"; the total is `http_request_duration_seconds`. The same numbers come back per request in the `Server-Timing` header (§1b). |
+| `explain_seconds` | histogram | `until` = `turn` / `first_sentence` / `end` | the applicant's page: seconds from the request until the model takes the notice, until its first plain sentence is out, until everything is. The deadline and the examiner's words need no model and are out before all three. Read by the caretaker (more than 5 % over 60 s = e-mail). |
+| `explain_notices` | gauge | `state` = `open` / `waiting` | notices being explained now, and of those the ones waiting for their turn at the model (`backend/ai_engine/model_queue.py`). |
+| `explain_turned_away_total` | counter | — | notices shown without plain sentences because the line was full (`EXPLAIN_ROOM`). |
 | `audit_write_duration_seconds` | histogram | — | audit-row write latency. **SLO: p99 < 0.1s** (invariant #4). |
-| `llm_errors_total` | counter | `model` | LLM call errors per model. |
+| `llm_errors_total` | counter | `model` | LLM call errors per model. Three in an hour = e-mail from the caretaker. |
 | `cache_requests_total` | counter | `result` (`hit`/`miss`) | Q9 response-cache lookups on the analyze path → cache hit ratio. |
 | `analyze_coalesced_total` | counter | — | analyze requests answered by joining an identical analysis already running (single-flight: a refresh / double submit). Counted on top of the cache miss before the join. |
-| `dependency_up` | gauge | `dependency` | last `/readyz` evaluation per dependency, 1 = usable / 0 = failing (gateway: `audit_db`, `mapping_store`, `ai_engine`, `redis` when used; AI Engine: `warmup`, `qdrant` / `ollama` when used). `/readyz` itself only says ok / not ok. **Only as fresh as the last `/readyz` call** — nothing in this repo polls it (the Docker healthchecks stay on `/v1/health`, §1c); point your probe or a blackbox exporter at `/readyz`, or the gauge is empty / stale. |
+| `dependency_up` | gauge | `dependency` | last `/readyz` evaluation per dependency, 1 = usable / 0 = failing (gateway: `audit_db`, `mapping_store`, `ai_engine`, `redis` when used; AI Engine: `warmup`, `qdrant` / `ollama` when used). `/readyz` itself only says ok / not ok. **Only as fresh as the last `/readyz` call**: the caretaker calls it every minute; the Docker healthchecks stay on `/v1/health` (§1c). |
 | `cost_circuit_breaker_tripped` | gauge | — | Q18 breaker state: 1 = tripped (auto-degrade), 0 = closed. Bridged read-only from `rate_limit.cost_circuit_state()` at scrape time. |
 | `cost_circuit_breaker_daily_usd` | gauge | — | realised fleet-wide LLM spend today (the breaker's input). |
 | `cost_circuit_breaker_threshold_usd` | gauge | — | daily USD threshold at which the breaker trips (`COST_CIRCUIT_DAILY_USD`). |

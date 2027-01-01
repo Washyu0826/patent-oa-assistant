@@ -1,9 +1,13 @@
 # Contributing to PatentMind AI
 
-Thanks for your interest in contributing! PatentMind is a reference
-architecture for **secure, audited LLM pipelines in regulated domains**
-(legal / patent prosecution). Contributions that strengthen the security,
-correctness, or clarity of that reference are especially welcome.
+Thanks for your interest in contributing! PatentMind explains a notice from
+Taiwan's patent office (TIPO) to people who file without an attorney, and
+checks every sentence of the model against the notice. That applicant's page
+is the product. The older professional side (retrieval, drafting) is frozen:
+it is kept and tested, and takes no new features.
+
+Most useful: a way of writing that the rules read wrongly (with a made-up
+sentence that shows it), and anything that makes the page easier to follow.
 
 > 中文貢獻者請放心使用中文開 issue / PR。程式碼註解與文件雙語皆可。
 
@@ -33,14 +37,15 @@ non-negotiable:
 Prerequisites: **Python 3.13** (not 3.14 yet), **Node 24**, and (optionally) Docker.
 
 ```bash
-# Backend (full POC) — starts gateway :8000 + ai_engine :8001, seeds demo data
-bash scripts/start_backend.sh
+# Everything at once: ai_engine :8011, gateway :8010, the page on http://localhost:5173
+bash scripts/start_demo.sh
 
-# End-to-end verification — must print "ALL CHECKS PASSED"
+# While it runs, in another terminal: must print "ALL CHECKS PASSED"
 bash scripts/verify.sh
 
-# Frontend
-cd frontend && npm install && npm run dev   # http://localhost:5173
+# What the tests need on top (.venv was made by the first command)
+source .venv/bin/activate             # Git Bash on Windows: source .venv/Scripts/activate
+pip install -r requirements-dev.txt
 ```
 
 Copy `.env.example` to `.env` and adjust as needed. The defaults run fully
@@ -54,10 +59,13 @@ Run the same checks CI runs (`.github/workflows/ci.yml`):
 ```bash
 # Python lint + tests
 ruff check .
-pytest tests/unit tests/integration -v
+python -m pytest
 
-# Frontend build + smoke
-cd frontend && npm run build && npx playwright test
+# The exam: nothing may get worse. Works from stored answers, without a model.
+python scripts/quality_gate.py
+
+# Frontend
+cd frontend && npm run lint && npm run test:unit && npm run build && npx playwright test
 ```
 
 We also ship a **pre-commit** config — install it once and it runs on every
@@ -88,9 +96,8 @@ LLM_MODE=mock  VECTOR_BACKEND=memory  EMBEDDING_BACKEND=mock  CACHE_BACKEND=memo
 
 ## Finding something to work on
 
-- `TODO(claude-code)` markers across the codebase flag stubs to harden.
-- [`CLAUDE.md` §3](CLAUDE.md) ("What's stubbed") and §5 ("Suggested next
-  features") list prioritized work.
+- [`docs/PRODUCTION_PLAN.md`](docs/PRODUCTION_PLAN.md) says what comes next, and why.
+- [`docs/evaluation/README.md`](docs/evaluation/README.md) says what is still read wrongly.
 - Issues labeled `good first issue` are scoped for newcomers.
 
 ## Reporting bugs / requesting features

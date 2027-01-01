@@ -18,6 +18,7 @@ venv/
 # Node
 frontend/node_modules/
 frontend/dist/
+frontend/dist-trial/
 frontend/.vite/
 
 # Playwright runtime artifacts — traces, video, screenshots, HTML report.
@@ -54,3 +55,42 @@ tmp/
 # Eval harness output (timestamped per run, not for commit)
 data/eval_results/
 frontend/demo_video_out/
+
+# Lightning talk deck (local only — not for the public repo)
+presentation/PatentMind_lightning_zh.pptx
+presentation/build_lightning_deck.py
+presentation/LIGHTNING_TALK_3MIN.md
+presentation/assets/lightning_*
+presentation/assets/architecture_gray.png
+presentation/PatentMind_*LightningTalk*
+presentation/build_final_deck.py
+presentation/PatentMind_當AI遇上專利法律_決賽簡報*
+presentation/shots_zh/
+
+# Runtime backups hold audit rows and masking maps — never commit them.
+data/backups/
+/backups/
+# The certificate and its private key (compose.onehost.yml).
+/certs/
+data/audit.db-shm
+data/audit.db-wal
+
+# Finals v2 build products (the finished .mp4 / .pptx / .pdf are kept)
+frontend/demo_video_out_finals_v2/
+presentation/finals_2026/video/_build_v2/
+presentation/finals_2026/deck/node_modules/
+
+# Finals material must not reach the public repo before the 2026-12-27 final (CLAUDE.md).
+presentation/finals_2026/
+presentation/presenter_briefing.md
+presentation/patent_oa_assistant_demo*
+presentation/shots_en/
+# The author's own notes: job search, interviews
+presentation/research_2027-01/
+presentation/履歷用_*
+frontend/demo_video_out*/
+GDGoc_Computex_NCCU_group B.pptx
+PatentMind_簡報 (2).pdf
+
+# Printed by scripts/build_presenter_package.py on every build.
+packaging/guide/使用說明.pdf

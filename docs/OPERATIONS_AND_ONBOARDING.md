@@ -297,7 +297,7 @@ We ship `scripts/eval_cases.py` (already exists, 753 lines). It runs the 30 synt
    - **MRR (mean reciprocal rank)** of the first relevant hit: ≥ 0.5 (i.e., relevant hit averages within top-2).
 5. If below target, escalate: tune chunk sizes (`rag.py`), or fall back to keyword + embedding hybrid (planned, not built).
 
-**Why this matters commercially:** the golden-set score is the number we put in the Days 22–60 pilot kickoff slide. "We tested against 10 of your historical wins. We hit 0.78 recall@5. Here's the report." That's what the senior partner cares about.
+**Why this matters commercially:** the golden-set score is the number we put in the Days 22–60 pilot kickoff slide. "We tested against 10 of your historical wins. We hit [measured value] recall@5. Here's the report." That's what the senior partner cares about.
 
 ---
 
@@ -620,12 +620,11 @@ This playbook describes what *should* happen Days 1–90. Several pieces of infr
 
 **Effort:** 1 engineer-day.
 
-### Gap #2 — Backup cron is not wired — ✅ SHIPPED (cron body + wrappers)
+### Gap #2 — Backup cron is not wired — ✅ SHIPPED
 
-> **Status:** closed at the POC bar. `scripts/run_backup.py` (CLI wrapper over
-> `backend/gateway/backup.py`: snapshot + retention, correct exit codes) +
-> `scripts/backup_cron.sh` (crontab example) + Windows `schtasks` one-liner are
-> in `docs/DELIVERY_RUNBOOK.md §7`. **Streaming replication is still mandatory
+> **Status:** closed for one host. `backend/gateway/caretaker.py` backs up every
+> night, reads the backup back and writes an e-mail when that fails
+> (`ops/README.md`). **Streaming replication is still mandatory
 > before production** — a periodic snapshot cannot meet RPO < 5 min.
 
 §1.5 and §6 promise RPO 24h. The cron does not exist. Today if the audit DB or mapping DB is lost, **the customer loses everything**.

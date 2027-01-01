@@ -8,6 +8,27 @@
 
 ---
 
+## 臺灣的法律界線（2026-12-23 補）
+
+這份文件原本把重點放在美國的職業倫理和認證，漏掉了臺灣的法律人最先會問的幾部法。下面只寫結論；條文、函釋和還沒有定論的地方，逐條查證的筆記另存，**都還沒有律師或專利師看過**。
+
+「個人版」裝在申請人自己的電腦，免費，不擬稿。「學校版」給技轉中心和事務所，AI 會擬稿，規劃中，還沒有賣。
+
+| 法律 | 重點條文 | 個人版 | 學校版 |
+|---|---|---|---|
+| 專利師法 | §9 業務；§32 沒有證書、意圖營利而受委任辦理第一款至第四款，才有刑責；§32 II 對外招攬也罰 | 不收費、不接案、不代送、不擬理由，不在 §32 的範圍 | 收費又由 AI 擬申復書算不算「受委任辦理」，**沒有定論**；賣之前書面函詢智慧局 |
+| 律師法 | §127 只罰辦理「訴訟事件」 | 申復、再審查、訴願都不是訴訟事件；不要自稱「法律諮詢」 | 不產生行政訴訟的書狀 |
+| 個人資料保護法 | §8 告知；§51 個人活動；施行細則 §12 | 資料只在他自己的電腦，團隊收不到，不是蒐集者 | 學校是蒐集者，我們是受託者：要契約、受監督、結束要刪 |
+| 消費者保護法、民法 | 消保法 §7、§10-1；民法 §220 II、§222 | 免費也不能把責任全部寫掉；已知的限制要寫在日期旁邊 | 可以約定上限，故意和重大過失除外 |
+| 公平交易法 | §21、§24、§25；公平會比較廣告處理原則 | 比較表每一格都要有出處，不能用主觀評分 | 同左 |
+| 刑法 | §211、§216、§218 | 每一份示範通知函都印「虛構範例，不是智慧財產局的文件」；不畫印文和簽名 | 同左 |
+| 營業秘密法、專利法 | 營業秘密法 §2、§10；專利法 §37、§51 II | 沒有交給第三人 | 要保密約定、存取紀錄、刪除條款；國防機密案排除 |
+| 資通安全管理法、政府採購法 | 資安法 §10、§11；施行細則 §7 | 不適用 | 公立學校不得用大陸廠牌產品；要附元件清單和授權證明 |
+| 人工智慧基本法 | §4 的主詞是政府 | 沒有直接義務；自願標示哪一句是 AI 寫的 | 學校可能自己有要求 |
+| 著作權法 | §9 公文不是著作；§52、§64 引用要註明出處 | 公文、統計、引用論文都可以 | 別人的專利說明書是著作，不能整份拿來當範例 |
+
+---
+
 ## 0. TL;DR (≤ 300 words, sales-call-ready)
 
 PatentMind is a Gateway + AI-Engine + on-prem mapping-table architecture for office-action analysis serving TW + US patent law firms. The legal landscape we ship into in mid-2026 is **substantially more crystallised than 12 months ago but still patchy**:
@@ -52,24 +73,24 @@ PatentMind's redaction-before-LLM-call architecture (CLAUDE.md §4 invariant 3) 
 ### 1.3 The Taiwan analytical frame
 
 The TW privilege rules are split across statutes:
-- **律師法 §32:** "律師有保守其職務上所知悉秘密之權利及義務。" Violation triggers 律師法 §28-37 懲戒.[^17] Foreign-law attorneys face up to 1 year imprisonment, 拘役, or NT$200,000 fine for unauthorised disclosure.[^17]
-- **專利師法 §12:** parallel confidentiality duty for patent attorneys; violation triggers 懲戒 under §35.[^18]
-- **律師倫理規範** (revised 2023-12 by 全國律師聯合會)[^11a]: §22 (信任關係) and §32 (保密) confidentiality, §33 (利益衝突) conflict of interest.
+- **律師法 §36:** lawyers have the right and the duty to keep confidential what they learn in practice; the grounds for discipline are in §73.[^17] Disclosure is also an offence under 刑法 §316.
+- **專利師法 §12:** parallel confidentiality duty for patent attorneys; violation triggers 懲戒 under §25 (§35 has been repealed).[^18]
+- **律師倫理規範** (rewritten in 2022; the article numbers changed)[^11a]: confidentiality is reported as §37 and conflict of interest as §31. Secondary source; check the text before quoting it.
 - **As of 2026-06: the 全國律師聯合會 has not yet published an AI-specific ethics opinion** — our search of 2024-2026 公會 statements returns no AI-focused 倫理規範 update.[^11a] The most authoritative TW government-side guidance is the *行政院及所屬機關使用生成式AI參考指引* (2023-10-03)[^9], which is binding on 公務機關 but only *persuasive* for private law firms.
 
-**The 行政院 guidance — adopted as our floor:** specifically prohibits 公務機關 from using GenAI to draft 機密文書 (defined as 國家機密文書 + 一般公務機密文書 per 文書處理手冊). It also bars providing GenAI with "涉及公務應保密、個人及未經機關（構）同意公開之資訊".[^9] A reasonable TW firm advising a 公務機關 client will inherit this restriction; even outside that context, a sophisticated risk officer will treat it as the benchmark.
+**The 行政院 guidance — adopted as our floor:** specifically prohibits 公務機關 from using GenAI to draft 機密文書 (defined as 國家機密文書 + 一般公務機密文書 per 文書處理手冊). The same 第四點 makes an exception that matters to us: a model deployed closed, on the agency's own premises, may be used according to the document's classification. It also bars providing GenAI with "涉及公務應保密、個人及未經機關（構）同意公開之資訊".[^9] A reasonable TW firm advising a 公務機關 client will inherit this restriction; even outside that context, a sophisticated risk officer will treat it as the benchmark.
 
-**Does using PatentMind waive 秘匿特權?** TW's *秘匿特權* doctrine (akin to but narrower than US privilege) attaches to 律師 / 客戶 communications under 刑事訴訟法 §182 and *法官法* parallels. There is no published TW case law directly addressing whether running a privileged document through an LLM via an architecturally-redacted intermediary waives the doctrine. **Our position** (defensible but untested): the redaction step + on-prem mapping table + hash-chained audit trail demonstrably substitutes for "no disclosure to a third party" in the spirit if not letter of the rule. We strongly recommend the firm document its risk assessment in writing per PDPA §27 (now cl. 20-1) practice.[^13]
+**Does using PatentMind waive 秘匿特權?** Taiwan has no general privilege under that name. 刑事訴訟法 §182 lets the listed professions refuse to testify, and 專利師 are **not** on the list, nor in 刑法 §316; in civil cases 民事訴訟法 §307 I (4) and (5) may help. 憲法法庭 112 年憲判字第 9 號 protects the confidential communication between a lawyer and an accused. There is no published TW case law directly addressing whether running a privileged document through an LLM via an architecturally-redacted intermediary waives the doctrine. **Our position** (defensible but untested): the redaction step + on-prem mapping table + hash-chained audit trail demonstrably substitutes for "no disclosure to a third party" in the spirit if not letter of the rule. We strongly recommend the firm document its risk assessment in writing per PDPA §27 (now cl. 20-1) practice.[^13]
 
 ### 1.4 Conditions under which a TW patent attorney can use PatentMind without losing privilege
 
-Drawing on the §1.1-1.3 above, we propose the following **operational checklist** for the firm's intake counsel:
+(Read "privilege" as "confidentiality" for patent attorneys: see the correction in §1.3.) Drawing on the §1.1-1.3 above, we propose the following **operational checklist** for the firm's intake counsel:
 
 | # | Requirement | Why | Our system addresses by |
 |---|---|---|---|
 | 1 | Written client consent referencing AI use specifically (NOT boilerplate) | ABA Op 512 §III[^1]; CA Practical Guidance[^3] | §1.5 below ships a bilingual sample clause |
 | 2 | Vendor's data-processing terms include "no training on customer data" | ABA Op 512 §III on self-learning tools[^1]; Patlytics ToS §4.7 is the industry comparable[^22] | We sign zero-retention DPA with Anthropic (Phase 3 deliverable) |
-| 3 | Confidential cases routed away from third-party cloud LLM | 行政院 GenAI 指引 §3[^9]; PDPA §21[^12] | CLAUDE.md §4 invariant 7 + `llm_client.py:556-563` assert |
+| 3 | Confidential cases routed away from third-party cloud LLM | 行政院 GenAI 指引 第四點[^9]; PDPA §21[^12] | CLAUDE.md §4 invariant 7 + `llm_client.py:556-563` assert |
 | 4 | Lawyer-of-record reviews every AI output before filing | USPTO 11.18(b)[^5]; ABA Op 512 §V[^1] | Frontend `DraftEditor.jsx` requires explicit accept-per-citation |
 | 5 | Audit log retained for the duration of the firm's record-retention policy | Rule 1.15 record-keeping; PDPA §27/§20-1[^13] | Hash-chained SQLite, Phase 4 → Postgres + S3 Object Lock |
 | 6 | Output verification: citations grounded, no hallucinations | USPTO PTAB sanctions trend[^14]; CA Practical Guidance "candor to tribunal"[^3] | CLAUDE.md §4 invariant 5 + grounded-citation verifier (`oa_analyzer.py`) |
@@ -98,15 +119,15 @@ This is a *sample* — every firm's GC must review and adapt to that firm's enga
 
 > **第X條　人工智慧輔助服務之同意**　委任人理解並同意，本所就委任人於我國經濟部智慧財產局及美國專利商標局之專利申請與審查事務，得使用名為「PatentMind AI」（下稱「PatentMind」）之軟體服務，以協助本所律師、專利師分析審查意見書、撰擬回覆、檢索相關前案及計算法定期日。PatentMind 運作方式如下：
 >
-> （一）**處理前去識別化。** 個人識別資料（包含發明人姓名、地址、聯絡資訊）以及委任人提供之專屬詞彙（包含任何由委任人交付之客戶代號及機敏專案識別碼）將於文件離開本所場域前，以系統化方式置換為不可識別之代碼。可供還原之對照表，僅儲存於本所直接掌控之資訊基礎設施。
+> （一）**處理前遮蔽。** 個人識別資料（包含發明人姓名、地址、聯絡資訊）以及委任人提供之專屬詞彙（包含任何由委任人交付之客戶代號及機敏專案識別碼）將於文件離開本所場域前，以系統化方式置換為代碼。因本所得予還原，遮蔽後之文本仍屬個人資料。可供還原之對照表，僅儲存於本所直接掌控之資訊基礎設施。
 >
-> （二）**雲端語言模型使用。** 去識別化後之文本，將依資料處理協議傳輸至第三方大型語言模型服務（現階段為 Anthropic, Inc. 於美國運作之 Claude 模型）。該協議禁止 Anthropic 將委任人文件用於訓練任何模型，並要求於約定保存期限內刪除。
+> （二）**雲端語言模型使用。** 遮蔽後之文本，將依資料處理協議傳輸至第三方大型語言模型服務（現階段為 Anthropic, Inc. 於美國運作之 Claude 模型）。該協議禁止 Anthropic 將委任人文件用於訓練任何模型，並要求於約定保存期限內刪除。
 >
 > （三）**機敏案件路由。** 委任人指定為機敏（或本所基於營業秘密、策略敏感性內部標示為機敏）之案件，將不會傳輸至任何第三方雲端語言模型。此類案件僅於本所場域內之語言模型基礎設施處理。
 >
 > （四）**律師審閱義務。** 所有 AI 產出，於送交專利機關或委任人前，均由承辦律師或專利師審閱與查驗。承辦律師、專利師依律師法、專利師法及相關職業倫理規範，就所有送件內容之真實性、正確性及法律適當性，仍負最終個人責任。
 >
-> （五）**稽核與撤回。** 本所就每一次 AI 輔助分析維持不可竄改之稽核紀錄，記載案件識別碼、操作人員、所用模型，及輸入與輸出之雜湊值（除依執行業務所需保留之工作底稿外，並不以明文留存實質內容）。委任人得隨時以書面通知撤回本條同意；嗣後本所將不使用 AI 輔助處理委任人案件；其對費用或處理時程之可能影響，本所將事先與委任人協商。
+> （五）**稽核與撤回。** 本所就每一次 AI 輔助分析維持可偵測竄改之稽核紀錄，記載案件識別碼、操作人員、所用模型，及輸入與輸出之雜湊值（除依執行業務所需保留之工作底稿外，並不以明文留存實質內容）。委任人得隨時以書面通知撤回本條同意；嗣後本所將不使用 AI 輔助處理委任人案件；其對費用或處理時程之可能影響，本所將事先與委任人協商。
 >
 > 委任人理解，使用 AI 工具仍存在殘餘風險，包括 AI 產出可能含有錯誤資訊（本所將以查驗程序減低但無法完全排除），以及目前我國律師、專利師職業倫理規範對 AI 輔助法律服務之適用尚在發展。如有重大變化，本所將適時告知委任人。
 
@@ -139,11 +160,11 @@ OA texts almost always contain *personal data* in the §2 PDPA sense: inventor n
 
 - **§5 (proportionality):** processing must be proportional to a specific purpose. Our purpose is "OA-response drafting on behalf of the firm's client" — narrow, defensible.
 - **§19-20 (non-公務 collection / processing):** requires legal basis. The standard basis for a law firm is *委任契約之履行* (performance of mandate) plus client consent. Our §1.5 disclosure clause provides the express informed consent.
-- **§21 (international transfer):** the central authority (個資會 since 2025-08) may restrict cross-border transfer in four cases: (a) national interest; (b) international treaty; (c) destination country lacks adequate protection; (d) circumvention of TW law.[^12] Anthropic's US hosting is *not* per se prohibited but the firm bears a documentation duty.
+- **§21 (international transfer):** the central authority (today the ministry competent for the sector; the 個資會 had not been established as of 2026-12-23) may restrict cross-border transfer in four cases: (a) national interest; (b) international treaty; (c) destination country lacks adequate protection; (d) circumvention of TW law.[^12] Anthropic's US hosting is *not* per se prohibited.
 - **§27 (security duty), to be re-codified as cl. 20-1 in the 2025-11 amendment[^13]:** non-公務 holders of personal-data files must adopt **適當之安全措施** (appropriate security measures) to prevent theft, alteration, destruction, loss, or leakage. The statute is supplemented by sector regulations (e.g. 金管會's *金融監督管理委員會指定非公務機關個人資料檔案安全維護辦法*[^13a]) that enumerate concrete controls. **The closest published checklist** — *個資安全維護管理辦法* style controls per the 個資會 籌備處 — names: risk assessment, internal procedures, secure devices, audit, training, and incident response.[^13]
-- **2025-11 amendment[^12a]:** added the 個資會 監管權限 — accept breach notifications, set baseline 安全維護 standards, restrict international transfer, audit.
+- **2025-11 amendment[^12a]:** promulgated 2025-11-11 but **not yet in force** (checked 2026-12-23; the Executive Yuan sets the date once the 個資會 organisation act passes). It adds the 個資會 監管權限 — accept breach notifications, set baseline 安全維護 standards, restrict international transfer, audit.
 
-**The cross-border transfer story PatentMind ships:** for `LLM_MODE=anthropic` calls, the firm transfers *redacted* OA text to a US service. Under PDPA §21 and the 2025-11 amendment, the firm must:
+**The cross-border transfer story PatentMind ships:** for `LLM_MODE=anthropic` calls, the firm transfers *redacted* OA text to a US service. §21 only lets the competent authority restrict such transfers; it puts no duty to document or to sign on the firm. What the firm must do is tell the person where the data will be used (§8 I (4): 期間、地區、對象及方式). The rest is good practice:
 1. Document the transfer purpose and necessity.
 2. Sign a data-processing agreement with Anthropic that obligates equivalent protection (the standard Anthropic DPA does this for enterprise customers).
 3. Inform the data subject (here: the inventor) per §8/§9 — typically via the firm's engagement-letter privacy notice or the §1.5 clause.
@@ -184,7 +205,7 @@ If the customer firm has CN inventors or CN-located clients, PIPL applies. The 2
 
 ### 2.6 digiRunner & residency posture
 
-`docs/PHASE3_MIGRATION.md` lays out the TPIsoftware digiRunner cutover. From a residency standpoint, digiRunner does NOT change where the data is *processed* — it changes *which gateway is the entry point*. digiRunner deployed on-prem in TW + Dify deployed self-hosted in TW + thin gateway on-prem + Anthropic API in US for non-CONF cases = a "TW-residency-with-controlled-egress" posture. We can market this configuration as "資料留台 (data stays in Taiwan) + 受控雲端推論 (controlled cloud inference) for non-confidential matters."
+`docs/PHASE3_MIGRATION.md` lays out the TPIsoftware digiRunner cutover. From a residency standpoint, digiRunner does NOT change where the data is *processed* — it changes *which gateway is the entry point*. digiRunner deployed on-prem in TW + Dify deployed self-hosted in TW + thin gateway on-prem + Anthropic API in US for non-CONF cases = a "TW-residency-with-controlled-egress" posture. Do **not** market it as 「資料留台」: non-confidential matters do go to a model in the US, and saying otherwise would be a misleading representation (公平交易法 §21). Say 「機密案留在本機；非機密案經遮蔽後，送往美國的模型」.
 
 **Caveat:** digiRunner Cloud (versus digiRunner Enterprise on-prem) introduces an additional processor — TPIsoftware. The customer firm would then need to additionally vet the digiRunner Cloud sub-processor under PDPA §21. For pilot/enterprise sales we steer customers to on-prem digiRunner Enterprise; for SaaS-tier offerings, the digiRunner Cloud option becomes a separate compliance conversation.
 
@@ -261,7 +282,7 @@ Comparing the public-facing market:
 
 | Provision | Patlytics ToS[^22] | ClaimMaster[^25a] | PatentMind (proposed) |
 |---|---|---|---|
-| LoL ceiling — direct | 12 months' fees | Not public; on-prem perpetual licence model | 12 months' fees (matches Patlytics) |
+| LoL ceiling — direct | 12 months' fees | Not public; on-prem perpetual licence model | 12 months' fees, for paying firms only. Not for the free version, where it would mean nothing at all, and not for consumers (消保法 §7, §10-1) |
 | LoL ceiling — consequential | Excluded | Likely excluded | Excluded |
 | SLA uptime | "Commercially reasonable" 24/7 — no number | N/A (on-prem) | 99.5% gateway uptime; LLM downtime carved out as force-majeure-like |
 | Data ownership of inputs (the OA text) | Customer's | Customer's (on-prem) | Customer's |
@@ -299,7 +320,7 @@ Comparing the public-facing market:
    5.2 SOC 2 Type II report available under NDA; refreshed annually
    5.3 ISO 27001 certificate available
    5.4 Audit-chain export on request (§8 customer right)
-   5.5 Breach notification within 72 hours (matches GDPR / PDPA 2025-11)
+   5.5 Breach notification within 72 hours (matches GDPR; in Taiwan the 72 hours stand in sector rules)
 
 §6 SLA
    6.1 99.5% gateway availability (measured monthly)
@@ -384,7 +405,7 @@ The matrix below estimates **cost, calendar effort, AND likely sales lift** per 
 | **ISO/IEC 42001:2023** (AI MS) | $20k-$60k[^25] | 4-9 mo from start; faster if 27001 already done[^25] | 2-4 | **Emerging differentiator.** AI-only vendors are starting to win procurement bake-offs on 42001. Patlytics already has it[^22]. **As of 2026-06, 42001 is the single fastest-moving differentiator.** | T+15 → T+22 |
 | **TW BSI CNS 27001** | Modest add to ISO 27001 | Concurrent with ISO 27001 | 0.5 | Required by TW 公務機關 contractors; nice-to-have for private firms. | T+13 (file with BSI when ISO 27001 issued) |
 | **USPTO Practitioner-Vetted Vendor list** | Free | N/A | 0 | The USPTO does NOT maintain a practitioner-vendor accreditation list as of 2026-06 (per our research). USPTO guidance is rule-based, not vendor-list-based. Re-check 2026-Q4. | Monitor |
-| **TIPO 認證 for AI tools** | N/A | N/A | 0 | Per our research, TIPO does NOT operate an AI-tool registration scheme. The closest is the *人工智慧基本法*'s risk-classification framework being built by 數位部 per §16[^11], not yet operationalised as of 2026-06. | Monitor; engage 數位部 working group |
+| **TIPO 認證 for AI tools** | N/A | N/A | 0 | Per our research, TIPO does NOT operate an AI-tool registration scheme. The closest is the *人工智慧基本法*'s risk-classification framework being built by 數位部 per §16[^11], published as v1.0 on 2026-07-07. | Read v1.0; engage 數位部 working group |
 | **Singapore IPOS AI tool registration** | N/A | N/A | 0 | IPOS does not maintain an AI-tool registry as of 2026-06; Singapore's AI governance is principles-based under the Model AI Governance Framework. | Monitor |
 | **EU AI Act — General Purpose AI Code of Practice signatory** (voluntary) | Staff time | Self-attestation | 1 | Low for legal-AI specifically (not GPAI provider); but signatory status signals seriousness. | T+18+ if EU customers materialise |
 
@@ -433,10 +454,10 @@ EO 14110 was rescinded 2025-01-20[^8]. The Trump "Removing Barriers to American 
 
 ### 7.3 TW 人工智慧基本法
 
-Passed 三讀 on 2025-12-23, effective 2026-Q3 (subordinate regulations under development by 國科會 + 數位部 as of 2026-06)[^11]. Key provisions for us:
-- §3 designates 國科會 as central authority + 數位部 for digital domain.
-- §4 enumerates 7 governance principles: 永續發展與福祉, 人類自主, 隱私保護與資料治理, 資安與安全, 透明與可解釋, 公平與不歧視, 問責.[^11] **All seven map to existing PatentMind invariants** — we'll ship a one-page mapping doc as marketing collateral.
-- §16 directs 數位部 to build a **risk-classification framework**.[^11] Legal-AI is not pre-classified high-risk in the statute; subordinate regs will decide. **Action item:** monitor 數位部 risk-classification consultations Q3-Q4 2026 and submit comments if legal-AI is proposed for high-risk treatment.
+Passed 三讀 on 2025-12-23, promulgated and in force since 2026-01-14[^11]. Twenty articles, no penalties. Key provisions for us:
+- §2 designates 國科會 as central authority (§3 defines artificial intelligence).
+- §4 enumerates 7 governance principles: 永續發展與福祉, 人類自主, 隱私保護與資料治理, 資安與安全, 透明與可解釋, 公平與不歧視, 問責.[^11] **The subject of §4 is the government, not us**: say 「自願對齊」, never 「符合人工智慧基本法」.
+- §16 directs 數位部 to build a **risk-classification framework**.[^11] 數發部 published v1.0 on 2026-07-07. Legal-AI is not pre-classified high-risk in the statute. **Action item:** read v1.0 and watch for sector lists.
 - §13 covers data-sharing / governance — relevant if 國科會 starts subsidising AI-training on government corpora.
 
 ### 7.4 TIPO incoming rules
@@ -470,10 +491,10 @@ This is the section we cite in customer sales calls. The thesis: **PatentMind's 
 
 | PatentMind invariant | ABA Rule 1.6 + Op 512 | ISO 27001:2022 | ISO 42001:2023 | TW PDPA §27 / cl. 20-1 | TW 人工智慧基本法 §4 |
 |---|---|---|---|---|---|
-| **#3 Mandatory redaction before LLM call** | Confidentiality preserved by minimising data sent to a third-party processor; informed-consent threshold lowered (Op 512 §III) because de-identified data is processed[^1] | Annex A.5.34 PII protection; A.8.10 information deletion | Annex B.5 lifecycle data governance; B.6 third-party data use | 適當之安全措施 §27(1)(b) — 界定個人資料之範圍; minimisation principle | 隱私保護與資料治理 |
-| **#4 Audit row per request (hash-chained)** | Documentation duty (Op 512 §V: "documented adequate safeguards")[^1] + Rule 1.15 record-keeping | **Cl. 7.5 documented information** + **cl. 9.2 internal audit** + Annex A.5.27 logging[^28][^29] | **Cl. 7.5 documented information** + B.6.2.4 traceability of AI decisions[^25] | §27(1)(j) 使用紀錄、軌跡資料及證據保存[^13] | 透明與可解釋 + 問責 |
+| **#3 Mandatory redaction before LLM call** | Confidentiality preserved by minimising data sent to a third-party processor; informed-consent threshold lowered (Op 512 §III) because de-identified data is processed[^1] | Annex A.5.34 PII protection; A.8.10 information deletion | Annex B.5 lifecycle data governance; B.6 third-party data use | 適當之安全措施 §27 I, 施行細則 §12 II — 界定個人資料之範圍; minimisation principle | 隱私保護與資料治理 |
+| **#4 Audit row per request (hash-chained)** | Documentation duty (Op 512 §V: "documented adequate safeguards")[^1] + Rule 1.15 record-keeping | **Cl. 7.5 documented information** + **cl. 9.2 internal audit** + Annex A.5.27 logging[^28][^29] | **Cl. 7.5 documented information** + B.6.2.4 traceability of AI decisions[^25] | 施行細則 §12 II 使用紀錄、軌跡資料及證據保存[^13] | 透明與可解釋 + 問責 |
 | **#7 Confidential auto-routing → local LLM** | Op 512 §III: informed-consent threshold can be met by *not* sending to third party for sensitive matters[^1] | Annex A.5.31 data classification + A.8.12 data leakage prevention | B.6.2.6 explainability + B.7 third-party AI use | §21 cross-border restriction self-imposed[^12] | 資安與安全 + 人類自主 |
-| **#3+#4 combined (redacted text logged but reversible only on-prem)** | Maintains privilege chain-of-custody; counters waiver argument in *Heppner / Warner*[^21] | A.5.33 records protection + A.8.24 cryptography | B.6.2.2 input/output documentation | §27(1)(k) 整體持續改善 | 問責 |
+| **#3+#4 combined (redacted text logged but reversible only on-prem)** | Maintains privilege chain-of-custody; counters waiver argument in *Heppner / Warner*[^21] | A.5.33 records protection + A.8.24 cryptography | B.6.2.2 input/output documentation | 施行細則 §12 II 整體持續改善 | 問責 |
 
 ### Concrete clause-by-clause walk
 
@@ -490,7 +511,7 @@ This is the section we cite in customer sales calls. The thesis: **PatentMind's 
 - B.7 (third-party AI) is addressed by our Anthropic DPA + the sub-processor list in the ToS skeleton (§5.1 above).
 - **Strong overlap with ISO 27001** — if we have 27001 first, ~70% of 42001 controls are pre-built.[^25]
 
-**TW PDPA §27 / cl. 20-1 (2025-11 amendment)[^13]:** "適當之安全措施" — enumerated examples include (a) 配置管理人員及相當資源, (b) 界定個人資料之範圍, (c) 風險評估及管理機制, (d) 事故之預防、通報及應變機制, (e) 內部管理程序, (f) 資料安全管理及人員管理, (g) 教育訓練, (h) 設備安全管理, (i) 稽核機制, (j) 使用紀錄、軌跡資料及證據保存, (k) 整體持續改善.
+**TW PDPA §27 / cl. 20-1 (2025-11 amendment)[^13]:** "適當之安全措施". §27 itself lists nothing; the eleven measures are in 施行細則 §12 II, which says they *may* be included (得包括) in proportion to the purpose. Examples: (a) 配置管理人員及相當資源, (b) 界定個人資料之範圍, (c) 風險評估及管理機制, (d) 事故之預防、通報及應變機制, (e) 內部管理程序, (f) 資料安全管理及人員管理, (g) 教育訓練, (h) 設備安全管理, (i) 稽核機制, (j) 使用紀錄、軌跡資料及證據保存, (k) 整體持續改善.
 - Our architecture and our cert roadmap together hit every one of (a) through (k). The audit chain alone covers (j). The redaction step covers (b) and contributes to (c). The cert program covers (a), (e), (f), (g), (i), (k). Incident-response (d) is the visible gap — P0 to write the IR playbook.
 
 **TW 人工智慧基本法 §4[^11]:** "永續發展與福祉、人類自主、隱私保護與資料治理、資安與安全、透明與可解釋、公平與不歧視、問責."
@@ -520,7 +541,7 @@ Most legal-AI vendors say "we're secure" and gesture at SOC 2 in PowerPoint. Pat
 ### Top 3 things to fix in 12 months
 
 1. **Audit-chain gaps (SECURITY_AUDIT H-4 + H-7):** cross-tenant verify + error-path audit-row writes. These are the differences between "we have an audit chain" and "we pass ISO 27001 cl. 7.5 / 9.2 audit." Estimated 12 engineer-days.
-2. **Incident-response (IR) playbook + breach-notification automation.** PDPA 2025-11 amendment requires 72-hour notification[^12a]; GDPR same; we have neither a playbook nor a tested rehearsal. PDPA §27 (d) explicitly enumerates 事故之預防、通報及應變機制 as an "適當之安全措施" component[^13]. 4-6 weeks with fractional CISO.
+2. **Incident-response (IR) playbook + breach-notification automation.** In Taiwan the 72-hour notification stands in sector rules today (e.g. 數位經濟相關產業個人資料檔案安全維護管理辦法 §8), the 2025-11 amendment is not yet in force[^12a]; GDPR requires it as well; we have neither a playbook nor a tested rehearsal. PDPA §27 (d) explicitly enumerates 事故之預防、通報及應變機制 as an "適當之安全措施" component[^13]. 4-6 weeks with fractional CISO.
 3. **ISO 42001 certification process.** Mid-2027 is the window where 42001 stops being a differentiator and starts being table stakes. Start prep T+9, certify by T+22. Even before cert, publish a public 42001-readiness statement.
 
 ### Single biggest "we'd be sued if this happened" risk
@@ -552,7 +573,7 @@ A confidential case (one marked or that should have been marked CASE-*-CONF) bei
 [^16]: 中華民國專利師公會 *專利師執業倫理規範* (公會規章). https://www.twpaa.org.tw/about/about.asp?id=9 ; 專利師法 全國法規資料庫: https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=J0070034
 [^16a]: TIPO, *我國人工智慧相關專利申請概況及申請人常見核駁理由分析* (2024-12 公告). https://www.tipo.gov.tw/tw/cp-85-859330-1189b-1.html ; 北美智權報 401期 USPTO/TIPO AI 指引比較: https://naipnews.naipo.com/43721/
 [^17]: 律師法 (latest): https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0020006 ; 律師保密義務分析: https://markliu.org/legalethics5.pdf ; 律師對當事人保密義務 法觀人月刊 209: https://lawyer.get.com.tw/File/PDF/%E6%B3%95%E8%A7%80%E4%BA%BA/406406_%E6%A2%81%E5%BE%8B%E5%B8%AB%E7%B7%A8%E8%91%97%E6%B3%95%E5%BE%8B%E5%80%AB%E7%90%86%E5%AD%B8.pdf
-[^18]: 專利師法 §12 + §35 懲戒. https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=J0070034
+[^18]: 專利師法 §12 + §25 懲戒. https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=J0070034
 [^19]: *Does your professional liability insurance cover AI mistakes?* — ABA Journal (2025). https://www.americanbar.org/groups/journal/articles/2025/does-your-professional-liability-insurance-cover-ai-mistakes-dont-be-so-sure/ ; ABA Tort Trial & Insurance Practice — *The Evolving Landscape of AI Insurance*: https://www.americanbar.org/groups/tort_trial_insurance_practice/resources/brief/2025-fall/evolving-landscape-ai-insurance-empirical-insights-risks-policy-gaps/ ; Vouch AI / CNA discussion: https://legalaigovernance.com/resources/ai-liability-insurance/
 [^20]: *AI, Privilege, and Work Product: The Current Legal Landscape and Practical Guidance* — Akerman LLP. https://www.akerman.com/en/perspectives/ai-privilege-and-work-product-the-current-legal-landscape-and-practical-guidance.html ; Perkins Coie on *Heppner / Warner / Gilbarco*: https://perkinscoie.com/insights/update/heppner-and-gilbarco-courts-apply-privilege-and-work-product-protection-generative
 [^21]: K&L Gates, *Litigation Minute: Generative AI Data, Attorney-Client Privilege, and the Work-Product Doctrine* (2026-02-23). https://www.klgates.com/Litigation-Minute-Generative-AI-Data-Attorney-Client-Privilege-and-the-Work-Product-Doctrine-2-23-2026 ; White & Case overview: https://www.whitecase.com/insight-alert/attorney-client-privilege-and-work-product-age-generative-ai

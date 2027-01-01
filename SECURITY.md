@@ -51,7 +51,7 @@ PatentMind 是「受規範領域中安全、可稽核的 LLM 流程」參考架�
 本專案存在的理由，就是客戶專利資料絕不能外洩：
 
 - **禁止提交**真實或未公開的審查意見通知函、專利申請、審查委員聯絡資訊、客戶名稱或任何密鑰。所有 fixture 必須是合成資料（`data/cases/synthetic_cases.py`、`synthetic_cases_epjp.py`）。
-- repository 附有 `.gitleaks.toml`，提交前可用 `gitleaks dir .` 自我檢查。
+- 每次推送，自動測試都會用 gitleaks 把整個歷史掃一遍，掃到金鑰就變紅。推上去才發現就太晚了，提交前先自己跑 `gitleaks dir .`（例外寫在 `.gitleaks.toml`）。
 - 若發現 repository 或其歷史中有敏感資料，請視同安全回報、私下聯絡維護者。
 
 ---

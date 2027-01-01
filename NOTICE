@@ -11,6 +11,9 @@ markers such as the cache encryption tag and calendar-event UIDs ("citewall")
 
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
-All patent, Office Action and personal identifiers in data/, docs/ and
-presentation/ are fictitious or taken from public patent documents; no real
-client data is included.
+All Office Actions and cases in data/ and the persons in them are fictitious; no
+real client data is included. (data/eval/public_prior_art/ is a retrieval test set
+made from published US patents; see its PROVENANCE.md.) The product reads PDFs with PDFium (pypdfium2,
+BSD-3-Clause/Apache-2.0); components derived from shadcn/ui are MIT, Copyright (c)
+2023 shadcn (packaging/licences/shadcn-ui.txt). Holiday tables: see
+data/calendars/README.md.

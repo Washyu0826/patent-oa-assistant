@@ -11,7 +11,7 @@
 | 項目 / Item | 需求 / Requirement |
 |---|---|
 | OS | Windows 11（Git Bash for scripts）or Linux/macOS |
-| Python | 3.13（3.14 尚無 paddlepaddle 等 wheel），`pip install -r backend/requirements.txt`（含 test deps） |
+| Python | 3.13（3.14 尚無 paddlepaddle 等 wheel），`pip install -r backend/requirements.txt`；跑測試用 `requirements-dev.txt`；真的向量（bge-m3）另裝 `backend/requirements-embedding.txt`（幾 GB） |
 | Node | 18+（`frontend/` vite dev server） |
 | Docker Desktop | 已啟動 / running（qdrant、redis、postgres、rustfs via `docker-compose.yml`） |
 | Port 注意 | 主機 **5432 已被外部容器（pulse-db）佔用** — 本專案 Postgres 對外綁 **15432**（`POSTGRES_HOST_PORT`，預設即 15432，勿改回 5432） |
@@ -244,40 +244,15 @@ bash scripts/smoke_demo.sh                 # demo 前最後一道煙霧測試
 
 ---
 
-## 7. 維運 / Operations — 排程備份 Scheduled backups (Q20)
+## 7. 維運 / Operations — 備份與通知 Backups and alerts (Q20)
 
-`backend/gateway/backup.py` 是備份本體（snapshot / restore / DR drill /
-GDPR erasure）；`scripts/run_backup.py` 是排程器要呼叫的 CLI 包裝 —
-一次呼叫 = snapshot 全部 stateful store（audit.db / mapping.db / patent.db /
-WORM audit archive）+ retention 清理（預設保留 `BACKUP_RETENTION_KEEP=168`
-份，即一週的每小時備份）。**exit code 0 = 成功、1 = 失敗** — 失敗務必告警
-（cron `MAILTO` 或 healthcheck ping），因為 recovery point 沒有前進。
+`python -m backend.gateway.caretaker` 每晚備份、立刻還原讀回，出事時寄 email；容器版已經含在
+`--profile app`。不用容器時，讓 cron 或 Windows 工作排程器每 5 分鐘執行一次
+`python -m backend.gateway.caretaker --once`。設定、通知的內容和還原的步驟：[ops/README.md](../ops/README.md)。
 
-```bash
-# 手動驗證一次 / verify once by hand
-PYTHONUTF8=1 python scripts/run_backup.py --quiet          # snapshot + 清理
-PYTHONUTF8=1 python scripts/run_backup.py --drill --quiet  # DR drill（restore + 驗 audit chain）
-```
+The caretaker backs up every night, reads the backup back, and writes an e-mail when a person is
+needed. Compose starts it with `--profile app`; without containers, let cron or Task Scheduler run it
+with `--once` every five minutes.
 
-**Linux/macOS（crontab）** — 範例與說明見 `scripts/backup_cron.sh`：
-
-```cron
-# 每小時 snapshot；保留最近 168 份
-0 * * * *  /usr/bin/env bash /opt/patentmind/scripts/backup_cron.sh >> /var/log/patentmind-backup.log 2>&1
-# 每季 DR drill（證明備份「真的能還原」且還原後 audit hash-chain 完整）
-15 3 1 1,4,7,10 *  /usr/bin/env bash /opt/patentmind/scripts/backup_cron.sh --drill >> /var/log/patentmind-backup.log 2>&1
-```
-
-**Windows（Task Scheduler）** — 一行建立每小時排程（系統管理員 prompt）：
-
-```bat
-schtasks /Create /TN PatentMindBackup /SC HOURLY /TR "py -3 <repo>\scripts\run_backup.py --quiet" /F
-```
-
-備份輸出目錄由 `BACKUP_DIR` 控制（預設 `data/backups/`）；每份備份附
-`manifest.json` + per-file sha256，restore 時逐檔驗雜湊。
-
-> ⚠ **上線前必升級 streaming replication。** 週期性 snapshot 只能把資料
-> 損失上界壓到 cron 間隔，**無法達成 Q20 的 RPO < 5 min 目標**。正式環境
-> 必須改用串流複寫（audit 遷 Postgres 後走 WAL shipping；仍在 SQLite 階段
-> 可先用 litestream）。本節的 cron 是 POC / pilot 過渡方案。
+> ⚠ 每晚一次的備份最多會少一天的稽核紀錄。Q20 為專業端訂的 RPO < 5 分鐘要靠串流複寫
+> （Postgres WAL shipping；SQLite 可用 litestream），還沒有做。

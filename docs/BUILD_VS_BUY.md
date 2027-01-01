@@ -21,7 +21,7 @@
 | 9 | Workflow orchestration | Q1,Q2 | `orchestrator.py` 6-step DAG (Dify mock) | **Native Python orchestrator** (POC) | **Dify 1.6+ self-host** (partner) for non-eng prompt iteration | 6 | DSL shape lock-in moderate; HTTP nodes portable |
 | 10 | Identity / SSO | Q12 | JWT `_USERS` dict + upstream-header path | **digiRunner OIDC → built-in IdP** OR **Keycloak self-host** | **Keycloak HA** in front of firm IdP (Entra/Okta) federation | 3 | upstream-header abstraction means swaps are invisible to backend |
 | 11 | OCR | Q8 | Tesseract stub | **Tesseract** + Claude Vision fallback | **Azure Document Intelligence** for scanned legal docs + Tesseract on-prem for confidential | 4 | per-page pricing; quality cliff for scanned patents |
-| 12 | PDF text extraction | Q8 | `pdf_parser.py` (likely pdfplumber) | **PyMuPDF** | **PyMuPDF** + **Marker** (GPU) for complex layouts | 1 | trivial swap, library API similar |
+| 12 | PDF text extraction | Q8 | `pdf_parser.py` (pypdfium2) | **pypdfium2** | **pypdfium2** + **Marker** (GPU) for complex layouts | 1 | trivial swap, library API similar |
 | 13 | Frontend hosting | Q4 | Vite SPA on dev nginx | **On-prem nginx** behind digiRunner | **On-prem nginx** (firm clients refuse SaaS edge) + **Cloudflare Pages** for marketing site | 1 | static assets, fully portable |
 | 14 | Observability | Q19 | JSON logs + stubs | **Sentry Team** ($29/mo) + Prometheus self-host | **Prometheus + Grafana + Loki** self-host; Sentry stays | 3 | OpenTelemetry exporters keep portability |
 | 15 | Logging | Q19 | JSON stdout | **stdout → Loki self-host** | **Loki + Grafana** OR **Elastic self-host** for >100GB/day | 4 | PII risk = MUST stay on-prem |
@@ -336,7 +336,7 @@
 **Current state.** `backend/ai_engine/pdf_parser.py` — likely pdfplumber per HANDOFF.
 
 **Open-source options.** Per [pdfmux 200-PDF benchmark](https://pdfmux.com/blog/pdfmux-vs-pymupdf-vs-marker-vs-docling/) and the [arXiv comparative parsing study](https://arxiv.org/pdf/2410.09871):
-- **PyMuPDF / fitz** (AGPL — commercial license available, ~$10k+/yr for closed-source SaaS) — 8-12× faster than pdfplumber on text. The fastest pure-Python option. **License is the gotcha** for a SaaS.
+- **PyMuPDF / fitz** (AGPL — commercial license available, price on request) — 8-12× faster than pdfplumber on text. The fastest pure-Python option. **License is the gotcha** for a SaaS.
 - **pdfplumber** (MIT) — slower, no OCR, fine for clean PDFs, weak on complex layouts. License-clean.
 - **pdfminer.six** (MIT) — slower than both above; reference implementation.
 - **Marker** (GPL-3.0) — deep-learning layout detection, GPU needed; 5-10× slower without. The arXiv benchmark says **patent documents specifically need ML-based parsers** — all rule-based parsers underperformed on Scientific + Patent categories.
@@ -344,9 +344,9 @@
 
 **Buy.** Marker AI hosted, Llamaparse, Unstructured.io managed.
 
-**NOW.** **PyMuPDF for speed** (we ship as enterprise — buying the commercial PyMuPDF license is $10k/yr ballpark per Artifex). If we want to stay 100% MIT/Apache: pypdfium2.
+**NOW.** **pypdfium2** (since 2026-12-23): permissive, and as fast as we need. (Artifex publishes no price for a commercial PyMuPDF licence; the figure that used to stand here had no source.)
 
-**LATER.** Add Marker for complex layouts (scanned spec drawings, multi-column claim formatting). Run as fallback after PyMuPDF fails confidence threshold.
+**LATER.** Add Marker for complex layouts (scanned spec drawings, multi-column claim formatting). Run as fallback after PDFium fails the confidence threshold.
 
 **Migration cost.** Library API is similar across all options; ~3 days incl. fixture re-tuning.
 
@@ -767,8 +767,8 @@ TPIsoftware's public portfolio per [tpisoftware.com/en/products](https://www.tpi
 
 ### Three components to swap immediately for cost/quality
 
-1. **Cache → Valkey** (not Redis). Redis went AGPLv3 in May 2025; we're a closed-source SaaS. Even though we don't ship Redis as part of our product, the AGPL footprint on our infra raises legal questions during firm procurement review. Valkey is the BSD-licensed fork backed by AWS/Google/Oracle/Linux Foundation. Migration is a config flip. **Do it before first paying customer.**
-2. **PDF extraction → pypdfium2** (instead of pdfplumber or PyMuPDF AGPL). pypdfium2 is fast (PDFium-backed), Apache 2.0 + BSD-3 licensed, no commercial-license trap. PyMuPDF AGPL is a footgun for a closed-source SaaS unless we pay Artifex's ~$10k/yr. **Do it as part of the PDF upload feature ship.**
+1. **Cache → Valkey** (not Redis). Redis went AGPLv3 in May 2025. (Our own code is Apache-2.0 and public on GitHub; what a school would pay for is installation, yearly rule updates and support.) Even though we don't ship Redis as part of our product, the AGPL footprint on our infra raises legal questions during firm procurement review. Valkey is the BSD-licensed fork backed by AWS/Google/Oracle/Linux Foundation. Migration is a config flip. **Do it before first paying customer.**
+2. **PDF extraction → pypdfium2** ✅ done 2026-12-23. pypdfium2 is fast (PDFium-backed) and Apache-2.0/BSD-3 licensed. PyMuPDF is AGPL-3.0: shipping it would have put the whole installer under the AGPL. It is now used only by tests and by the scripts that draw sample PDFs.
 3. **TGI removed from any roadmap** (replace consideration with vLLM). Hugging Face's TGI went into maintenance mode 11 Dec 2025 — if "TGI" appears in any planning doc as a serious option, it's stale. **vLLM is the production answer**, full stop.
 
 ### One surprising "we should partner" opportunity

@@ -56,14 +56,15 @@
 | （已移除）審查意見通知函 PDF | 2 頁 | 有文字層 |
 
 > 2026-09-26：公開 repo 前已刪除這兩份真實文件，下列案件事實改為虛構化識別碼（與 `data/cases/CASE-DEMO-001` 一致）。
+> 2026-12-23：連同發明內容、名稱、日期、請求項和被指摘的用語也全部換掉，現在的 `CASE-DEMO-001`、`sample_oa_tw.txt` 與 seed 都是虛構的，和那件真實案子無關。
 
 **OA 案件事實**：
-- 申請案號：113999017，發文日 民國 114 (2025) 年 5 月 29 日，發文字號 11499000070
+- 申請案號：113999017，發文日 民國 114 (2025) 年 8 月 18 日，發文字號 11499000070
 - 申請人：昕澄科技股份有限公司
-- 公開號：TW 202617461 A，公開日 民國 115 (2026) 年 5 月 1 日
-- 名稱：電動車充電站之充電管理方法及系統
+- 公開號：TW 209900000，公開日 民國 115 (2026) 年 3 月 16 日
+- 名稱：依離場時間排序之停車場充電方法及系統
 - IPC：B60L53/60、B60L53/68
-- 唯一瑕疵：**請求項 9「該第一電動車」缺先行詞 → §26-2 明確性**
+- 唯一瑕疵：**請求項 9「該備援車位」缺先行詞 → §26-2 明確性**
 - 請求項 1~8、10：目前未發現不予專利理由
 - 答辯期限：文到次日起 2 個月內（早已過期，今天 2026-05-12）
 
@@ -76,7 +77,7 @@
 | 檔案 | 行數參考 | 改動內容 |
 |------|----------|----------|
 | `backend/shared/models.py` | L35-43 | `RejectionType` enum 新增 `ANTECEDENT_BASIS = "antecedent_basis"`（TW §26-2 缺先行詞子類） |
-| `backend/patent_db/seed.py` | L81-141 新增節 | 種入 **TW202617461 A** 完整 patent（10 項 claims）；請求項 9 故意保留「該第一電動車」匹配 OA 指摘；其他項使用前後一致的「第一特定電動車充電站」用語 |
+| `backend/patent_db/seed.py` | L81-141 新增節 | 種入 **TW209900000** 完整 patent（10 項 claims）；請求項 9 故意保留「該備援車位」匹配 OA 指摘；其他項用語前後一致 |
 | `backend/ai_engine/oa_analyzer.py` | 多處 | (a) `_PARSE_OA_SYSTEM` 加 TW 專利法 → enum 對照表 + 中英文語言保留指令<br>(b) `_DRAFT_SYSTEM_TEMPLATE` 加語言/管轄域感知 + antecedent_basis 三種補救方案模板（改「一」+用語、定義併入上位項、改依附關係）<br>(c) `_CITATION_PATTERNS` 加 `專利法第N條第M項` + 9 碼 TW 公開號<br>(d) 新增 `_STATUTE_WHITELIST` 與 `_is_statute()`，讓 OA 引述的法條（`專利法第26條第2項`、`35 U.S.C. § 103`）不會被驗證器砍成 `[CITATION_REMOVED]`<br>(e) 新增 `extract_received_date()`，解析 `中華民國 NNN 年 N 月 N 日` / ISO / `Mailing Date: YYYY-MM-DD` 三種格式 |
 | `backend/ai_engine/llm_client.py` | `_mock_parse_oa` / `_mock_draft` | Mock LLM 新增 (a) TW §26 先行詞路徑優先序（自動抓「請求項 N」）；(b) `_mock_draft` 對 `antecedent_basis` 回傳完整 TIPO 申復書格式 |
 | `data/oa_samples/sample_oa_tw.txt` | 新檔 | 從 PDF 萃取後手動清整的繁體中文 OA，可直接貼進前端 Analyze 表單 |
@@ -98,13 +99,13 @@ OA rejections     : 1
   - rej-1 type=antecedent_basis claims=[9] conf=0.93 ✓
 
 Drafts            : 1
-  strategy:  請求項9之「該第一電動車」缺先行詞，係屬專利法第26條第2項之記載瑕疵...
+  strategy:  請求項9之「該備援車位」缺先行詞，係屬專利法第26條第2項之記載瑕疵...
   citations: ['[GROUNDED_REF_1]', '專利法第43條第2項', '專利法第26條第2項'] ← statute 沒被砍 ✓
   draft_text: 申請人謹依鈞局民國114年5月29日（114）智專一（作）05150字第11499000070號審查意見通知函...
 
 RAG hits (mock embeddings, 仍可辨識):
-  - TW202617461#claim_2  ← seed 的新 patent 被檢索到 ✓
-  - TW202617461#claim_3
+  - TW209900000#claim_2  ← seed 的新 patent 被檢索到 ✓
+  - TW209900000#claim_3
 
 Deadline          :
   statutory       : 2025-07-28T23:59:00+08:00   ← +60 天，落星期一不需 roll forward ✓
@@ -124,13 +125,13 @@ cd frontend && npm run dev             # UI :5173
 
 Analyze 頁輸入：
 - 案號：`CASE-2025-TW-001`
-- 目標專利：`TW202617461`
+- 目標專利：`TW209900000`
 - OA 內容：複製 `data/oa_samples/sample_oa_tw.txt` 全文
 
 想讓 RAG 更精準排序：
 ```bash
 EMBEDDING_BACKEND=bge-m3 bash scripts/start_minimal.sh
-# 多語言 BGE-M3 會把 TW202617461#claim_1/9 排到前面（mock 雜湊 embedding 會排第一名給雜訊）
+# 多語言 BGE-M3 會把 TW209900000#claim_1/9 排到前面（mock 雜湊 embedding 會排第一名給雜訊）
 ```
 
 ---
@@ -152,7 +153,7 @@ EMBEDDING_BACKEND=bge-m3 bash scripts/start_minimal.sh
 
 | # | 技術領域 | 公開號 | 主要 Rejection | 受影響請求項 | 含複審？ |
 |---|---------|--------|----------------|--------------|---------|
-| 1 | 電動車充電站充電管理（已存在於 seed） | TW202617461 | §26-2 antecedent_basis | [9] | ❌ |
+| 1 | 電動車充電站充電管理（已存在於 seed） | TW209900000 | §26-2 antecedent_basis | [9] | ❌ |
 | 2 | 電動車電池熱管理 | TW202612345 | §22-2 進步性 | [1,2,3] | ❌ |
 | 3 | 太陽能逆變器 MPPT | TW202611234 | §22-2 + §26-2 | [1-5, 7] | ✅ |
 | 4 | 風力發電葉片設計 | TW202609876 | §22-1 新穎性 | [1,4] | ❌ |
@@ -308,8 +309,8 @@ scripts/
 ## 6. 一些尚未決定的事（如果使用者再被問可以幫忙釐清）
 
 - 30 案的**目標格式**：目前計畫產出 plain text。如果要產出 PDF（更像原始素材），需另外裝 ReportLab/WeasyPrint，POC 沒這個依賴。建議先 plain text，要 PDF 再說。
-- 每個 patent 的**完整 spec_text 篇幅**：原始 TW202617461 的說明書 46 頁，合成 30 份各 46 頁不現實。計畫每份產 ~8-12 行 spec_text（足夠 RAG chunking + retrieval 演示）。
-- 是否**真的種進 RAG**：seed.py 加 30 patent 進去會讓 RAG 在 demo 時動作慢一些（首次 embedding）。可以保留為「optional 載入」，預設只跑既有 4 個 demo patent + TW202617461。
+- 每個 patent 的**完整 spec_text 篇幅**：原始 TW209900000 的說明書 46 頁，合成 30 份各 46 頁不現實。計畫每份產 ~8-12 行 spec_text（足夠 RAG chunking + retrieval 演示）。
+- 是否**真的種進 RAG**：seed.py 加 30 patent 進去會讓 RAG 在 demo 時動作慢一些（首次 embedding）。可以保留為「optional 載入」，預設只跑既有 4 個 demo patent + TW209900000。
 
 ---
 
@@ -484,7 +485,7 @@ Remote `<舊的私人 remote>`，password auth 已被 GitHub 停用。**11 commi
   - **Deadline card**: 2025-07-28 (從民國 114 年 5 月 29 日算出 +60 天)
   - **Rejection block**: antecedent_basis, claim=[9], confidence 0.93
   - **Examiner argument**: 中文原文
-  - **RAG**: TW202617461#claim_2 (我們種的 patent, retrieval 命中)
+  - **RAG**: TW209900000#claim_2 (我們種的 patent, retrieval 命中)
   - **Draft**: 完整 TIPO 申復書格式, DraftEditor 可逐句簽核 (Q16)
 
 **段 3: Audit + chain verify (1-2 min)** — 合規賣點
@@ -1025,7 +1026,7 @@ vitest 58 passed; Playwright 92 passed / 33 skipped; ruff clean; eslint 0 errors
    are not reviewed by a patent attorney (`rules_reviewed=false`) — checklist for the
    reviewer: `docs/DEADLINE_RULES_REVIEW.md`.
 5. **Real public data**: ✅ removed on 2026-09-26 (PDFs deleted, identifiers replaced,
-   delivery screenshots redacted). `TW202617461` is kept as the seed/eval patent number.
+   delivery screenshots redacted). `TW209900000` is kept as the seed/eval patent number.
 6. ✅ **Audit HMAC key rotation** — done in `06e2b0e` (Q21): keyring
    `AUDIT_HMAC_KEYS` + `AUDIT_HMAC_ACTIVE_KID`, rows carry `hash_key_id`, unknown kid
    reported `unverifiable` (steps in `ops/README.md`). Remaining: per-tenant keys.
@@ -1045,3 +1046,149 @@ vitest 58 passed; Playwright 92 passed / 33 skipped; ruff clean; eslint 0 errors
 - **README**：`README.md` 改為繁中主版本，英文版移到 `README.en.md`；移除無來源的「8–12 小時」。
 - **簡報／海報**：移除無根據說法（「真模型捏造被攔截」、無來源工時），改用公開評測集數字（36 查詢／340 篇；lexical hybrid hit@5 0.583、MRR 0.401；隨機基線 0.167）與最新測試數；已重建 pptx、海報 PDF 與 `presentation/render/`。
 - **期限**：新增 `docs/DEADLINE_RULES_REVIEW.md` 供專利師覆核；KR 2026/2027、EP 2026 假日曆對照官方來源核實（KR 2027 補上 12/27 聖誕節대체공휴일）。
+
+## 30. 2026-12-23 — 主角改成自己申請的發明人
+
+在這之前是給事務所用的擬稿工具。從這一天起，產品是給沒有代理人的申請人看懂通知函。
+
+**產品**
+- 公開首頁 `/`、免註冊的 `/letter`（`POST /v1/auth/guest`），事務所改從 `/login` 進入；示範帳號收在 `/login?demo`。
+- 白話說明：模型只指出段落，原文由程式從信裡剪下，對不回去就整句移除；哪些請求項被質疑由規則讀。讀不懂時不會顯示「沒問題」。
+- 個人身分只能要說明，要 AI 草稿一律 403。上傳 PDF 只讀文字層，不做 OCR，沒有任何路徑會把頁面送出去。
+- 期限：信上印的期間優先；修正月底送達少算的問題（2 個月期間有 3 個送達日算早，沒有算晚）。
+- 標楷體只給信上的原文用（DESIGN_SYSTEM §0b）。
+
+**這次修掉的**
+- 移除一句 AI 說明後，該請求項可能被誤顯示為「沒有問題」；完全讀不出審查意見時會變成全部通過。兩者都有測試。
+- 分句把「」」留在下一句開頭（前後端兩份規則同步修正）；「AI 生成」底色套在整塊而不是每行文字。
+- **期限會偏晚的錯**：信上讀不到發文日時，系統默默拿「今天」代替，再以「早於發文日」為由丟掉使用者填的送達日。
+  現在 `OADocument.received_date_found=False` 就不從它起算；有送達日用送達日，兩者皆無則 `statutory_deadline=null`、
+  `start_date_basis="unknown"`，畫面請他補送達日。發明人端只相信信上標明「發文日期」的日期。
+- PDF 用全形字寬的字型時，抽出來的數字是「1 1 4 年」，日期、請求項、電話遮罩全部失效；`pdf_parser.join_spaced_characters` 只在這種文件上接回。
+- `start_demo.sh` 產生了示範登入金鑰卻沒交給前端，全新環境點 Alice 必定 401。
+- `tenant_self` 沒有登記時，稽核頁把訪客紀錄報成竄改。
+- 稽核頁文案寫「不能修改或刪除」，改為「被改過，驗證時就會發現」。
+
+**量測**：74 份合成通知函、90 句說明全部對得回原文；668 個送達日 × 2 種期間共 1,336 筆與獨立實作一致。沒有量「解釋得好不好」。
+
+**注意**
+- `data/audit.db*` 於 2026-12-23 移到 `data/backups/audit-2026-12-23-before-finals/`：開發腳本曾用臨時金鑰寫入一列，稽核鏈會驗不過。舊檔保留，沒有刪除。
+- 不要用臨時金鑰對 `data/audit.db` 跑 gateway 程式；要跑就另設 `AUDIT_DB_PATH`。
+
+---
+
+## 31. 2026-12-23（下午）— 查證補洞、換模型、看完不留
+
+**產品**
+- 逐句查證補了四種漏洞（句子裡講錯請求項、講錯法條、編造數字、明明有意見卻說沒事）。用 2,174 句故意改錯的話測：原本擋下 1,442，現在全擋；91 句正確的都留著。「出處對、意思講偏」182 句一句都擋不住，這是已知限制。
+- 模型換成 `gemma4:12b-it-qat`（公務機關與公立學校依法不能用大陸廠牌）。`LOCAL_REASONING_EFFORT=none` 一定要設，思考模式一封要 40–170 秒。
+- 期限認得三種信；和官方文書寫明的 35 個日期一致（`tests/data/official_deadlines_tw.json`）。
+- 申請人的信看完不留：遮蔽對照只在記憶體，不快取、不寫案件摘要，只留一列稽核。照片與掃描檔用 Windows 內建辨識，不連外、不寫暫存檔。
+- `packaging/`：點兩下就能跑的 Windows 包。有 Ollama＋Gemma 就跑真模型，沒有就跑展示用模型並在畫面上標明。
+
+**踩過的坑**
+- Ollama 的 llama-server 會把看過的提示留在主記憶體（上限 8 GB）。大量不同的提示（可解釋性量測）會吃滿，回 500，產品就退回展示用模型。量測腳本遇到 DEGRADED 會重試、不計入；長時間量測另開 `LLAMA_ARG_CACHE_RAM=0 OLLAMA_HOST=127.0.0.1:11435 ollama serve`。
+- `config.py` 的 `AUDIT_DB_PATH`、`MAPPING_DB_PATH`、`CASE_SUMMARY_DB_PATH` 寫死在 `data/`，環境變數只在 pytest 有效。會 import gateway 的開發腳本不要用臨時金鑰跑，會寫壞真的稽核鏈。
+- 前端 e2e 的假資料有一個 `safe_deadline: 2027-02-05`，那是測試值。範例信從發文日算一樣是 2 月 11 日，真的產品不會多那一行；別拿 mock 截圖當產品截圖。
+
+## 32. 2026-12-23（晚）～12-24 — 再讀一遍、換掉 AGPL 套件、改叫「通知函」
+
+**產品**
+- 查證從九項變十項：多一項「說的理由和法條是不是同一種」。第 22 條第 2 項（太容易想到）說成「不夠新穎」會讓人改錯東西；如果只有結尾那半句說錯，程式剪掉結尾，其他情況整句移除。
+- 多了「再讀一遍」（`second_reading`、`prompts/second_read.yaml`、`EXPLAIN_SECOND_READER`）。通過十項的句子，同一個模型只拿那一段原文和那一句白話再讀一次，只能刪、不能加。它抓的是程式抓不到的「出處對、意思講偏」。同一個模型，不是獨立驗證，對外不能這樣講。
+- PDF 改用 pypdfium2（Apache-2.0／BSD-3）。PyMuPDF 是 AGPL，放進安裝包會讓整包都要照 AGPL 走。圖式區域搬到 `figure_regions.py`，產品目前沒有呼叫它。安裝包裡多了「授權聲明」資料夾，打包時自動產生。
+- 用語：畫面、簡報、文件都改寫「審查意見通知函」或「通知函」，不再寫「信」。
+- 台灣 2027 年的假日改用人事行政總處公布的日曆（`TW_2027.2.json`）。
+- 沒有顯示卡的電腦用 `gemma4:e2b-it-qat`，品質差一截，畫面上會標模型名稱。
+
+**量測**（現在的結果在 `docs/evaluation/`）
+- 74 份通知函、90 點意見：寫 91 句，顯示 90 句，1 句在再讀一遍時刪掉。中位數 7.2 秒，最久 36.6 秒。
+- 故意改錯的 2,151 句：第一版規則擋下 1,427 句，現在全擋；原本的 90 句都留著。
+- 出處對、意思講偏的句子程式一句都擋不住（180 句）。再讀一遍抓到 316 句裡的 315 句，174 句講對的沒有誤刪。錯句照規則做，錯得明顯，不能當成保證。
+- 把一個詞整份換掉再讀：50 句裡 48 句跟著換。**事前訂的標準是 52 句裡至少 51 句，沒有達到**，只能報數字。
+- E2B 只用處理器：一份中位數 44.6 秒。再讀一遍只抓到 316 句裡的 218 句。
+- 用解壓縮後的安裝包和真模型看連線 222 次，沒有一條離開這台電腦（`packaging/check_package.py --real`）。
+
+**已知漏洞，先沒有修**（2026-12-31 修好了，見第 33 節）
+- 「第三份舊文件」「引證三」這種只講序號的說法，那一段其實只有兩份引證時，程式不會擋。`_refused` 只核對文獻號碼。現在只靠再讀一遍。要修就把序號和那一段引證的份數比一次，修完要重跑 `eval_source_check.py` 和 74 份。
+
+**最後檢查（12-24 傍晚）**
+- pytest 2288 passed／47 skipped，vitest 253 passed，ESLint 0 個錯誤，Playwright 223 passed／32 skipped（`--workers=1`，約 9 分鐘）。
+- 安裝包重做後解壓縮，用真模型各讀一次貼上的文字和翻拍的照片：三項都有白話，故意放進去的假話有刪掉，最後一天是 2027-02-11，看連線 132 次都沒有連到別台電腦。
+
+**踩過的坑**
+- 這台電腦只有 16 GB 記憶體。跑 Gemma 和跑瀏覽器測試不要同時進行，不然會吃到分頁檔，C 槽也會跟著滿。載入一次 12B 模型，C 槽會少掉約 6 GB，卸載後才還回來。
+
+---
+
+## 33. 2026-12-31～2027-01-01 — 決賽之後：從會動，到別人敢用
+
+順序和過關條件在 `docs/PRODUCTION_PLAN.md`，量測在 `docs/evaluation/`，這裡只寫接手的人需要知道、別的地方沒寫的。
+
+**決定**
+- 以一個單位一台主機為標準；專利師端（檢索、擬稿、Dify、digiRunner）凍結；不花錢，用現有的 RTX 3060。
+- 對照表只整理審查委員說了什麼，理由由申請人自己寫。不做 AI 代寫。
+- 試用網頁只放虛構的通知函和錄好的回答，不接雲端模型，不能貼自己的。
+
+**做了什麼**
+- 長通知函：一點意見按請求項切開，一次只問一小段（`notice_text._parts`、`Explainer`），不再截斷。模型只回第幾句，原文由程式剪。
+- 法條改由規則讀，不再問模型。真實的寫法常常把法條印在別的地方：原本的檢查在 75 段真實文字上，因此刪掉了 244 句，只留下 82 句。
+- 誰說的、說誰的：申請人的主張不能當根據（`statements.examiners_own`）；「第一份就有」要真的是在說第一份（`source_check.turned_round`）。
+- 理由多了兩種：修改時加了新內容（第 43 條第 2 項）、一件申請放了不只一個發明（第 33 條）。最後通知只剩四種改法。
+- 頁面多了「怎麼送」和打電話「可以問」的問題。官方連結和用到的那句話列在 `data/official_sources.json`，`scripts/check_official_sources.py` 會去看還在不在。
+- 資料和出處：`docs/SOURCES.md`。
+- 對照表（`compare.py`、`statements.py`）。題目由沒看過規則的 AI 代理出，過程在 `docs/reports/CASE_STUDY_comparison_check_2027-01.md`。
+- 邊讀邊送、離開就停（`shared/streaming.py`）、排隊（`model_queue.py`）。
+- 品質門檻（`scripts/quality_gate.py`），模型的回答存在 `data/eval/answers_*.jsonl`。
+- 一台主機的整套容器（`compose.onehost.yml`）、帳號、讀檔隔離、值班程式、兩種演練、威脅模型。
+- 網頁試用版（`frontend/src/trial/`），還沒有發布。
+- Windows 免安裝包改成給一般申請人用（`packaging/`）：沒有示範帳號，網頁帶著和容器一樣的安全標頭，附一份六頁的使用說明。決賽那一版另外留著，不在 git 裡。
+- 讀真實通知函的工具：`python scripts/read_real_notices.py <專案外的資料夾>`，產生一頁給人逐格判斷對錯。還沒有真的通知函可以讀。
+
+**踩過的坑**
+- **字串裡什麼都能寫。** 給了 JSON 格式，模型還是會漏寫字串結尾的引號，然後在字串裡寫 `}_]_}` 寫到上限（110 秒）。只擋括號，它就塞一個怪字進去；要規定「句號之後就結束」才行（`llm_client._local_form`）。
+- **規則會背題目。** 讀通知函的規則在寫的時候看過的 8 份上全對，到了沒看過的 8 份，只有 4 份讀對是哪幾項。照版面和用語的原則重寫，不照句子寫，才有用。四批的成績和過程在 `docs/evaluation/README.md` 第一節。`scripts/eval_reading.py` 不用模型，幾秒就跑完，改規則時先看它。
+- **學一批，對下一批幫助不大。** 第三批學了前五份再量後五份，一題都沒有多對。所以不要只靠改規則：通知函上印著總共幾項，數一數就知道有沒有讀漏（`unread_claims`，頁面上那一塊黃色的）。四批 36 份裡，第一次讀錯的 7 份，它指得出 6 份。
+- **量之前先鎖定，量完才打開。** 改規則只准用打開過的題目。已經打開的 26 份都在 `data/eval/layout_notices.json`，再量它們只證明沒有退步。第四批 10 份在 `data/eval/unseen_notices.json`，不在考題裡，也已經打開：122 項切對 103 項，是打開以前的成績；補了五種寫法以後是 117 項。要再量一次沒看過的，得請別人另寫一批。
+- **每一點意見都回頭讀整份，就會慢到變成攻擊。** 3,000 點意見、33,000 字的怪文字讓規則跑了一分鐘；後來查一句話的程式也犯過一次，幾千項請求項、中間沒有逗號的段落要 18 秒。新的正規式都要用這種怪文字量過，測試裡有一排現成的。
+- **出現請求項的編號，不代表在講它。** 「請求項 1、11、16 為獨立項，其餘為附屬項。本案有不符……之情事，茲分述如後」只是開場白；被當成意見以後，第 1 項多了 4 句不屬於它的說明（`_WHAT_THERE_IS_RE`、`_only_announces`）。
+- **從 PDF 複製下來的文字，一句話會斷在頁面邊緣。** 「請求項 9」剛好落在行首，就被當成新的一點。規則先看行寬，認出哪些換行是頁面造成的（`notice_text._wraps`）。測試把長通知函改成每行 30 和 36 個字再讀一次，要讀到一樣的東西。
+- **拿掉東西要說出來。** 對照表的規則在自己的 8 份上幾乎都對。拿到沒看過表的 36 份，模型提的格子有六成被拿掉；抽 45 格來看，大約 30 格其實是對的。畫面卻寫「—」，看起來像審查委員沒提到。現在看不出是有還是沒有的，就給那一句、寫「看原文」，不下判斷；句子對不上的才算拿掉，而且寫出幾格。新的成績 `cells_lost_without_a_word` 守著。
+- **「擋下 100%」要先問攻擊是誰寫的。** 對照表的檢查在自己的攻擊句上 167／167，可是「引證 1 缺了 X」「X 則付之闕如」都讀成「有」。請別的 AI 編 600 段句子才量得出來：第一次遇到時，414 處「沒有」讀反 29 處。畫面上沒有出事，是因為模型錯的方向剛好相反（它會把「有」說成「沒有」）。**換模型時要先看這一點還在不在。** 多加說法補不完，現在的原則是：特徵旁邊還有否定的字沒讀懂，就不准說「有」（`statements.a_no_is_left`）。一個否定的字都沒有的寫法（「X 猶待後人補足」）要靠另一條：只是提到特徵，不算說它有（`_is_only_the_topic`）。這裡還是最弱：最後一批 62 處，規則讀反 8 處，模型 4 處，兩邊一起錯、寫到畫面上的有 1 處（假設句，已修）。自己列的 36 種說法，在別人的題目上只多擋 1 處，所以不要再列。過程在 `docs/reports/CASE_STUDY_comparison_check_2027-01.md`，題目用 `scripts/eval_statements.py` 重跑。
+- **審查委員說「差異僅在於 X」，別的特徵就是沒有差別。** 「有差別」原本會寫到同一句裡的每個特徵。現在只有 X 算。反過來，「高於上限」「不在此範圍內」「恰與之相反」沒有說缺了什麼，也算有差別，那是很好的回覆起點（`compare._OUTSIDE_RE`、`_NOTHING_ELSE_DIFFERS_RE`）。
+- **表上的字是通知函的，不是請求項的。** 程式沒有請求項的全文。第一欄原本寫「你的請求項寫的」，抽查時看到引證的 72% 被放在那裡，請求項其實寫 60 到 80%。數字的那種由規則擋（`compare._is_the_documents_figure`），標題也改成「審查委員比的特徵」。
+- **一次給模型十項，它會拿第 10 項的理由講第 11 項。** 所以按請求項切開。
+- **標題也會被數。** 沒有標記的標題，模型把它當第 1 句，後面全部差一號。現在標成 `[標題]`。
+- **第二位讀者會誤會自己的工作。** 它把「沒講到另一項」算成「多說」，也不知道「別人照著做不出來」就是第 26 條第 1 項的意思。提示詞要把不算問題的列清楚。
+- **一種問題一格。** Ollama 的一格只留得住上一題的指示。說明、再讀一遍、對照表輪流問，格子不夠就每題重讀一千多個字（1 秒）。現在開三格、三種並排問（`LLM_SLOTS=3`），同一種不並排（`llm_client._KINDS`）。只開兩格時，單獨量長通知函快了 28%，整個產品 8 人同時用卻沒有快，是看 Ollama 紀錄裡的 `prompt eval time` 才找到原因。開四格全部變慢。
+- **並排會讓第一句變慢。** 旁邊那題分走一半的卡。所以一份通知函的第一題單獨問（`model_queue.py`）。
+- 讀者離開時，正在答的那一題會答完才把位置讓出來：`run_in_executor` 的回呼負責還，不是等的人負責。每一題帶著自己那個請求的 context，不然剩下的時間會算到別人頭上。
+- **加速選項會記得上一份。** Ollama 的 `ngram-cache` 讓下一位讀者的回答變快，因為它留著上一份通知函的字。我們說過看完不留，所以沒有開。會忘的那幾種只快 4–10%。
+- **法條寫錯過。** 「請求項要有說明書支持」是第 26 條第 2 項，我們原本寫成第 4 項，是出考題的 AI 代理發現的。程式、提示詞、範例和虛構案件都改了；較早的紀錄（這份文件前面幾節、`docs/系統說明書.md`、舊的量測檔）沒有動。
+- 出考題的 AI 代理會自動讀到這個資料夾的 `CLAUDE.md`。它們沒有看過規則和提示詞，但知道有查證這件事。
+- **檢查程式自己也要被檢查。** `check_installation.py` 第一次放行了一個模型每題都回 500 的系統，因為沒有檢查「有沒有白話」；當時的假模型自己也有錯。現在沒有白話就不通過。
+- nginx 只在啟動時查一次名字。閘道重建後位址換了，就一直回 502。要用 `resolver` 加變數。
+- 容器裡的第一個程式聽不到停止訊號，要 `init: true`。
+- **同一個版本考兩次，成績會差幾個。** 旁邊有沒有別題，會改變計算時的捨入，差一點點就選到另一個詞：679 個說明只有 352 個逐字相同，20 項成績差 0 到 5 個。所以 `marks.json` 記著 `by_chance`，門檻會說「沒有超過運氣的範圍」，但還是擋下來，要人讀過句子才收。考試用並排的方式問，和出貨時一樣（`asked_twice_2027-01-01.json`）。
+- **數字要看它在數什麼。** 一天裡在查證程式找到三個漏洞：項號替「9 個步驟」作證；日期的年、月、日分開查；同一段裡別人的數字（舊文件用 1 秒，寫成你要求的 0.5 秒）。都是用「把對的句子改錯」找到的，不是看出來的。規則在 `source_check._refused`、`_dates_fit`、`_ranges_fit`、`_figures_of_another`，證據在 `docs/evaluation/misplaced_figures_2027-01-01.json` 和 `source_check_before_the_numbers_fix_2027-01-01.json`。
+- 模型沒有回應的時候，排在後面的那一題不再問；以前每一題都等到逾時，一份可以占住幾分鐘。
+- 考試的回答一題一題寫進檔案，電腦半路關機最多少一題。考試正在跑的時候，不要開第二個，也不要改那個檔案。
+- 測試「讀者離開」要走真的網路連線；手工造的請求測不到。
+- Git Bash 會把容器裡的路徑改成 Windows 的，`docker exec` 前先 `export MSYS_NO_PATHCONV=1`。
+- vitest 的 `beforeEach(() => mock.…())` 會把回傳值當成收尾要呼叫的函式，要加大括號。
+- **參考截圖容許 5% 的差別，登入頁整張換掉也會通過。** 改過畫面就要用 `--update-snapshots=all` 重拍那幾頁，再自己看一遍，不能只等它變紅。
+- **API 回傳的引文不是逐字的原文。** 遮蔽前會把全形標點換成半形，所以 `quote` 裡是「,」；畫面上的字是前端照位置從通知函剪回來的（`lib/letter.js`）。要拿 `quote` 比對原文，先對原文做 NFKC。安裝包的檢查就是這樣紅了一次。
+- 等出題的代理說寫完了再量。檔案出現不代表寫完，它會回頭改。
+- 跑 Gemma 的時候跑瀏覽器測試，顯示記憶體會不夠，模型要重新載入（一分鐘）。
+- **自己的資料夾裡會過，不代表別人拿到的會過。** 把要推的內容複製到全新的資料夾再測，才發現有一個測試要用沒進 git 的 PDF。安裝清單也一樣：`sentence-transformers` 會帶進 torch（幾 GB），只有凍結的專利師端要用，所以分到 `backend/requirements-embedding.txt`。跑測試用 `requirements-dev.txt`。啟動腳本以前把套件裝進系統的 Python，現在第一次執行會建 `.venv`（`scripts/_python.sh`）；CI 的 `first-run` 守著 README 的第一個指令。
+
+**還沒做**
+- 真的映像檔還沒建過（要下載）。在 Linux 容器裡讀 PDF 和照片沒有驗證過；CI 的 `one-host` 會第一次證明，它還沒跑過。
+- 真實的通知函、真人試讀、專利師覆核期限規則。
+- 發布：這個分支有還沒推上去的內容，推之前要先整理成一個乾淨的提交。
+
+**最後檢查**
+- pytest 3630 passed／47 skipped（沒有 docker 容器，約 9 分鐘；其中攻擊清單 108 個），vitest 336 passed，Playwright 293 passed／32 skipped（`--workers=1`，約 14 分鐘），試用網頁 12 passed（真的 Pyodide 也跑過一次），ESLint 和 ruff 沒有錯誤。
+- `verify.sh` ALL CHECKS PASSED。`rehearse.py disk`：還原 0.5 秒，登入得了，稽核紀錄接得上。
+- 考試 24 項都在標準內。「一句一句」那兩項的題目從 399 段加到 679 段，標準重訂過；其他沒有動。
+- 安裝包解壓縮後用真模型各讀一份文字和照片：看連線 195 次，都沒有離開這台電腦。剛啟動的第一份 64 秒（載入模型），第二份 14 秒。成品在 `tmp/PatentMind_Windows.zip`，不進 git。

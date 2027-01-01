@@ -26,7 +26,7 @@ high-stakes requirements that generic SaaS a11y guides handle badly:
    state.
 3. **Linguistic.** Drafts mix Traditional Chinese narrative with English
    claim text, case IDs in Latin (`CASE-2025-001`), patent numbers in
-   mixed-script (`TW202617461A`), and the 民國 calendar in formal letters.
+   mixed-script (`TW209900000A`), and the 民國 calendar in formal letters.
    The font stack, line-height, punctuation rules and number formatters
    each have a TW-correct answer different from the generic Notion-style
    defaults.
@@ -621,7 +621,7 @@ spaces around it.
 
 ### 5.5 Tabular numerals — essential for IDs
 
-Patent IDs (`TW202617461A`), case IDs (`CASE-2025-001`), audit hashes
+Patent IDs (`TW209900000A`), case IDs (`CASE-2025-001`), audit hashes
 (`0x4a3b…`), timestamps in the audit table — all must use
 **proportional-tnum** so a stack of IDs aligns visually:
 
