@@ -84,6 +84,83 @@ def test_a_photo_and_a_word_file():
     assert [p.text for p in opened.pages] == ["主旨：核駁理由", "說明："]
 
 
+def _phone_photo(**how) -> bytes:
+    """Held upright: the sensor's picture lies on its side, a note says so, and a second one follows."""
+    out, notes = io.BytesIO(), Image.Exif()
+    notes[0x0112] = 6
+    picture = Image.new("RGB", (80, 60), "white")
+    picture.save(out, "MPO", save_all=True, append_images=[picture], exif=notes, **how)
+    return out.getvalue()
+
+
+def test_a_photo_from_a_phone_stands_upright():
+    assert reader.open_file(_phone_photo(), "image/jpeg").pages[0].gray().shape == (80, 60)
+
+
+def _chinese_pdf() -> bytes:
+    import fitz
+
+    with fitz.open() as doc:
+        doc.new_page().insert_text((72, 72), "本案請求項 1 不具進步性", fontname="china-t")
+        return doc.tobytes()
+
+
+def _word_table() -> bytes:
+    from docx import Document
+
+    doc, out = Document(), io.BytesIO()
+    doc.add_table(1, 1).cell(0, 0).text = "請求項 1"
+    doc.save(out)
+    return out.getvalue()
+
+
+def _png(mode: str, **how) -> bytes:
+    out = io.BytesIO()
+    Image.new(mode, (9, 9)).save(out, "PNG", **how)
+    return out.getvalue()
+
+
+# Does what the opener does and lists what is opened after the warm-up.
+_LATE = """
+import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("opener", sys.argv[1])
+opener = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(opener)
+ask, late = json.loads(sys.argv[2]), []
+files = [bytes.fromhex(line) for line in sys.stdin.read().split()]
+opener._warm_up(ask)
+sys.addaudithook(lambda event, args: late.append(f"{event} {args[0]}") if event in ("open", "import") else None)
+for data in files:
+    try:
+        for _ in opener.OPENERS[ask["kind"]](data, ask):
+            pass
+    except opener.Refused:
+        pass
+print(*late, sep="\\n")
+"""
+
+
+@pytest.mark.parametrize("kind", ["pdf", "jpeg", "png", "docx"])
+def test_nothing_is_opened_after_the_lock(kind):
+    """On Linux the lock refuses it: there, no PDF with text and hardly a photo from a phone
+    could be read, and Windows, which has no such lock, showed nothing."""
+    files = {
+        "pdf": [_pdf("Claim 1"), _pdf("Claim 1 is rejected over D1 in view of D2."), _chinese_pdf(), _pdf(""), b"%PDF-1.4"],
+        "jpeg": [_photo(), _phone_photo(), _phone_photo(dpi=(300, 300), icc_profile=b"x" * 99), _photo()[:99]],
+        "png": [_png("RGB"), _png("RGBA"), _png("P", transparency=0), _png("I;16"), _png("1"), _png("L", dpi=(9, 9)), b"\x89PNG"],
+        "docx": [_docx("主旨"), _word_table(), b"PK"],
+    }[kind]
+    ask = json.dumps({"kind": kind, "pages": 1, "pictures": 1, "thin": 10})
+    done = subprocess.run(
+        [sys.executable, "-I", "-X", "utf8", "-c", _LATE, str(ROOT / "backend/reader/opener.py"), ask],
+        input=" ".join(f.hex() for f in files),
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode == 0, done.stderr[-500:]
+    assert done.stdout.strip() == ""
+
+
 def test_a_document_longer_than_allowed_is_not_read():
     opened = reader.open_file(_pdf("a", "b", "c"), PDF, pages=3, most=2)
     assert (opened.total, opened.pages) == (3, [])

@@ -210,9 +210,24 @@ OPENERS = {"pdf": pdf, "jpeg": photo, "png": photo, "docx": docx}
 # ---------------------------------------------------------------------------
 
 
+# One page with one letter on it. PDFium finds the objects without a table of contents.
+_ONE_LETTER = b"""%PDF-1.4
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 72 72]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>endobj
+4 0 obj<</Length 28>>stream
+BT /F 9 Tf 9 9 Td (a) Tj ET
+endstream endobj
+5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj
+trailer<</Root 1 0 R>>
+"""
+
+
 def _warm_up(ask: dict) -> None:
     """Open a harmless file of the same kind first: whatever the libraries load on their
-    first use has to be loaded before ``lock``."""
+    first use has to be loaded before ``lock``. So it has on it what makes them load
+    something: a letter on the page, and on the photo what a phone adds to one, which way
+    up it is and a second picture."""
     out, kind = io.BytesIO(), ask["kind"]
     if kind == "docx":
         from docx import Document
@@ -222,16 +237,17 @@ def _warm_up(ask: dict) -> None:
         blank.save(out)
         "".encode("cp437")  # what a ZIP made by Word calls its names
     elif kind == "pdf":
-        import pypdfium2 as pdfium
-
-        blank = pdfium.PdfDocument.new()
-        blank.new_page(72, 72)
-        blank.save(out)
-        ask = {**ask, "pages": 1, "pictures": 1, "thin": 1}
+        out.write(_ONE_LETTER)
+        ask = {**ask, "pages": 1, "pictures": 1, "thin": 2}  # read and drawn
     else:
         from PIL import Image
 
-        Image.new("L", (8, 8)).save(out, kind.upper())
+        blank, notes = Image.new("L", (8, 8)), Image.Exif()
+        notes[0x0112] = 6
+        if kind == "jpeg":
+            blank.save(out, "MPO", save_all=True, append_images=[blank], exif=notes)
+        else:
+            blank.save(out, "PNG", exif=notes)
     for _ in OPENERS[kind](out.getvalue(), ask):
         pass
 
