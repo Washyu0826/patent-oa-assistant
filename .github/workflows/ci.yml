@@ -527,6 +527,14 @@ jobs:
       - name: Build and start
         run: docker compose up -d --build --wait
 
+      # Here a photo is read by Tesseract. In the engine's own container, cut off as it is there.
+      - name: Read a scan and two photos
+        run: >
+          docker run --rm --network none
+          -v "$PWD/scripts:/app/scripts:ro" -v "$PWD/tests/data:/app/tests/data:ro"
+          patentmind/ai_engine:slim
+          python scripts/eval_ocr.py --show --try "--psm 3" "--psm 4" "--psm 6"
+
       - name: Check the installation
         run: python3 scripts/check_installation.py --out installation.json
 

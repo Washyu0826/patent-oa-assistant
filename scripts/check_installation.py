@@ -298,7 +298,8 @@ def an_applicant(site: str, token: str) -> None:
     status, answer, took = upload("notice.pdf", pdf(NOTICE), "application/pdf")
     check("PDF 讀得到字", status == 200 and CANARY in answer, f"{took:.1f} 秒" if status == 200 else f"{status} {answer[:120]}")
     status, answer, took = upload("photo.png", PHOTO, "image/png")
-    check("照片讀得到字", status == 200 and "請求項" in answer, f"{took:.1f} 秒" if status == 200 else f"{status} {answer[:120]}")
+    seen = status == 200 and "請求項" in answer
+    check("照片讀得到字", seen, f"{took:.1f} 秒" if seen else f"{status} {answer[:200]}")
     bomb = giant_png()
     status, answer, took = upload("photo.png", bomb, "image/png")
     check(f"{len(bomb) / 1e6:.1f} MB 的檔案自稱是 9 億像素的照片，被擋下", 400 <= status < 500, f"{status}，{took:.1f} 秒")

@@ -34,6 +34,7 @@ IMAGE_MIMES = frozenset({"image/jpeg", "image/png"})
 # starts to drop some (messengers shrink photos to about this size).
 SMALL_SIDE = 1200
 _TESSERACT_TIMEOUT_SEC = 60
+TESSERACT_SWITCHES: tuple[str, ...] = ()
 
 
 class LetterOcrError(RuntimeError):
@@ -60,7 +61,7 @@ def as_png(gray: np.ndarray) -> bytes:
 
 def _tesseract(gray: np.ndarray) -> str:
     done = subprocess.run(  # fixed program and arguments, the letter on stdin
-        [str(shutil.which("tesseract")), "stdin", "stdout", "-l", settings.OCR_TESSERACT_LANG],
+        [str(shutil.which("tesseract")), "stdin", "stdout", "-l", settings.OCR_TESSERACT_LANG, *TESSERACT_SWITCHES],
         input=as_png(gray),
         capture_output=True,
         timeout=_TESSERACT_TIMEOUT_SEC,
