@@ -19,6 +19,11 @@ export const CASE_BOUND_FIELDS = [
   'responseExport',
   'exportsInFlight',
   'activeRejectionId',
+  // Coverage-nav "刻意不回應" acks: rejection ids are deterministic across
+  // runs (rej-1, rej-2 …), so a stale ack would silently re-apply to a NEW
+  // analysis if it survived here — setResultBound only guards writes, it
+  // never clears stored fields.
+  'coverageAcks',
 ];
 
 export function dropCaseBound(fields) {

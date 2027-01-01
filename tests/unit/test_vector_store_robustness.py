@@ -124,7 +124,7 @@ def test_duplicate_chunk_id_overwrites(store):
 
 
 def test_cjk_text_round_trips(store):
-    cjk = "一種電動車充電站之充電管理方法，依據第一參考值判斷特定事件。"
+    cjk = "一種停車場充電方法，依據預定離場時間排出供電順位。"
     store.upsert("tenant_cjk", [_chunk("z1", text=cjk, metadata={"族": "甲"})], [_vec(4)])
     hits = store.search("tenant_cjk", _vec(4), top_k=5)
     assert hits[0][0].text == cjk

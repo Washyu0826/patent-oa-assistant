@@ -18,6 +18,7 @@ import uuid
 from datetime import UTC, datetime
 
 from backend.ai_engine import alignment, injection_guard, llm_client
+from backend.ai_engine.citation_patterns import extract_citations
 from backend.ai_engine.prompt_loader import render_system
 from backend.shared import metrics
 from backend.shared.config import settings
@@ -67,7 +68,8 @@ def _guarded_chat(
             **extra,
         )
 
-    canary = injection_guard.make_canary()
+    steady = intent in llm_client.APPLICANT_INTENTS
+    canary = injection_guard.make_canary(f"{system}\n{user}" if steady else None)
     hardened = injection_guard.harden_system_prompt(system, canary)
     resp = llm_client.chat(
         system=hardened,
@@ -252,36 +254,6 @@ def _grounded_documents(grounded_set: list[RetrievalHit]) -> list[dict]:
 
 # ---------- verify_citations ----------
 
-_CITATION_PATTERNS = [
-    re.compile(r"\[GROUNDED_REF_\d+\]"),
-    re.compile(r"§\s?\d+(?:\.\d+)*"),
-    re.compile(r"\bUS\s?\d{6,8}[A-Z]?\d?\b"),
-    re.compile(r"\bTW\s?\d{6,9}[A-Z]?\b"),  # TW 公開號可達 9 碼，如 TW202617461A
-    re.compile(r"\bEP\s?\d{6,8}\b"),
-    re.compile(r"專利法第\d+條(?:第\d+項)?"),  # TW: 專利法第26條第2項
-    re.compile(r"35\s?U\.?S\.?C\.?\s?§\s?\d+"),  # US: 35 U.S.C. § 103
-    # US case-law reporter citation, e.g. "999 F.3d 1234", "550 U.S. 398".
-    # Case names are the classic LLM fabrication ("Smith v. Jones, 999 F.3d
-    # 1234") — there is no grounded slot for them, so capturing the reporter
-    # cite lets the hard wall strip the fabrication. Statutes (35 U.S.C. § N)
-    # are matched by the line above and whitelisted; bare reporters are not.
-    re.compile(r"\b\d{1,3}\s+(?:F\.\s?(?:2d|3d|4th)|U\.\s?S\.|S\.\s?Ct\.)\s+\d{1,4}\b"),
-    # Further patent / publication number families an LLM fabricates. None has
-    # a grounded slot unless it matches a grounded hit's patent_no (see
-    # _matches_grounded_patent), so an unmatched one is stripped.
-    re.compile(r"\bUS\s?\d{4}/\d{7}\s?[AB]\d\b"),  # US 2019/0123456 A1
-    re.compile(r"\bUS\s?\d{11}\s?[AB]\d\b"),  # US20190123456A1
-    re.compile(r"\bU\.\s?S\.\s?Pat(?:ent)?\.?\s?No\.?\s?\d{1,2},?\d{3},?\d{3}\b"),
-    re.compile(r"\bCN\s?\d{9,13}(?:\.\d)?\s?[A-Z]?\b"),
-    re.compile(r"\bJP\s?(?:\d{4}-\d{6}|\d{7,10})\s?[A-Z]?\d?\b"),
-    re.compile(r"\bWO\s?\d{4}/\d{6}\s?(?:A\d)?\b"),
-    re.compile(r"\bKR\s?(?:\d{2}-\d{4}-\d{7}|\d{7,13})\s?[A-Z]?\d?\b"),
-    re.compile(r"\bEP\s?\d{6,8}\s?[AB]\d\b"),  # EP 3123456 A1 (kind code)
-    # Case names without a reporter cite ("KSR v. Teleflex", "In re Fisher").
-    re.compile(r"\bIn re [A-Z][A-Za-z'\-]+"),
-    re.compile(r"\b[A-Z][A-Za-z'\-]+(?: [A-Z][A-Za-z'\-]+)? v\. [A-Z][A-Za-z'\-]+"),
-]
-
 
 # Statute / regulatory citations that come from the OA text itself.  Q14
 # normally treats anything outside GROUNDED_SET as invalid; statute refs
@@ -363,19 +335,6 @@ def _is_foreign_statute(citation: str, jurisdiction: str | None) -> bool:
     return False
 
 
-def _extract_citations(text: str) -> list[str]:
-    found: list[str] = []
-    for pat in _CITATION_PATTERNS:
-        found.extend(pat.findall(text))
-    # dedupe preserving order
-    seen, out = set(), []
-    for c in found:
-        if c not in seen:
-            out.append(c)
-            seen.add(c)
-    return out
-
-
 def verify_citations(
     draft: DraftResponse,
     grounded_set: list[RetrievalHit],
@@ -392,7 +351,7 @@ def verify_citations(
     ``cross_jurisdiction_citations``. Default None = the historical behaviour
     (every well-formed statute is kept).
     """
-    found = _extract_citations(draft.draft_text)
+    found = extract_citations(draft.draft_text)
     grounded_refs = {f"[GROUNDED_REF_{i + 1}]": h for i, h in enumerate(grounded_set)}
     valid, invalid, cross_jurisdiction = [], [], []
     for c in found:
@@ -512,42 +471,18 @@ def _usage_dict(resp) -> dict:
 
 
 def _safe_json(text: str) -> dict:
-    """LLMs sometimes wrap JSON in markdown.  Extract largest JSON object.
-
-    Strategy:
-      1. Try direct json.loads.
-      2. Strip leading/trailing markdown fences and retry.
-      3. Greedy regex {...} (re.DOTALL) — captures the largest balanced-ish
-         block from the first '{' to the last '}'.
-      4. Otherwise return {} (callers tolerate missing keys).
-    """
-    if not text:
-        return {}
-
-    # 1) direct
-    try:
-        return json.loads(text)
-    except Exception:
-        pass
-
-    # 2) strip markdown fences (```json ... ``` or ``` ... ```)
-    stripped = text.strip()
-    fence_match = re.search(r"```(?:json)?\s*(.*?)```", stripped, re.DOTALL | re.IGNORECASE)
-    if fence_match:
-        candidate = fence_match.group(1).strip()
+    """The JSON object in a model's answer: the whole of it, what stands in a markdown
+    fence, or whatever lies between the first '{' and the last '}'. {} if there is none
+    (callers tolerate missing keys)."""
+    fence = re.search(r"```(?:json)?\s*(.*?)```", text or "", re.DOTALL | re.IGNORECASE)
+    braces = re.search(r"\{.*\}", text or "", re.DOTALL)
+    for candidate in (text, fence and fence[1], braces and braces[0]):
         try:
-            return json.loads(candidate)
-        except Exception:
-            pass
-
-    # 3) greedy first '{' to last '}' (re.DOTALL → . matches newlines)
-    m = re.search(r"\{.*\}", text, re.DOTALL)
-    if m:
-        try:
-            return json.loads(m.group(0))
-        except Exception:
-            return {}
-
+            data = json.loads(candidate or "")
+        except ValueError:
+            continue
+        if isinstance(data, dict):
+            return data
     return {}
 
 
@@ -557,15 +492,21 @@ def make_oa_document(
     target_patent_no: str,
     oa_text: str,
     rejections: list[Rejection],
+    *,
+    labelled_date_only: bool = False,
 ) -> OADocument:
+    """``labelled_date_only``: trust only a date the notice itself calls its issue
+    date. For a reader who cannot spot a wrong one (the applicant view)."""
     import hashlib
 
-    received = extract_received_date(oa_text) or datetime.now(UTC)
+    found = extract_received_date(oa_text, labelled_only=labelled_date_only)
+    received = found or datetime.now(UTC)
     return OADocument(
         oa_id=str(uuid.uuid4()),
         case_id=case_id,
         tenant_id=tenant_id,
         received_date=received,
+        received_date_found=found is not None,
         deadline=received,  # placeholder; orchestrator overwrites with statutory deadline
         raw_text_hash=hashlib.sha256(oa_text.encode()).hexdigest(),
         rejections=rejections,
@@ -639,7 +580,7 @@ def _date_at_start(fragment: str) -> datetime | None:
     return None
 
 
-def extract_received_date(oa_text: str) -> datetime | None:
+def extract_received_date(oa_text: str, *, labelled_only: bool = False) -> datetime | None:
     """Pull the OA's mailing/issue date out of the raw text.
 
     Order:
@@ -649,6 +590,7 @@ def extract_received_date(oa_text: str) -> datetime | None:
            supported shapes (ROC, 年月日, 년월일, ISO, MM/DD/YYYY, "April 15, 2025").
         2. Otherwise the first date anywhere in the text that is NOT in a
            filing/application-date context (申請日 / Filing Date / 출원일 …).
+           Skipped with ``labelled_only``.
 
     Never returns a filing date: a wrong start event silently shifts the
     statutory deadline. Returns a timezone-aware datetime at 09:00 UTC of that
@@ -662,6 +604,8 @@ def extract_received_date(oa_text: str) -> datetime | None:
         dt = _date_at_start(oa_text[label.end() : label.end() + 40])
         if dt is not None:
             return dt
+    if labelled_only:
+        return None
 
     candidates: list[tuple[int, datetime]] = []
     for shape in [*_DATE_SHAPES, _US_SLASH_DATE_RE, _EN_DATE_RE]:

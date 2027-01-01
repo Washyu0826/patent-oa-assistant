@@ -306,6 +306,7 @@ def test_tw_year_boundary_warns_when_2026_calendar_absent():
     assert _stat_date(r).year == 2026
     assert deadline_year_is_covered("TW", "2025.1", _stat_date(r)) is False
     assert any("does not cover" in w and "2026" in w for w in r["warnings"])
+    assert r["uncovered_years"] == [2026]
 
 
 def test_tw_year_boundary_correct_when_2026_calendar_loaded():
@@ -315,6 +316,7 @@ def test_tw_year_boundary_correct_when_2026_calendar_loaded():
     assert _stat_date(r) == date(2026, 2, 23)
     assert deadline_year_is_covered("TW", "2026.1", _stat_date(r)) is True
     assert not any("does not cover" in w for w in r["warnings"])
+    assert r["uncovered_years"] == []
 
 
 def test_us_year_boundary_correct_when_2026_loaded():
@@ -331,13 +333,15 @@ def test_us_year_boundary_correct_when_2026_loaded():
 
 
 def test_leap_day_received_is_valid():
-    """received 2024-02-29 (leap day) -> TW +60 = 2024-04-29 (Mon)."""
+    """Served 2024-02-29 (leap day): the period starts on Mar 1 — the 1st of a
+    month — so two months run to the END of April (行政程序法 §48-3), 2024-04-30.
+    (The engine used to answer 04-29, one day early.)"""
     r = calculate_deadline(_utc(2024, 2, 29), "TW", "2025.1")
-    # 2024-04-29 is a Monday; not a TW 2025 holiday key (different year, empty
+    # 2024-04-30 is a Tuesday; not a TW 2025 holiday key (different year, empty
     # 2024 calendar) -> stays a business day.
     sd = _stat_date(r)
-    assert sd == date(2024, 4, 29)
-    assert sd.weekday() == 0
+    assert sd == date(2024, 4, 30)
+    assert sd.weekday() == 1
 
 
 def test_deadline_can_land_on_feb_29():
@@ -588,7 +592,14 @@ FULL_KEYS = REQUIRED_KEYS | {
     "start_date",
     "start_date_basis",
     "period_applied",
+    "period_months",
+    "period_days",
     "assumptions",
+    "period_last_day",
+    "rest_days_skipped",
+    "uncovered_years",
+    "safe_deadline",
+    "no_deadline_reason",
     "rules_reviewed",
 }
 

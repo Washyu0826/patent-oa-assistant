@@ -1,0 +1,66 @@
+name: Web trial (GitHub Pages)
+
+# The public trial (frontend/src/trial): the notice page with two fictitious notices and
+# the answers a real run gave to them. Static files: no server, no model, no secret.
+# Published after CI succeeds on main, or by hand from main.
+#
+# Off until the repository is set up for it (nothing here runs otherwise):
+#   Settings > Pages > Source: GitHub Actions
+#   variable PUBLISH_TRIAL = true
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # The same guard as deploy-demo.yml: a fork's branch can be called main too.
+    if: >-
+      vars.PUBLISH_TRIAL == 'true' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The commit CI just passed, not whatever main points at by now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build:trial
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: frontend/dist-trial
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5

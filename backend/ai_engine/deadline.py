@@ -53,6 +53,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from backend.ai_engine import tw_notice
 from backend.shared.config import DATA_DIR, settings
 
 # calendar_version sentinel: pick each year's calendar automatically.
@@ -763,8 +764,13 @@ RULES: dict[str, JurisdictionRule] = {
         excludes_weekends=False,  # 週末算入；只有最後一日為假日才順延
         excludes_holidays=False,
         timezone_name="Asia/Taipei",
-        extension_days=30,
-        response_months=2,  # 二個月，依民法 §121 以月計算
+        # One extension, asked for before the deadline (施行細則 §6): +2 months for
+        # a domestic applicant (4 in total), +3 for a foreign one (6 in total).
+        # The periods after a refusal cannot be extended: 2 months to ask for
+        # re-examination (專利法 §48), 30 days to appeal a re-examination refusal
+        # (訴願法 §14). Which letter it is: backend/ai_engine/tw_notice.py.
+        extension_days=60,
+        response_months=2,  # 二個月，以月計算（專利法 §20、行政程序法 §48-3）
         # Q18: kept at 2 months (conservative); foreign applicants may have 3.
         start_event="service",
     ),
@@ -886,6 +892,34 @@ def add_calendar_months(d: date, months: int) -> date:
     y, m = d.year + total // 12, total % 12 + 1
     last = calendar.monthrange(y, m)[1]
     return date(y, m, min(d.day, last))
+
+
+def add_months_after_event(event: date, months: int) -> date:
+    """Last day of a ``months``-month period whose first day is ``event`` + 1.
+
+    TW 專利法 §20 (the first day is not counted) and 行政程序法 §48-3 (民法 §121-2
+    says the same): the period ends on the day BEFORE the day corresponding to its first day; when it
+    starts on the 1st of a month it runs to the END of the last month; when the
+    last month has no corresponding day it ends on that month's last day.
+
+    Same answer as ``add_calendar_months`` except after a month-end service in a
+    shorter month: served Feb 28 → first day Mar 1 → two full months → Apr 30
+    (``add_calendar_months`` says Apr 28). Found by reconciling every service
+    date of 2025-01..2026-10 against an independent implementation
+    (scripts/eval_deadline_tw.py)."""
+    first = event + timedelta(days=1)
+    if first.day == 1:
+        # A whole number of calendar months: end of the (months-1)-th month on.
+        last_month_first = add_calendar_months(first, months - 1)
+        return last_month_first.replace(
+            day=calendar.monthrange(last_month_first.year, last_month_first.month)[1]
+        )
+    total = first.month - 1 + months
+    y, m = first.year + total // 12, total % 12 + 1
+    last = calendar.monthrange(y, m)[1]
+    if first.day > last:  # no corresponding day in the last month
+        return date(y, m, last)
+    return date(y, m, first.day) - timedelta(days=1)
 
 
 _VERSION_RE = re.compile(r"^(\d{4})\.(\d+)$")
@@ -1023,6 +1057,13 @@ _SERVICE_LABEL_RE = re.compile(
 )
 
 
+def detect_tw_stated_months(oa_text: str | None) -> int | None:
+    """The response period printed on a TIPO letter, in months, or None (also
+    when the letter prints days; see ``tw_notice.printed_period``)."""
+    period = tw_notice.printed_period(oa_text)
+    return period.months if period else None
+
+
 def detect_cn_oa_sequence(oa_text: str | None) -> int | None:
     """``第一次/第二次…审查意见通知书`` -> 1/2/…; None when the text doesn't say."""
     if not oa_text:
@@ -1071,11 +1112,13 @@ def select_period(
     applicant_domestic: bool | None = None,
     oa_sequence: int | None = None,
     stated_months: int | None = None,
+    letter_period: tuple[tw_notice.Period, str] | None = None,
 ) -> tuple[int | None, int | None, str, list[str]]:
     """Return ``(months, days, label, assumptions)`` for the applicable period.
 
     Exactly one of months/days is set. Unknown facts resolve to the EARLIER
-    (safer) period and say so in ``assumptions``."""
+    (safer) period and say so in ``assumptions``. ``letter_period`` (TW): what the
+    letter itself settles, from ``tw_notice.period_for``."""
     rule = RULES[jurisdiction]
     notes: list[str] = []
     if rule.foreign_response_months:  # JP
@@ -1105,6 +1148,13 @@ def select_period(
             )
             return m, None, f"{m} months (sequence unknown; assumed 2nd+)", notes
         return m, None, f"{m} months (Office Action #{oa_sequence})", notes
+    if jurisdiction == "TW" and letter_period:
+        # Printed on the letter, or fixed by statute for this kind of letter —
+        # either way more reliable than any default.
+        period, basis = letter_period
+        why = "stated in the notice" if basis == "notice" else basis
+        amount = f"{period.months} months" if period.months else f"{period.days} days"
+        return period.months, period.days, f"{amount} ({why})", notes
     if jurisdiction == "TW":
         notes.append(
             "TW period kept at 2 months (conservative). Applicants without a domicile in "
@@ -1147,8 +1197,56 @@ def select_start_date(
     )
 
 
+def _no_deadline(
+    reason: str, note: str, calendar_version: str | None, *, received: datetime | None = None
+) -> dict:
+    """A reply without a date. Every consumer must cope with the four Nones; that
+    is cheaper than a date somebody relies on."""
+    return {
+        "received_date": received.isoformat() if received else None,
+        "statutory_deadline": None,
+        "recommended_internal_deadline": None,
+        "days_remaining": None,
+        "holiday_calendar_version": calendar_version or AUTO_CALENDAR,
+        "warnings": [f"⛔ {note}"],
+        "mailing_date": received.date().isoformat() if received else None,
+        "start_date": None,
+        "start_date_basis": "unknown",
+        "period_applied": None,
+        "period_months": None,
+        "period_days": None,
+        "assumptions": [note],
+        "period_last_day": None,
+        "rest_days_skipped": [],
+        "uncovered_years": [],
+        "safe_deadline": None,
+        "no_deadline_reason": reason,
+        "rules_reviewed": RULES_REVIEWED,
+    }
+
+
+def _no_start_date(calendar_version: str | None, *, from_service: bool) -> dict:
+    """Nothing to count from. "Today" is not a stand-in: any start later than the
+    real one gives a deadline that is too late, which is the one error that costs
+    the applicant the case."""
+    note = "No issue date could be read from the notice, so the deadline was NOT computed. " + (
+        "Enter the service date." if from_service else "Check the text for its mailing date."
+    )
+    return _no_deadline("no_start_date", note, calendar_version)
+
+
+def _period_end(jurisdiction: str, start: date, months: int | None, days: int | None) -> date:
+    """The day the period runs out, before any rest day moves it."""
+    if months and jurisdiction == "TW":
+        return add_months_after_event(start, months)  # 專利法 §20, 行政程序法 §48
+    if months:
+        return add_calendar_months(start, months)
+    # The day of the event is not counted, so N days end N days after it.
+    return start + timedelta(days=days)
+
+
 def calculate_deadline(
-    received_date: datetime,
+    received_date: datetime | None,
     jurisdiction: str = "TW",
     calendar_version: str | None = AUTO_CALENDAR,
     *,
@@ -1156,17 +1254,25 @@ def calculate_deadline(
     oa_sequence: int | None = None,
     service_date: date | None = None,
     oa_text: str | None = None,
+    known_period_only: bool = False,
 ) -> dict:
     """Returns dict with deadline info.
 
     ``received_date`` is the MAILING / issue date of the notice (what the OA
-    text prints). The period then runs from the rule's start event (Q19):
+    text prints), or None when the notice shows none: then only a service date
+    can start the period, and without one no deadline is returned.
+    The period runs from the rule's start event (Q19):
     an explicit ``service_date`` (or one labelled in ``oa_text``) for
     service-based jurisdictions, else a presumed service date (CN +15 days),
     else the mailing date with a warning. ``applicant_domestic`` (JP, Q16) and
     ``oa_sequence`` (CN, Q17; auto-detected from ``oa_text``) pick the period;
     unknown facts resolve to the EARLIER deadline and are listed in
     ``assumptions`` (and ``warnings``).
+
+    TW reads the period off the letter, else takes the one the statute fixes for
+    that kind of letter (``tw_notice``), else two months. ``known_period_only``
+    drops the last step: an applicant without an attorney cannot tell an assumed
+    period from a real one, and a letter this code does not know may give less.
 
     Q17 invariants:
       - Compute in case_tz, returns ISO with explicit offset.
@@ -1176,6 +1282,11 @@ def calculate_deadline(
     """
     if jurisdiction not in RULES:
         # Stub for unsupported jurisdictions
+        if known_period_only:
+            note = f"Jurisdiction {jurisdiction} has no rule here, so the deadline was NOT computed."
+            return _no_deadline("unknown_period", note, calendar_version, received=received_date)
+        if received_date is None:
+            return _no_start_date(calendar_version, from_service=False)
         return {
             "received_date": received_date.isoformat(),
             "statutory_deadline": (received_date + timedelta(days=60)).isoformat(),
@@ -1183,6 +1294,7 @@ def calculate_deadline(
             "days_remaining": 60,
             "holiday_calendar_version": calendar_version or AUTO_CALENDAR,
             "warnings": [f"Jurisdiction {jurisdiction} not yet implemented; using 60-day default."],
+            "period_days": 60,
             "rules_reviewed": RULES_REVIEWED,
         }
 
@@ -1192,7 +1304,7 @@ def calculate_deadline(
     # the hard-coded mirror; resolves to empty + a loud warning if the requested
     # version has no source at all (never a silently-wrong date).
     # Convert received date to case timezone, take the date part
-    received_local = received_date.astimezone(case_tz)
+    received_local = received_date.astimezone(case_tz) if received_date else None
     assumptions: list[str] = []
     stated_months = None
     if oa_sequence is None and rule.subsequent_response_months:
@@ -1201,31 +1313,53 @@ def calculate_deadline(
         stated_months = detect_cn_stated_months(oa_text)
         if stated_months is None:
             oa_sequence = detect_cn_oa_sequence(oa_text)
+    letter_period = None
+    appeal = False  # 訴願: other rules for rest days and for what counts as filed
+    if jurisdiction == "TW":
+        kind = tw_notice.notice_type(oa_text)
+        appeal = kind == "reexam_decision"
+        period, basis = tw_notice.period_for(oa_text, kind)
+        letter_period = (period, basis) if period else None
+        if known_period_only and letter_period is None:
+            return _no_deadline(
+                "unknown_period",
+                "The letter prints no period this code can read and is not of a kind whose period "
+                "the statute fixes, so the deadline was NOT computed. Read the letter itself.",
+                calendar_version,
+                received=received_local,
+            )
     if service_date is None and rule.start_event == "service":
         service_date = extract_service_date(oa_text)
-    if service_date is not None and service_date < received_local.date():
+    if received_local is None and (service_date is None or rule.start_event != "service"):
+        return _no_start_date(calendar_version, from_service=rule.start_event == "service")
+    if received_local and service_date is not None and service_date < received_local.date():
         assumptions.append(
             f"Service date {service_date} is before the mailing date "
             f"{received_local.date()} — ignored; check the dates."
         )
         service_date = None
     start_date, start_basis, start_notes = select_start_date(
-        jurisdiction, received_local.date(), service_date=service_date
+        jurisdiction,
+        received_local.date() if received_local else service_date,
+        service_date=service_date,
     )
     months, days, period_label, period_notes = select_period(
         jurisdiction,
         applicant_domestic=applicant_domestic,
         oa_sequence=oa_sequence,
         stated_months=stated_months,
+        letter_period=letter_period,
     )
     assumptions += start_notes + period_notes
-    if months:
-        raw_deadline_date = add_calendar_months(start_date, months)
-    else:
-        raw_deadline_date = start_date + timedelta(days=days)
+    if appeal:
+        assumptions.append(
+            "訴願 is filed on the day the authority RECEIVES it (訴願法 §14-3): the postmark does "
+            "not count. Travel time (§16) may extend the period; it is not added here."
+        )
+    raw_deadline_date = _period_end(jurisdiction, start_date, months, days)
     # "auto" picks each needed year's calendar; +1 year so a roll-forward
     # across New Year still sees next year's holidays.
-    years = range(received_local.year, raw_deadline_date.year + 2)
+    years = range((received_local or start_date).year, raw_deadline_date.year + 2)
     requested_version = calendar_version
     holidays, calendar_version, calendar_missing = resolve_calendar(
         jurisdiction, requested_version, years
@@ -1235,6 +1369,19 @@ def calculate_deadline(
     # Roll forward if last day is weekend/holiday (a 调休 working weekend is not)
     final_deadline_date = _next_business_day(raw_deadline_date, holidays, workdays)
     rolled = final_deadline_date != raw_deadline_date
+    skipped = [
+        raw_deadline_date + timedelta(days=i)
+        for i in range((final_deadline_date - raw_deadline_date).days)
+    ]
+    # Counted from the letter's own date instead of the service date somebody
+    # typed. Service never precedes issue, so this day is safe whatever the true
+    # service date was; the earlier start is covered by the loaded years.
+    safe_deadline = None
+    if start_basis == "service_date" and received_local:
+        from_issue = _period_end(jurisdiction, received_local.date(), months, days)
+        from_issue = _next_business_day(from_issue, holidays, workdays)
+        if from_issue < final_deadline_date:
+            safe_deadline = from_issue
 
     # Year-boundary guard. The loaded calendar version is keyed to a year
     # (e.g. "2025.1" covers 2025). When the statutory deadline lands in — OR
@@ -1246,9 +1393,7 @@ def calculate_deadline(
     # calendar. (Checking only the raw year missed the case where the roll
     # itself crosses the boundary — e.g. JP 12/31 rolling onto 1/1.)
     loaded_years = {h.year for h in holidays}
-    deadline_year_covered = (
-        raw_deadline_date.year in loaded_years and final_deadline_date.year in loaded_years
-    )
+    uncovered = sorted({raw_deadline_date.year, final_deadline_date.year} - loaded_years)
 
     # Recommended internal deadline = ~7 days earlier. Roll BACKWARD to the
     # previous business day — rolling forward (the old behaviour) could land
@@ -1273,10 +1418,9 @@ def calculate_deadline(
             f"loaded (no JSON file, no fallback). Computed against an EMPTY "
             f"holiday set — VERIFY this deadline manually; it may be wrong."
         )
-    elif not deadline_year_covered:
+    elif uncovered:
         # Deadline lands in / rolled into a year the loaded calendar doesn't
         # cover. Name the uncovered year(s) explicitly.
-        uncovered = sorted({raw_deadline_date.year, final_deadline_date.year} - loaded_years)
         years_str = ", ".join(str(y) for y in uncovered)
         warnings.append(
             f"⚠️  Statutory deadline involves year(s) {years_str}, but the loaded "
@@ -1289,6 +1433,12 @@ def calculate_deadline(
             f"Statutory deadline rolled from {raw_deadline_date} (weekend/holiday) "
             f"to {final_deadline_date}."
         )
+        # 訴願法 §17 sends appeals to the Civil Code, which has no such half day.
+        if jurisdiction == "TW" and not appeal and raw_deadline_date.weekday() == 5:
+            warnings.append(
+                "行政程序法 §48-4: a period that runs out on a Saturday ends on the following "
+                "Monday MORNING. TIPO counts the whole next working day; file before noon."
+            )
     if days_remaining < 14:
         warnings.append(f"⚠️  Only {days_remaining} days remaining — escalate immediately.")
     if days_remaining < 0:
@@ -1298,24 +1448,29 @@ def calculate_deadline(
     warnings.extend(f"ℹ️  {a}" for a in assumptions)
 
     # NOTE: the returned dict's keys are constrained to the wire model
-    # (backend.shared.models.DeadlineInfo, which forbids extras). The structured
-    # flags (calendar_missing / deadline_year_covered) are surfaced via the
-    # human-readable `warnings` list above, and are also queryable out-of-band
-    # via calendar_is_missing() / deadline_year_is_covered() for callers/tests
-    # that need to branch without string-matching.
+    # (backend.shared.models.DeadlineInfo, which forbids extras). `uncovered_years`
+    # lets a page say "no calendar for 2028" in its own words; calendar_is_missing()
+    # and deadline_year_is_covered() answer the same question out-of-band.
     return {
-        "received_date": received_local.isoformat(),
+        "received_date": received_local.isoformat() if received_local else None,
         "statutory_deadline": statutory_dt.isoformat(),
         "recommended_internal_deadline": recommended_dt.isoformat(),
         "days_remaining": days_remaining,
         "holiday_calendar_version": calendar_version,
         "warnings": warnings,
         # Q19 transparency: which date the period actually ran from.
-        "mailing_date": received_local.date().isoformat(),
+        "mailing_date": received_local.date().isoformat() if received_local else None,
         "start_date": start_date.isoformat(),
         "start_date_basis": start_basis,
         "period_applied": period_label,
+        "period_months": months,
+        "period_days": days,
         "assumptions": assumptions,
+        "period_last_day": raw_deadline_date.isoformat(),
+        "rest_days_skipped": [{"date": d.isoformat(), "name": holidays.get(d, "")} for d in skipped],
+        "uncovered_years": uncovered,
+        "safe_deadline": safe_deadline.isoformat() if safe_deadline else None,
+        "no_deadline_reason": None,
         "rules_reviewed": RULES_REVIEWED,  # Q21
     }
 

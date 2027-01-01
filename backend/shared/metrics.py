@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import math
 import os
+import sys
 import threading
 from collections.abc import Iterable, Sequence
 
@@ -412,6 +413,41 @@ ANALYZE_STAGE_DURATION = REGISTRY.register(
         "Duration of one analysis stage call (gateway side), by stage, LLM mode and outcome.",
         labels=("stage", "backend", "outcome"),
         buckets=REQUEST_LATENCY_BUCKETS,
+    )
+)
+# The applicant's explanation, measured where the reader waits: until it is the notice's
+# turn at the model, until the first plain sentence, until the end. The rules' answer
+# (deadline, objections) does not wait and is not in here.
+EXPLAIN_SECONDS = REGISTRY.register(
+    Histogram(
+        "explain_seconds",
+        "Seconds from the request for an explanation until: turn | first_sentence | end.",
+        labels=("until",),
+        buckets=(*REQUEST_LATENCY_BUCKETS, 900.0, 1800.0),
+    )
+)
+EXPLAIN_TURNED_AWAY = REGISTRY.register(
+    Counter(
+        "explain_turned_away_total",
+        "Notices the model was not asked about because the line was full.",
+    )
+)
+
+
+def _line_rows() -> Iterable[tuple[dict[str, str], float]]:
+    """The line lives in the AI Engine; in the gateway's process there is none."""
+    module = sys.modules.get("backend.ai_engine.model_queue")
+    if module is None:
+        return []
+    line = module.LINE
+    return [({"state": "waiting"}, line.waiting), ({"state": "open"}, len(line))]
+
+
+EXPLAIN_NOTICES = REGISTRY.register(
+    Gauge(
+        "explain_notices",
+        "Notices being explained right now: open, and of those the ones waiting for a turn.",
+        collect=_line_rows,
     )
 )
 LLM_ERRORS = REGISTRY.register(

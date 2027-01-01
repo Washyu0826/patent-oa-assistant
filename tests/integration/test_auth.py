@@ -290,6 +290,25 @@ def test_ai_engine_mock_mode_empty_token_permits(ai_engine_client, monkeypatch):
 # ---------------------------------------------------------------------------
 
 
+def test_a_misspelt_model_setting_refuses_boot():
+    """ "Local" is not "local": without this the stand-in of the tests would answer, and its
+    canned sentences would be read as an answer about the notice."""
+    from backend.shared import config
+
+    ask = "import backend.shared.config as c; print(c.settings.LLM_MODE)"
+    env = {k: os.environ.get(k, "") for k in ("PATH", "SYSTEMROOT")} | {
+        "JWT_SECRET": "x" * 40, "INTERNAL_TOKEN": "y" * 40, "AUDIT_HMAC_KEY": "z" * 40, "PYTHONIOENCODING": "utf-8",
+        "OIDC_ENABLED": "false", "SAML_ENABLED": "false",
+    }  # fmt: skip
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    for mode, starts in {"local": True, "mock": True, "Local": False, "ollama": False, "": False}.items():
+        got = subprocess.run(
+            [sys.executable, "-c", ask], env=env | {"LLM_MODE": mode}, capture_output=True, encoding="utf-8", cwd=root, timeout=30
+        )
+        assert (got.returncode == 0) is starts, (mode, got.stderr[-400:])
+        assert starts or ", ".join(config.LLM_MODES) in got.stderr
+
+
 def test_jwt_secret_placeholder_refuses_boot(tmp_path):
     """Importing `backend.shared.config` with the published placeholder in
     JWT_SECRET and NO PYTEST_CURRENT_TEST in the env must raise RuntimeError.

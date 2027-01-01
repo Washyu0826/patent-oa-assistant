@@ -2,10 +2,10 @@
 
 Two distinct enforcement layers:
 
-1. ``max_body_size_middleware`` reads ``Content-Length`` BEFORE any body
+1. The middleware ``_BodyLimit`` reads ``Content-Length`` BEFORE any body
    bytes are parsed and 413s anything over ``settings.MAX_BODY_BYTES``
-   (default 100MB). This protects memory — a 1GB JSON POST is rejected
-   without ever being buffered.
+   (default 100MB); a body that says nothing about its length is counted while
+   it comes in. This protects memory — a 1GB JSON POST is never buffered.
 
 2. ``Field(..., max_length=N)`` on each Pydantic schema rejects bodies
    that fit under the byte cap but contain a per-field string above the
@@ -62,6 +62,34 @@ def test_analyze_oversize_body_returns_413_via_middleware(gateway_client, alice_
     # test_headers.py — repeat the assertion here so a regression in
     # middleware ordering surfaces in two places).
     assert "X-Frame-Options" in resp.headers, dict(resp.headers)
+
+
+def test_a_body_that_hides_its_length_is_cut_off_while_it_comes_in(
+    gateway_client, alice_token, monkeypatch
+):
+    """``Transfer-Encoding: chunked`` has no Content-Length to go by."""
+    monkeypatch.setattr(cfg.settings, "MAX_BODY_BYTES", 4 * 1024)
+    read = 0
+
+    def endless():
+        nonlocal read
+        while read < 5_000:
+            read += 1
+            yield b"x" * 1024
+
+    for path in ("/v1/auth/login", "/v1/oa/analyze", "/v1/oa/upload"):
+        read = 0
+        resp = gateway_client.post(
+            path,
+            headers={
+                "Authorization": f"Bearer {alice_token}",
+                "X-Case-Id": _ALICE_CASE,
+                "Content-Type": "multipart/form-data; boundary=b" if "upload" in path else "application/json",
+            },
+            content=endless(),
+        )
+        assert resp.status_code == 413, (path, resp.text)
+        assert "exceeds limit" in resp.json()["detail"], path
 
 
 def test_health_get_with_no_body_is_unaffected_by_cap(gateway_client, monkeypatch):

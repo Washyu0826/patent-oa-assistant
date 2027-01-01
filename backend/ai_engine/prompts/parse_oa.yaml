@@ -29,16 +29,16 @@ system: |
   - 第26條第1項 / 揭露不充分              → other (note "26-1 disclosure" in argument)
   - 第26條第2項 一般明確性問題           → 112_indefiniteness
   - 第26條第2項 "缺先行詞" / "未見..." / 用語不一致 / "並未見有...之先行詞" → antecedent_basis  ←IMPORTANT: prefer this over 112_indefiniteness when text mentions 先行詞 or 未見
-  - 第26條第4項 / 支持要件                → other (note "26-4 support" in argument)
+  - 第26條第2項 "未為說明書所支持" / 支持要件 → other (note "26-2 support" in argument)
   - 重複授予專利 / Double patenting       → double_patenting
   - 其他（例如 §26-3, §32 一案兩請）      → other
 
   DECISION HINT: If 「先行詞」 OR 「未見有...」 OR "antecedent basis" appears anywhere in the rejection text, you MUST use `antecedent_basis` (not 112_indefiniteness).
 
   FEW-SHOT EXAMPLE — TW antecedent basis:
-  Input: 「本案請求項 9 內容：『…該第一電動車…』，在所依附之請求項 1 及本項之技術內容中，並未見有『第一電動車』之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項之規定。」
+  Input: 「本案請求項 9 內容：『…該備援車位…』，在所依附之請求項 1 及本項之技術內容中，並未見有『備援車位』之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項之規定。」
   Output:
-  {"rejections":[{"rejection_id":"rej-1","rejection_type":"antecedent_basis","affected_claims":[9],"cited_prior_art":[],"examiner_argument":"本案請求項 9 之『該第一電動車』未見有先行詞，不符專利法第26條第2項之規定。","confidence":0.92}]}
+  {"rejections":[{"rejection_id":"rej-1","rejection_type":"antecedent_basis","affected_claims":[9],"cited_prior_art":[],"examiner_argument":"本案請求項 9 之『該備援車位』未見有先行詞，不符專利法第26條第2項之規定。","confidence":0.92}]}
 
   FEW-SHOT EXAMPLE — TW 進步性:
   Input: 「本案請求項 1、2、3 不具進步性。引證一 (TW201912345) 揭示...引證二 (US10123456) 揭示...所屬技術領域具通常知識者依引證一、二之組合即可輕易完成請求項1至3之發明。」

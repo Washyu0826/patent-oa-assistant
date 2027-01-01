@@ -40,6 +40,7 @@ Design choices that map onto production
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -83,16 +84,39 @@ def _mapping_db_path() -> Path:
     return Path(_cfg().MAPPING_DB_PATH)
 
 
-def _patent_db_path() -> Path | None:
-    """PATENT_DB_PATH may not exist in a fresh checkout (RAG is in-memory in the
-    POC). Returns the configured path regardless; the snapshot skips it when the
-    file is absent."""
-    p = getattr(_cfg(), "PATENT_DB_PATH", None)
-    return Path(p) if p else None
+# What a backup set holds: the name inside the set -> the setting that says where the
+# service keeps it. A restore goes back under the SERVICE's name. The set calls the
+# masking map mapping.db and the service opens redaction_mapping.db: a restore that
+# kept the set's name reported ok while the service went on with an empty map.
+#
+# The outbox comes first: a row replayed while the snapshot runs is then in the set
+# twice instead of not at all.
+_STORES = {
+    "audit_outbox.jsonl": "AUDIT_OUTBOX_PATH",
+    "audit.db": "AUDIT_DB_PATH",
+    "mapping.db": "MAPPING_DB_PATH",
+    "patent.db": "PATENT_DB_PATH",
+    "case_summaries.db": "CASE_SUMMARY_DB_PATH",
+    "accounts.db": "ACCOUNTS_DB_PATH",
+    "case_registry.json": "CASE_REGISTRY_PATH",
+    "tenant_dicts": "TENANT_DICTS_DIR",
+    "audit_archive": "AUDIT_ARCHIVE_DIR",
+}
 
 
-def _archive_dir() -> Path:
-    return Path(_cfg().AUDIT_ARCHIVE_DIR)
+def _live_path(store: str) -> Path | None:
+    """Where the service keeps this store; None for a name this version does not know."""
+    cfg, setting = _cfg(), _STORES.get(store, "")
+    value = getattr(cfg, setting, None) or getattr(cfg.settings, setting, None)
+    return Path(value) if value else None
+
+
+def _restored_name(rel: str) -> str:
+    """The place in the data folder of a file of a backup set."""
+    store, _, rest = rel.partition("/")
+    live = _live_path(store)
+    name = live.name if live else store
+    return f"{name}/{rest}" if rest else name
 
 
 # ---------------------------------------------------------------------------
@@ -159,13 +183,9 @@ def _timestamp_id(now_iso: str | None) -> tuple[str, str]:
 def snapshot(now_iso: str | None = None, prune_keep: int | None = None) -> dict:
     """Back up every stateful store into a timestamped backup set.
 
-    Stores captured:
-      * ``AUDIT_DB_PATH``       (SQLite — online backup)
-      * ``MAPPING_DB_PATH``     (SQLite — online backup)
-      * ``PATENT_DB_PATH``      (SQLite — online backup; skipped if absent)
-      * ``AUDIT_ARCHIVE_DIR``   (WORM segment tree — copied file-by-file; these
-                                 are already-sealed immutable files, so a plain
-                                 copy is consistent)
+    ``_STORES`` lists them. SQLite files go through the online backup API; the WORM
+    segments, the case registry and the masking dictionaries are copied as files. A
+    store that does not exist yet is skipped.
 
     Writes ``<BACKUP_DIR>/<backup_id>/manifest.json`` recording, per file:
     relative path, size, sha256 — plus ``backup_id``, ``created_at``, and the
@@ -193,34 +213,21 @@ def snapshot(now_iso: str | None = None, prune_keep: int | None = None) -> dict:
             }
         )
 
-    # --- SQLite stores via the online backup API ---
-    db_targets = [
-        ("audit.db", _audit_db_path()),
-        ("mapping.db", _mapping_db_path()),
-    ]
-    patent = _patent_db_path()
-    if patent is not None:
-        db_targets.append(("patent.db", patent))
-
-    for rel, src in db_targets:
-        if src is None or not src.exists():
-            continue  # store not materialised yet (fresh checkout / in-memory)
-        dst = dest_root / rel
-        _sqlite_online_backup(src, dst)
-        _record(rel, dst)
-
-    # --- WORM audit-archive tree (already-immutable sealed segments) ---
-    arc = _archive_dir()
-    if arc.exists():
-        arc_dest_base = dest_root / "audit_archive"
-        for src_file in sorted(arc.rglob("*")):
-            if not src_file.is_file():
-                continue
-            rel_inside = src_file.relative_to(arc)
-            dst_file = arc_dest_base / rel_inside
-            dst_file.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src_file, dst_file)
-            _record(f"audit_archive/{rel_inside.as_posix()}", dst_file)
+    for store in _STORES:
+        live = _live_path(store)
+        if live is None or not live.exists():
+            continue  # not materialised yet (fresh checkout / in-memory)
+        if store.endswith(".db"):
+            _sqlite_online_backup(live, dest_root / store)
+            _record(store, dest_root / store)
+            continue
+        for src in sorted(live.rglob("*")) if live.is_dir() else [live]:
+            if src.is_file():
+                rel = f"{store}/{src.relative_to(live).as_posix()}" if live.is_dir() else store
+                dst = dest_root / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+                _record(rel, dst)
 
     manifest = {
         "backup_id": backup_id,
@@ -243,13 +250,22 @@ def snapshot(now_iso: str | None = None, prune_keep: int | None = None) -> dict:
     out = dict(manifest)
     out["backup_path"] = str(dest_root)
     out["file_count"] = len(files)
+    out["ok"] = any(f["path"] == "audit.db" for f in files)
+    if not out["ok"]:
+        out["error"] = (
+            "the audit log is in Postgres and NOT in this snapshot; dump it with pg_dump"
+            if _cfg().settings.AUDIT_BACKEND == "postgres"
+            else f"no audit log at {_audit_db_path()}: wrong folder or settings, or a service that never ran"
+        )
 
     # Retention: snapshot-then-sweep. Runs only when the caller opted in; the
     # just-written set is the newest, so it always survives its own prune
     # (keep >= 1). keep == 0 would delete everything including this snapshot —
     # we treat that as a no-op here to avoid a surprising self-delete; an
     # operator who really wants to clear all backups calls prune(0) directly.
-    if prune_keep is not None and prune_keep >= 1:
+    # Nor does a set without the audit log push out older, complete ones: a schedule
+    # that looks in the wrong folder would have replaced them all within a week.
+    if prune_keep is not None and prune_keep >= 1 and out["ok"]:
         out["prune"] = prune(prune_keep)
     return out
 
@@ -337,13 +353,13 @@ def _load_manifest(backup_id: str) -> tuple[dict, Path]:
 def restore(backup_id: str, target_dir: str | Path) -> dict:
     """Restore a snapshot into ``target_dir``, verifying every file's sha256.
 
-    Each file recorded in the manifest is copied into ``target_dir`` (preserving
-    the relative layout), then re-hashed and compared to the manifest sha256.
-    Any missing file or hash mismatch is reported as an anomaly (bit-rot /
+    Each file recorded in the manifest is copied into ``target_dir`` under the name
+    the service opens (``_STORES``), then re-hashed and compared to the manifest
+    sha256. Any missing file or hash mismatch is reported as an anomaly (bit-rot /
     tamper detection) — we never silently restore a corrupted backup.
 
-    Returns ``{backup_id, target_dir, files_verified, ok, anomalies:[...],
-    removed_journals:[...]}``. ``ok`` is True only when every file was present
+    Returns ``{backup_id, target_dir, files_verified, files_total, ok, anomalies:[...],
+    restored: [...], removed_journals:[...]}``. ``ok`` is True only when every file was present
     and hash-matched. ``removed_journals`` lists stale SQLite -wal / -shm /
     -journal files deleted next to restored databases (stop the service
     before restoring — a running instance would recreate them).
@@ -354,16 +370,18 @@ def restore(backup_id: str, target_dir: str | Path) -> dict:
 
     anomalies: list[dict[str, Any]] = []
     removed_journals: list[str] = []
+    restored: list[str] = []
     files_verified = 0
 
-    for entry in manifest.get("files", []):
+    for entry in manifest["files"]:
         rel = entry["path"]
         expected = entry["sha256"]
         src = backup_root / rel
         if not src.exists():
             anomalies.append({"type": "missing_backup_file", "path": rel, "source": str(src)})
             continue
-        dst = target / rel
+        name = _restored_name(rel)
+        dst = target / name
         dst.parent.mkdir(parents=True, exist_ok=True)
         if dst.suffix == ".db":
             # A crashed instance leaves -wal / -shm (WAL, e.g. the audit db)
@@ -374,8 +392,9 @@ def restore(backup_id: str, target_dir: str | Path) -> dict:
                 stale = dst.with_name(dst.name + side)
                 if stale.exists():
                     stale.unlink()
-                    removed_journals.append(f"{rel}{side}")
+                    removed_journals.append(f"{name}{side}")
         shutil.copy2(src, dst)
+        restored.append(name)
 
         actual = _sha256_file(dst)
         if actual != expected:
@@ -394,8 +413,10 @@ def restore(backup_id: str, target_dir: str | Path) -> dict:
         "backup_id": backup_id,
         "target_dir": str(target),
         "files_verified": files_verified,
+        "files_total": len(manifest["files"]),
         "ok": len(anomalies) == 0,
         "anomalies": anomalies,
+        "restored": restored,
         "removed_journals": removed_journals,
     }
 
@@ -403,97 +424,130 @@ def restore(backup_id: str, target_dir: str | Path) -> dict:
 # ---------------------------------------------------------------------------
 # DR drill — the headline feature.
 # ---------------------------------------------------------------------------
-def _restored_audit_db(target: Path) -> Path | None:
-    p = target / "audit.db"
+def _restored_db(target: Path, store: str) -> Path | None:
+    p = target / _restored_name(store)
     return p if p.exists() else None
 
 
-def drill(now_iso: str | None = None) -> dict:
-    """Quarterly DR drill: snapshot live stores → restore → verify.
+def _read_back_mapping(db: Path | None) -> dict[str, int]:
+    """How much of a restored masking map can be turned back into the originals with
+    the key in use. The key is not in the backup: with another one every row is there,
+    every hash matches, and not one name comes back."""
+    from backend.gateway import masking
 
-    Two independent proofs:
+    if db is None:
+        return {"rows": 0, "unreadable": 0}
+    conn = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
+    try:
+        rows = conn.execute("SELECT tenant_id, original FROM mappings").fetchall()
+    finally:
+        conn.close()
+    unreadable = 0
+    for tenant_id, stored in rows:
+        try:
+            masking._tenant_fernet(tenant_id).decrypt(stored.encode("ascii"))
+        except (masking.InvalidToken, ValueError):
+            unreadable += 1
+    return {"rows": len(rows), "unreadable": unreadable}
 
-    1. **Byte integrity** — every restored file's sha256 matches the manifest
-       (delegates to :func:`restore`).
-    2. **Audit chain integrity AFTER restore** — the restored ``audit.db`` is
-       opened with a fresh :class:`audit.AuditWriter` and run through
-       ``verify_global_chain``. ``chain_intact`` is True only when that walk
-       finds ZERO broken rows. This proves the backup is not merely the right
-       bytes but a VALID, tamper-evident audit log that survives a restore.
 
-    Returns a structured drill report::
+def newest() -> tuple[str, datetime] | None:
+    """The newest set on the disk that holds the audit log, and when it was made."""
+    for backup_id in reversed(list_backups()):
+        try:
+            manifest, _ = _load_manifest(backup_id)
+        except (OSError, ValueError):
+            continue  # the disk filled up, or came loose, while it was written
+        if any(f["path"] == "audit.db" for f in manifest["files"]):
+            return backup_id, datetime.fromisoformat(manifest["created_at"])
+    return None
 
-        {
-          "backup_id", "created_at",
-          "files_verified", "files_total",
-          "chain_intact", "chain": {...verify_global_chain output...},
-          "rows", "rpo_estimate_seconds",
-          "ok"  # True iff bytes verified AND chain intact
-        }
 
-    ``rpo_estimate_seconds`` is the age of the snapshot at drill time — the
-    realised recovery-point for THIS drill (production target: < 300s).
+def trail_was_cut(backup_id: str) -> bool:
+    """Is the last audit row of this set gone from the trail in use?
+
+    The chain shows a row that was changed, or taken out of the middle. When the newest rows
+    are cut off, what is left is a valid chain: only somebody who has seen them can tell.
+    """
+    kept, live = _backup_dir() / backup_id / "audit.db", _audit_db_path()
+    with contextlib.closing(sqlite3.connect(f"{kept.resolve().as_uri()}?immutable=1", uri=True)) as db:
+        last = db.execute("SELECT audit_id, row_hash FROM audit ORDER BY rowid DESC LIMIT 1").fetchone()
+    if last is None or not live.exists():
+        return last is not None
+    with contextlib.closing(sqlite3.connect(f"{live.resolve().as_uri()}?mode=ro", uri=True)) as db:
+        return db.execute("SELECT 1 FROM audit WHERE audit_id = ? AND row_hash = ?", last).fetchone() is None
+
+
+def prove(backup_id: str) -> dict:
+    """Restore a set into a throwaway folder and read it back. Three independent proofs:
+
+    1. **Bytes**: every restored file has the sha256 of the manifest (:func:`restore`).
+    2. **Audit chain**: the restored ``audit.db`` is opened by a fresh
+       :class:`audit.AuditWriter` and walked with ``verify_global_chain``.
+       ``chain_intact`` is True only when that walk finds ZERO broken rows: not merely
+       the right bytes but a VALID, tamper-evident log that survives a restore.
+    3. **Masking map**: every restored row is decrypted with the key in use.
+
+    Returns ``files_verified``, ``files_total``, ``anomalies``, ``chain_intact``,
+    ``chain``, ``rows``, ``mapping`` ({"rows", "unreadable"}) and ``ok`` (all three).
     """
     from backend.gateway import audit
 
-    snap = snapshot(now_iso=now_iso)
-    backup_id = snap["backup_id"]
-    files_total = snap["file_count"]
-
     tmp_root = Path(tempfile.mkdtemp(prefix=f"drill-{backup_id}-"))
-    chain_intact = False
-    chain_report: dict[str, Any] = {}
-    rows = 0
     try:
-        restore_result = restore(backup_id, tmp_root)
-        files_verified = restore_result["files_verified"]
-        bytes_ok = restore_result["ok"]
-
-        restored_audit = _restored_audit_db(tmp_root)
-        if restored_audit is not None:
-            # Fresh writer bound to the RESTORED db file (never the live
-            # singleton) so the chain walk reads the recovered copy.
+        restored = restore(backup_id, tmp_root)
+        restored_audit = _restored_db(tmp_root, "audit.db")
+        chain: dict[str, Any] = {}
+        chain_intact = False
+        mapping = {"rows": 0, "unreadable": 0}
+        if not restored["ok"]:
+            chain = {"reason": "damaged_backup"}  # SQLite would stumble over it
+        elif restored_audit is None:
+            # Nothing to prove: not intact, so that a missing audit log is loud.
+            chain = {"reason": "no_audit_db_in_backup"}
+        else:
+            mapping = _read_back_mapping(_restored_db(tmp_root, "mapping.db"))
+            # A fresh writer on the RESTORED file, never the live singleton.
             verifier = audit.AuditWriter(path=restored_audit)
             try:
-                chain_report = verifier.verify_global_chain()
+                chain = verifier.verify_global_chain()
             finally:
                 # Both connections: the read one (M-13) also holds the file,
                 # and on Windows an open file survives rmtree(ignore_errors)
                 # — the restored audit.db was left in %TEMP% (review W2-A4).
                 verifier.close()
-            broken = chain_report.get("broken", [])
-            rows = int(chain_report.get("verified", 0))
-            chain_intact = (len(broken) == 0) and rows >= 0
-            # If there are zero rows the chain is vacuously intact; still mark
-            # True so an empty-but-valid audit log doesn't fail the drill.
-        else:
-            # No audit DB restored at all → there's nothing to prove; treat as
-            # not-intact so the drill flags the missing audit store loudly.
-            chain_intact = False
-            chain_report = {"reason": "no_audit_db_in_backup"}
+            # No rows at all: an empty log is a valid log.
+            chain_intact = not chain.get("broken")
     finally:
         shutil.rmtree(tmp_root, ignore_errors=True)
-
-    # RPO estimate: how stale is this recovery point right now?
-    rpo_seconds: float | None = None
-    try:
-        created = datetime.fromisoformat(snap["created_at"])
-        if created.tzinfo is None:
-            created = created.replace(tzinfo=UTC)
-        rpo_seconds = max(0.0, (datetime.now(UTC) - created).total_seconds())
-    except (ValueError, KeyError):
-        rpo_seconds = None
-
     return {
-        "backup_id": backup_id,
-        "created_at": snap.get("created_at"),
-        "files_verified": files_verified,
-        "files_total": files_total,
+        "files_verified": restored["files_verified"],
+        "files_total": restored["files_total"],
+        "anomalies": restored["anomalies"],
         "chain_intact": chain_intact,
-        "chain": chain_report,
-        "rows": rows,
-        "rpo_estimate_seconds": rpo_seconds,
-        "ok": bool(bytes_ok and chain_intact),
+        "chain": chain,
+        "rows": int(chain.get("verified", 0)),
+        "mapping": mapping,
+        "ok": bool(restored["ok"] and chain_intact and not mapping["unreadable"]),
+    }
+
+
+def drill(now_iso: str | None = None) -> dict:
+    """DR drill: snapshot the live stores and :func:`prove` that the set can be restored.
+
+    ``rpo_estimate_seconds`` is the age of the snapshot at drill time — the realised
+    recovery point for THIS drill.
+    """
+    snap = snapshot(now_iso=now_iso)
+    proof = prove(snap["backup_id"])
+    created = datetime.fromisoformat(snap["created_at"])
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=UTC)
+    return {
+        "backup_id": snap["backup_id"],
+        "created_at": snap["created_at"],
+        **proof,
+        "rpo_estimate_seconds": max(0.0, (datetime.now(UTC) - created).total_seconds()),
     }
 
 
@@ -843,6 +897,13 @@ def _main(argv: list[str]) -> int:
         result = restore(argv[2], argv[3])
     elif cmd == "drill":
         result = drill()
+    elif cmd == "prove":
+        # prove [backup_id]: can this set be restored? The newest one by default.
+        found = newest()
+        if len(argv) < 3 and found is None:
+            print(f"no backup in {_backup_dir()}", file=sys.stderr)
+            return 1
+        result = prove(argv[2] if len(argv) > 2 else found[0])
     elif cmd == "erase":
         if len(argv) < 3:
             print(
@@ -867,14 +928,14 @@ def _main(argv: list[str]) -> int:
         print(
             f"unknown command {cmd!r}. usage: python -m backend.gateway.backup "
             f"snapshot [--keep N]|list|prune <keep_n>|restore <id> <dir>|"
-            f"drill|erase <user_id> [--dry-run]|"
+            f"prove [id]|drill|erase <user_id> [--dry-run]|"
             f"erase-subject <tenant_id> --value V [--value V ...] [--dry-run]",
             file=sys.stderr,
         )
         return 2
 
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True, default=str))
-    return 0
+    return 0 if result.get("ok", True) else 1
 
 
 if __name__ == "__main__":

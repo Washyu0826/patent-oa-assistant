@@ -7,6 +7,12 @@
 
 const DEFAULT_LOCALE = 'zh-TW';
 
+/** The calendar day of `date` where the reader is, as YYYY-MM-DD. */
+export function isoDay(date) {
+  const two = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
 /** Coerce a Date | number | ISO-string into a valid Date, or null. */
 function toDate(value) {
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;

@@ -1,0 +1,2070 @@
+{
+ "measured_on": "2027-01-01",
+ "what": "The comparison table on 36 fictitious notices whose tables nobody had looked at: the 26 of data/eval/layout_notices.json and the 10 of data/eval/unseen_notices.json, 349 groups of claims. The rules of the table had been written with the 8 notices of data/eval/comparison_notices.json.",
+ "how": "gemma4:12b-it-qat was asked once for every group; its answers were put through the rules as they were in the morning and as they are now. There is no answer key. Samples were drawn at random and read next to the examiner's sentence by the AI that wrote the rules: not by a second reader, and not by a person.",
+ "before": {
+  "cells_shown": 383,
+  "cells_taken_out": 611,
+  "groups_with_any_row": 184,
+  "groups_with_nothing_at_all": 82,
+  "what_the_page_said": "a dash, which reads as: the notice does not mention it; and the number of cells taken out",
+  "sample_of_those_taken_out": {
+   "read": 45,
+   "right": 32,
+   "arguable": 6,
+   "wrong": 7,
+   "cells": [
+    {
+     "notice": "corrugated-inkjet",
+     "feature": "偵測漏噴之噴嘴",
+     "document": 0,
+     "has": true,
+     "sentence": "然漏噴所造成之白線,於同一影像中即可看出,將該攝影機兼供偵測漏噴,無須更動設備。",
+     "read": "right"
+    },
+    {
+     "notice": "walker-auto-brake",
+     "feature": "於使用者就座時鎖定後輪",
+     "document": 2,
+     "has": false,
+     "sentence": "引證1、2均無座墊壓力感測器,引證3說明書第[0020]段則揭示輪椅之座墊內設有壓力感測器,於使用者離座時鎖定車輪。",
+     "read": "arguable"
+    },
+    {
+     "notice": "oyster-shell-brick",
+     "feature": "噴塗矽烷防水劑",
+     "document": 0,
+     "has": true,
+     "sentence": "然矽烷防水劑為市售常用之建材撥水劑,以之取代壓克力防水漆,僅為已知材料之替換。",
+     "read": "right"
+    },
+    {
+     "notice": "cylinder-stair-cart",
+     "feature": "托板樞設於車架底端",
+     "document": 1,
+     "has": true,
+     "sentence": "引證1第5圖及說明書第[0021]段已載明承載板12係以銷軸14樞接於桿架10底端,不使用時可向上翻摺而貼靠桿架,是本項所附加者亦見於引證1,本項不具新穎性。",
+     "read": "right"
+    },
+    {
+     "notice": "hammock-stand",
+     "feature": "斜撐桿展開後與地面之夾角為55至65度",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項2限定斜撐桿展開後與地面之夾角為55至65度,而引證1第[0016]段之斜桿係以六十度撐開,恰在其間。",
+     "read": "right"
+    },
+    {
+     "notice": "suspension-seatpost",
+     "feature": "上管之行程定為三十五至五十公厘",
+     "document": 0,
+     "has": true,
+     "sentence": "請求項4將上管之行程定為三十五至五十公厘,引證一之行程為三十公厘,雖短於請求項4之下限,惟換用較長之彈簧即可加長行程,業者為因應越野騎乘之需要,本會將行程加長,且依本案說明書表二,行程三十公厘與三十五公厘之舒適度評分僅差0.1分,看不出該下限有何特別之意義。",
+     "read": "right"
+    },
+    {
+     "notice": "backpack-raincoat",
+     "feature": "透明窗",
+     "document": 2,
+     "has": false,
+     "sentence": "引證文件2之帽子僅前緣為透明,兩側仍為不透明之布料,兩件引證與請求項9皆有差異。",
+     "read": "arguable"
+    },
+    {
+     "notice": "clamp-on-flowmeter",
+     "feature": "無線模組定時送出資料",
+     "document": 3,
+     "has": true,
+     "sentence": "引證案3雖為壓力計而非流量計,但同為裝設於戶外管線、不易接引市電之儀表,其第15段每十分鐘傳送一次資料後即進入休眠,圖4並有太陽能板對電池充電。",
+     "read": "right"
+    },
+    {
+     "notice": "clamp-on-flowmeter",
+     "feature": "其餘時間休眠",
+     "document": 3,
+     "has": true,
+     "sentence": "引證案3雖為壓力計而非流量計,但同為裝設於戶外管線、不易接引市電之儀表,其第15段每十分鐘傳送一次資料後即進入休眠,圖4並有太陽能板對電池充電。",
+     "read": "right"
+    },
+    {
+     "notice": "kalimba-tuning",
+     "feature": "壓條以蝶形螺栓鎖固",
+     "document": 0,
+     "has": true,
+     "sentence": "然蝶形螺栓可徒手旋轉,乃機械領域之通常知識,將內六角螺絲改為蝶形螺栓僅為鎖固件之簡單替換,其徒手拆裝之效果亦可預期。",
+     "read": "right"
+    },
+    {
+     "notice": "food-waste-dryer",
+     "feature": "廚餘乾燥方法",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項12為廚餘乾燥方法,所載步驟即為請求項1各構件之作動,兩者技術內容相互對應,基於與請求項1相同之理由,亦為引證1、2之組合所能輕易完成。",
+     "read": "arguable"
+    },
+    {
+     "notice": "suspension-seatpost",
+     "feature": "車輪",
+     "document": 0,
+     "has": true,
+     "sentence": "至於請求項10,不過指明請求項1之裝置係裝在自行車上,並未就車架、車輪等另為界定,而引證一之伸縮座管本即供自行車使用,請求項1既能輕易完成,請求項10亦然。",
+     "read": "wrong"
+    },
+    {
+     "notice": "scooter-raincoat",
+     "feature": "胸前設有防水口袋",
+     "document": 1,
+     "has": true,
+     "sentence": "引證3之夾克於胸前設有防水口袋71,帽部亦以拉鍊72與衣身相接而可取下,二項之限定均已見於引證3,用於引證1並無困難。",
+     "read": "wrong"
+    },
+    {
+     "notice": "hand-crank-music-box",
+     "feature": "曲柄之長度可於30至60公厘間伸縮",
+     "document": 1,
+     "has": false,
+     "sentence": "引證1及引證2之手柄長度均為固定,引證3則與手柄無關,三者皆無伸縮手柄之教示。",
+     "read": "right"
+    },
+    {
+     "notice": "food-waste-dryer",
+     "feature": "紫外光燈管",
+     "document": 2,
+     "has": false,
+     "sentence": "引證1、2均未揭露以紫外光配合光觸媒分解異味之技術內容,惟引證3說明書第[0009]段及第2圖已揭示於垃圾桶之抽風通道內設置紫外光燈及光觸媒網,並於其下游側設置活性碳層。",
+     "read": "right"
+    },
+    {
+     "notice": "kalimba-tuning",
+     "feature": "頂板內側貼有壓電拾音片",
+     "document": 2,
+     "has": false,
+     "sentence": "引證2第[0046]段之壓電元件40係貼於琴橋底部,而非頂板內側,位置固有不同；",
+     "read": "right"
+    },
+    {
+     "notice": "scooter-raincoat",
+     "feature": "導水槽之寬度為二至四公分",
+     "document": 1,
+     "has": false,
+     "sentence": "引證1之溝道23寬為五公分,雖不在其內,惟引證2之前襟亦有排水道31,寬為三公分,即在二至四公分之間,參酌引證2而將引證1之溝道23改窄,並無困難。",
+     "read": "right"
+    },
+    {
+     "notice": "walker-auto-brake",
+     "feature": "於使用者就座時鎖定後輪",
+     "document": 3,
+     "has": true,
+     "sentence": "引證3之鎖定時機固與請求項5相反,惟輪椅於使用者離座時需要靜止,助行車則於使用者就座休息時需要靜止,兩者均係於車體應靜止時依座墊之壓力變化鎖定車輪,配合助行車之使用情境改變鎖定時機,僅為引證3之簡單變更,依引證1至3之組合,請求項5不具進步性。",
+     "read": "wrong"
+    },
+    {
+     "notice": "pipette-tip-ejector",
+     "feature": "按鍵旁設有鎖定件",
+     "document": 3,
+     "has": true,
+     "sentence": "引證三說明書第[0035]段揭露於退除鈕旁設置滑動鎖51,推至鎖定位置時退除鈕即無法按下,以防止誤觸；",
+     "read": "right"
+    },
+    {
+     "notice": "corrugated-inkjet",
+     "feature": "底塗液之塗佈量為2至6g/m2",
+     "document": 1,
+     "has": true,
+     "sentence": "引證1實施例2為4.5g/m2,在所請範圍內。",
+     "read": "right"
+    },
+    {
+     "notice": "water-leak-detection",
+     "feature": "連續3日超過該動態門檻時產生該漏水警示",
+     "document": 2,
+     "has": true,
+     "sentence": "惟引證2已揭露依各用戶前14日之資料計算其專屬門檻,並於連續2日超過時始行通知,將連續2日改為3日以減少誤報,僅為判斷次數之簡單調整。",
+     "read": "wrong"
+    },
+    {
+     "notice": "molded-pulp-cup-lid",
+     "feature": "以防水",
+     "document": 1,
+     "has": false,
+     "sentence": "引證1係於成品表面塗布防水層,並非添加於漿料；",
+     "read": "wrong"
+    },
+    {
+     "notice": "oyster-shell-brick",
+     "feature": "圓形之縱向貫穿孔",
+     "document": 2,
+     "has": false,
+     "sentence": "引證2第[0020]段之中空孔15亦供電線管穿過,其斷面雖為方形,與請求項8之圓形不同,但形狀之改變不影響穿線之功能。",
+     "read": "right"
+    },
+    {
+     "notice": "dog-harness",
+     "feature": "磁吸扣",
+     "document": 1,
+     "has": false,
+     "sentence": "請求項3以磁吸扣作為插扣,引證1所用者則為側開插扣；",
+     "read": "right"
+    },
+    {
+     "notice": "gluten-free-rice-bread-mix",
+     "feature": "發酵一次",
+     "document": 1,
+     "has": false,
+     "sentence": "關於請求項11,引證1須發酵二次,合計90分鐘,與請求項11僅發酵一次且為30至50分鐘者不同。",
+     "read": "right"
+    },
+    {
+     "notice": "frozen-tapioca-pearls",
+     "feature": "冰鎮",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項1的混合、造粒、水煮、冰鎮及急速冷凍五個步驟,引證1都有,順序也相同。",
+     "read": "right"
+    },
+    {
+     "notice": "dog-harness",
+     "feature": "扣於背部拉環及胸前拉環",
+     "document": 1,
+     "has": true,
+     "sentence": "雙頭牽繩則見於引證2圖5,其兩端各設一扣鉤,而引證1本有前後二個拉環,將兩端分別扣上,乃使用時自然會採取之方式。",
+     "read": "arguable"
+    },
+    {
+     "notice": "dog-harness",
+     "feature": "可旋轉360度",
+     "document": 2,
+     "has": true,
+     "sentence": "引證2可旋轉者為牽繩之扣鉤,並非拉環,然扣鉤與拉環既相互扣接,旋轉機構設於其中任一者,均可達到防止絞纏之效果,理由與前述請求項1有關緩衝段位置之說明相同。",
+     "read": "arguable"
+    },
+    {
+     "notice": "thermal-silicone-pad",
+     "feature": "貼附離型膜",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項13所請之導熱墊片,係將請求項1之組成物固化為厚度0.5至3公釐之導熱層,並貼附離型膜,無非將引證1之組成物依引證3之形式製成墊片,且引證3之1公釐亦在所載厚度之內；",
+     "read": "wrong"
+    },
+    {
+     "notice": "zoom-downlight",
+     "feature": "加入可調光束角之嵌燈",
+     "document": 0,
+     "has": true,
+     "sentence": "請求項10以暖白與冷白兩組晶片混光,使色溫可在2700K至5000K之間變化,三件引證固然都沒有提及,然此種混光方式在室內照明早已普遍使用,屬申請時之通常知識,加入可調光束角之嵌燈亦無須克服任何特殊問題。",
+     "read": "arguable"
+    },
+    {
+     "notice": "restaurant-pager",
+     "feature": "被呼叫時閃紅燈",
+     "document": 2,
+     "has": false,
+     "sentence": "引證1只在呼叫時亮紅燈,等候期間並不發光,引證2則完全沒有燈號。",
+     "read": "right"
+    },
+    {
+     "notice": "nasal-rinse-bottle",
+     "feature": "進氣孔濾膜",
+     "document": 1,
+     "has": false,
+     "sentence": "就請求項6之進氣孔濾膜而言,引證一之進氣孔並無濾材,惟引證二第[0021]段已採用孔徑0.2微米之濾膜阻擋細菌,符合該項「0.45微米以下」之限定。",
+     "read": "right"
+    },
+    {
+     "notice": "pond-aeration-control",
+     "feature": "啟動另一增氧機",
+     "document": 3,
+     "has": true,
+     "sentence": "引證1、2固未提及增氧機之故障偵測,然引證3第3圖揭示以比流器61監測水車馬達之電流,過高或過低均判為異常,隨即切換至備用水車；",
+     "read": "right"
+    },
+    {
+     "notice": "frozen-tapioca-pearls",
+     "feature": "冰晶細小",
+     "document": 3,
+     "has": true,
+     "sentence": "說明書第[0031]段強調冰晶細小可以保持口感,但這個好處在引證3第[0025]段已經寫過。",
+     "read": "right"
+    },
+    {
+     "notice": "zoom-downlight",
+     "feature": "燈體相對於固定框可傾斜0至30度",
+     "document": 3,
+     "has": true,
+     "sentence": "請求項7限定燈體相對於固定框可傾斜0至30度,引證三說明書第9頁之燈體可傾斜0至35度,已將所請角度完全涵蓋；",
+     "read": "right"
+    },
+    {
+     "notice": "oyster-shell-brick",
+     "feature": "牡蠣殼粉粒徑為75至150微米",
+     "document": 1,
+     "has": true,
+     "sentence": "引證1第[0018]段將蛤殼粉研磨至100至200微米,與請求項2於100至150微米之區間重疊；",
+     "read": "right"
+    },
+    {
+     "notice": "rice-dispenser",
+     "feature": "等角度分布",
+     "document": 1,
+     "has": false,
+     "sentence": "引證1之轉輪僅有二個計量槽,數量較本案為少,然增加槽數只是使轉輪每轉一圈之出米次數變多,出米之原理並未改變,說明書亦未記載四個計量槽有何無法預期之功效,故請求項5不符專利法第22條第2項規定。",
+     "read": "wrong"
+    },
+    {
+     "notice": "scooter-raincoat",
+     "feature": "帽部可拆卸",
+     "document": 3,
+     "has": true,
+     "sentence": "引證3之夾克於胸前設有防水口袋71,帽部亦以拉鍊72與衣身相接而可取下,二項之限定均已見於引證3,用於引證1並無困難。",
+     "read": "right"
+    },
+    {
+     "notice": "molded-pulp-cup-lid",
+     "feature": "凸肋高度0.8至1.2公厘",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項11之凸肋高度0.8至1.2公厘,亦包含引證1所載之1公厘。",
+     "read": "right"
+    },
+    {
+     "notice": "drill-guide",
+     "feature": "環繞導引孔之複數吸塵口",
+     "document": 0,
+     "has": true,
+     "sentence": "然增加吸塵口並使其環繞鑽孔處,不過使木屑能從各方向被吸走,屬習用吸塵結構之簡單改變,申請人所稱吸塵量提高三成,亦僅為吸塵口增加後可以預期之結果,請求項7仍能輕易完成。",
+     "read": "right"
+    },
+    {
+     "notice": "bamboo-shoot-cutter",
+     "feature": "切刀於未扳動時與鏟板之夾角為35至55度",
+     "document": 1,
+     "has": false,
+     "sentence": "引證1說明書第[0024]段所載之夾角為60度,雖未落入請求項6之範圍,惟夾角愈大則刀片所需之行程愈長,為所屬技術領域中具有通常知識者所知悉,其為縮短行程而調小引證1之夾角,經由例行試驗即可得出適當之角度,且本案說明書並未提出35至55度與60度之比較資料,難認有無法預期之功效。",
+     "read": "right"
+    },
+    {
+     "notice": "cold-chain-prediction",
+     "feature": "依該溫度計算失溫累積值",
+     "document": 2,
+     "has": true,
+     "sentence": "前者見於引證文件2說明書第[0028]至[0033]段,該系統將超出上限溫度之度數乘以持續時間後累加,再連同外界氣溫及剩餘運送時間輸入迴歸模型,求得疫苗失效之機率,與步驟(b)、(c)之技術內容相當；",
+     "read": "right"
+    },
+    {
+     "notice": "hammock-stand",
+     "feature": "彈簧定位銷",
+     "document": 2,
+     "has": true,
+     "sentence": "引證1係以螺栓鎖定斜桿,收折時須使用扳手,確與彈簧定位銷不同,但引證2第[0024]段之立柱已採用以手指按壓即可脫開之彈簧扣,並指明其目的在於免用工具。",
+     "read": "right"
+    },
+    {
+     "notice": "corrugated-inkjet",
+     "feature": "負壓為2至6kPa",
+     "document": 3,
+     "has": true,
+     "sentence": "引證3(圖3)則以真空輸送帶吸住紙板,負壓4kPa,並說明壓輪只壓得到紙板邊緣,中央仍會隆起。",
+     "read": "right"
+    },
+    {
+     "notice": "water-leak-detection",
+     "feature": "將該漏水警示分為三級",
+     "document": 2,
+     "has": false,
+     "sentence": "引證1、2之通知均不分等級,引證3則已揭示依偵測值之高低發出三級警報,其偵測值雖為燃氣濃度,與流量超過門檻之比率有別,惟依異常程度決定警示輕重之技術手段相同,於引證1之通知採行分級,使用戶知悉處理之急迫程度,其效果可以預期。",
+     "read": "right"
+    }
+   ]
+  }
+ },
+ "what_changed": [
+  "Where the examiner says of a claim as a whole that the document has it, each feature the notice recites of that claim is in the document.",
+  "Where the sentence is there and is about the document, but the rules cannot tell 'has it' from 'lacks it', the cell gives the sentence and no verdict.",
+  "A figure of the document is not shown as the name of a feature (a first sample of 60 had 4 of them: 'rice flour 72 %' where the claim says 60 to 80 %).",
+  "A document without a seat pressure sensor was shown as having no seat: what is missing has to be the whole name.",
+  "The first column was headed 'What your claim says'. The program never sees the claims, only the notice: it now says 'What the examiner compares'.",
+  "Where the examiner concedes that something differs, and no rule can say that the feature of this row is missing, the cell says that it differs. So do values outside the claimed range: 'above the upper limit', 'not within this range'. 'The only difference is X' says nothing of the other features."
+ ],
+ "after": {
+  "cells_with_a_verdict": 396,
+  "cells_marked_as_a_difference": 90,
+  "cells_marked_as_common_knowledge": 22,
+  "cells_with_the_sentence_only": 413,
+  "cells_taken_out": 52,
+  "groups_with_any_row": 339,
+  "groups_with_nothing_at_all": 6,
+  "samples_were_drawn": "in the afternoon, when 378 cells had a verdict and the other 543 only said: read the sentence. The rules were changed twice after that. Of the cells with a verdict, 19 came (read, all right) and 1 went (a right one).",
+  "sample_with_a_verdict": {
+   "read": 60,
+   "right": 60,
+   "has_and_lacks_mixed_up": 0,
+   "with_the_documents_own_words_in_the_first_column": 3,
+   "cells": [
+    {
+     "notice": "hammock-stand",
+     "claims": [9],
+     "feature": "可翻折之滾輪",
+     "document": 1,
+     "has": false,
+     "sentence": "請求項9於請求項4之腳桿加裝可翻折之滾輪，引證1及引證2均無滾輪，然引證3之運搬架在底部橫桿設有可向上翻起之輪組，移動時放下、定置時收起",
+     "read": "right"
+    },
+    {
+     "notice": "cold-chain-prediction",
+     "claims": [10],
+     "feature": "區塊鏈保存雜湊值",
+     "document": 0,
+     "has": true,
+     "sentence": "請求項10界定將警示紀錄之雜湊值寫入區塊鏈，以避免紀錄事後遭竄改，引證文件1至3就此固均未提及，然以區塊鏈保存雜湊值，藉以確認紀錄未經變更，於本案申請前已廣泛使用，且其與失溫機率之預測各自獨立，並無相乘之效果，僅屬習知技術之附加。",
+     "read": "right"
+    },
+    {
+     "notice": "preheating-charger",
+     "claims": [1],
+     "feature": "電源轉換電路",
+     "document": 1,
+     "has": true,
+     "sentence": "查引證1之充電器具有電源轉換電路12、貼附於電池之熱敏電阻24、電熱膜30及控制器20，於電池溫度低於0℃時由控制器20開啟電熱膜30，分別相當於請求項1之電源轉換電路、溫度感測器、加熱元件及控制器。",
+     "read": "right"
+    },
+    {
+     "notice": "pipette-tip-ejector",
+     "claims": [4],
+     "feature": "由兩側之吸頭先脫離",
+     "document": 1,
+     "has": true,
+     "sentence": "(二)請求項4限定退除板之中央部低於兩側部，使中央之吸頭先行脫離，引證一則係由兩側之吸頭先脫離，二者之順序恰為相反，然不論由何處開始，其作用均在使吸頭分批脫離以分散推力，將先後順序對調僅為簡單之變更，本件說明書第[0038]段雖稱由中央先行脫離時握持較為穩定，並未提出與兩側先行脫離者比較之數據，該功效尚難採認。",
+     "read": "right, but the first column has the document's own words, and the claim has it the other way round"
+    },
+    {
+     "notice": "sleeping-mat",
+     "claims": [5],
+     "feature": "20至40丹尼",
+     "document": 1,
+     "has": false,
+     "sentence": "引證1之面布為50丹尼聚酯布，與本項所請20至40丹尼、內側貼合熱塑性聚氨酯之尼龍布確有不同。",
+     "read": "right"
+    },
+    {
+     "notice": "gluten-free-rice-bread-mix",
+     "claims": [5],
+     "feature": "洋車前子殼粉",
+     "document": 1,
+     "has": true,
+     "sentence": "關於請求項5，其將洋車前子殼粉限縮為3至4重量%，惟引證1實施例3所用之4重量%即為該範圍之端點，故請求項5亦不具新穎性。",
+     "read": "right"
+    },
+    {
+     "notice": "bamboo-shoot-cutter",
+     "claims": [3],
+     "feature": "踏板",
+     "document": 2,
+     "has": true,
+     "sentence": "惟引證2第1圖揭示其鏟體上緣向外彎折而形成踏板，供使用者以腳施力，為求省力而於引證1之鏟片上緣增設該踏板，乃引證1、2之簡單結合。",
+     "read": "right"
+    },
+    {
+     "notice": "walker-auto-brake",
+     "claims": [11],
+     "feature": "三軸加速度計",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項11進一步界定該傾角感測器為三軸加速度計，而引證1說明書第[0014]段已載明其傾斜感測器係採用三軸加速度計，請求項11亦不具新穎性。",
+     "read": "right"
+    },
+    {
+     "notice": "food-waste-dryer",
+     "claims": [1],
+     "feature": "攪拌軸",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項1：引證1說明書第[0012]至[0016]段及第1、2圖揭示一種廚餘處理機，包括外殼10【相當於本案之機殼】、可取出之內槽20【相當於本案之處理槽】、設於內槽20底部且具有葉片31之轉軸30【相當於本案之攪拌軸】、圍設於內槽20外側之加熱片40【相當於本案之加熱單元】，以及連通內槽20與外部之排氣管50【相當於本案之排氣風道】。",
+     "read": "right"
+    },
+    {
+     "notice": "push-seeder",
+     "claims": [5],
+     "feature": "拖鏈",
+     "document": 3,
+     "has": true,
+     "sentence": "該鐵鏈雖用於中耕後整地，而非播種後覆土，撥土回填之作用則屬相同，以拖鏈代替刮土板，只是已知覆土手段之替換。",
+     "read": "right"
+    },
+    {
+     "notice": "freezer-frost-sensor",
+     "claims": [6],
+     "feature": "濕度",
+     "document": 2,
+     "has": true,
+     "sentence": "（七）請求項6之「該濕度」如解釋為店內空氣之濕度，引證2第[0036]段已揭露由應用程式依店內濕度變更警示值，將之用於引證1之設定值，並無困難。",
+     "read": "right"
+    },
+    {
+     "notice": "cold-chain-prediction",
+     "claims": [10],
+     "feature": "將警示紀錄之雜湊值寫入區塊鏈",
+     "document": 3,
+     "has": false,
+     "sentence": "請求項10界定將警示紀錄之雜湊值寫入區塊鏈，以避免紀錄事後遭竄改，引證文件1至3就此固均未提及，然以區塊鏈保存雜湊值，藉以確認紀錄未經變更，於本案申請前已廣泛使用，且其與失溫機率之預測各自獨立，並無相乘之效果，僅屬習知技術之附加。",
+     "read": "right"
+    },
+    {
+     "notice": "zoom-downlight",
+     "claims": [13],
+     "feature": "彈簧夾",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項13以彈簧夾將固定框裝設於直徑75至95mm之天花板開孔，引證一圖1之嵌燈亦以彈簧夾固定，適用之開孔直徑為90mm，業已揭露。",
+     "read": "right"
+    },
+    {
+     "notice": "suspension-seatpost",
+     "claims": [2],
+     "feature": "鍵數取三條",
+     "document": 0,
+     "has": true,
+     "sentence": "至鍵數取三條，係為使受力平均，屬一般之設計，說明書亦未指出三條較二條或四條有何優點。",
+     "read": "right"
+    },
+    {
+     "notice": "backpack-raincoat",
+     "claims": [1],
+     "feature": "帽子",
+     "document": 1,
+     "has": true,
+     "sentence": "該機車用雨衣具有衣身、帽子及兩袖，背面縫有可摺合之褶片，並以拉鍊控制其開合",
+     "read": "right"
+    },
+    {
+     "notice": "push-seeder",
+     "claims": [1],
+     "feature": "開溝器",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項1：引證1第[0012]至[0015]段及圖1之播種車，具有裝設推把之車架、前輪、種子筒、周面開有容種孔之排種輪、將前輪動力傳至排種輪之鏈條，以及開溝鏟與刮土板，與本案之機架、前輪、種子箱、排種輪、傳動鏈、開溝器及覆土件一一相符。",
+     "read": "right"
+    },
+    {
+     "notice": "suspension-seatpost",
+     "claims": [11],
+     "feature": "電動輔助自行車",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項11界定該自行車為電動輔助自行車，惟引證一第三段已載明其座管適用於各式自行車，包括裝有輔助馬達者，且電動輔助自行車車身較重，更有裝設避震座管之需要，兩者並無不同。",
+     "read": "right"
+    },
+    {
+     "notice": "sliding-window-lock-rejection",
+     "claims": [7],
+     "feature": "防塵蓋片",
+     "document": 3,
+     "has": true,
+     "sentence": "請求項7界定各定位孔設有於鎖舌插入時被推開之防塵蓋片，引證1之銷孔21並無遮蔽，而引證3第5圖揭示銷孔處設有彈性遮片，插銷伸入時將遮片推開，退出後遮片自行復位，其構造及作用均與請求項7之防塵蓋片相當，將其設於引證1位在下軌而易積塵之銷孔，並無技術上之困難。",
+     "read": "right"
+    },
+    {
+     "notice": "gluten-free-rice-bread-mix",
+     "claims": [1],
+     "feature": "餘為糖及鹽",
+     "document": 1,
+     "has": true,
+     "sentence": "關於請求項1，引證1實施例3之配方含米穀粉72重量%、樹薯澱粉20重量%、洋車前子殼粉4重量%及羥丙基甲基纖維素1.5重量%，餘為糖及鹽，前四種成分分別落在請求項1所定之60至80、10至25、2至6及0.5至3重量%範圍內。",
+     "read": "right, but the first column has the document's own words"
+    },
+    {
+     "notice": "scooter-raincoat",
+     "claims": [6],
+     "feature": "通風口",
+     "document": 1,
+     "has": false,
+     "sentence": "引證1之背面為一整片防水布，並無通風口",
+     "read": "right"
+    },
+    {
+     "notice": "oyster-shell-brick",
+     "claims": [1],
+     "feature": "貝殼之種類",
+     "document": 1,
+     "has": false,
+     "sentence": "引證1於每100重量份水泥中加入15至30重量份之蛤殼粉，請求項1則為20至40重量份之牡蠣殼粉，用量部分重疊，差異僅在貝殼之種類。",
+     "read": "right"
+    },
+    {
+     "notice": "frozen-tapioca-pearls",
+     "claims": [5],
+     "feature": "10至20重量%的羥丙基澱粉",
+     "document": 2,
+     "has": false,
+     "sentence": "引證1全部使用木薯澱粉，引證2只用糯米粉，兩者都沒有羥丙基澱粉。",
+     "read": "right"
+    },
+    {
+     "notice": "suspension-seatpost",
+     "claims": [7],
+     "feature": "伸縮防塵套",
+     "document": 1,
+     "has": false,
+     "sentence": "請求項7之伸縮防塵套為引證一所無，惟引證二在滑動管件外露之處套有皺褶狀橡膠套以阻擋泥沙，且可隨管件伸縮，引證一與引證二同為滑動之套管，配件可以共用，將該橡膠套移用於引證一並無障礙。",
+     "read": "right"
+    },
+    {
+     "notice": "clamp-on-flowmeter",
+     "claims": [1],
+     "feature": "束帶",
+     "document": 1,
+     "has": true,
+     "sentence": "引證案1之流量計（圖1及第11至16段）將一對換能器裝在滑軌上，可沿滑軌移動以調整間距，再用束帶把滑軌綁在管路外壁，由電路比較順流與逆流之傳播時間差而算出流量，第1項之換能器、導軌、束帶及處理單元與此完全一致。",
+     "read": "right"
+    },
+    {
+     "notice": "scooter-raincoat",
+     "claims": [7],
+     "feature": "網布",
+     "document": 3,
+     "has": true,
+     "sentence": "引證3第[0031]段之通風口41內側亦縫有網布43，其餘理由與第六項同。",
+     "read": "right"
+    },
+    {
+     "notice": "walker-auto-brake",
+     "claims": [10, 11],
+     "feature": "設於車架之傾斜感測器",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項10、11：引證1說明書第[0012]至[0018]段及圖1、圖2之步行輔助車，具有車架、後輪、設於後輪之鼓式煞車、設於車架之傾斜感測器，以及於傾斜角度超過6度時驅動該鼓式煞車之控制部。",
+     "read": "right"
+    },
+    {
+     "notice": "molded-pulp-cup-lid",
+     "claims": [9],
+     "feature": "裁下之邊料送回製漿再利用",
+     "document": 0,
+     "has": true,
+     "sentence": "請求項9將裁下之邊料送回製漿再利用，引證1至引證3固未提及邊料如何處理，惟此為造紙業行之有年之作法，屬通常知識。",
+     "read": "right"
+    },
+    {
+     "notice": "push-seeder",
+     "claims": [1],
+     "feature": "排種輪",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項1：引證1第[0012]至[0015]段及圖1之播種車，具有裝設推把之車架、前輪、種子筒、周面開有容種孔之排種輪、將前輪動力傳至排種輪之鏈條，以及開溝鏟與刮土板，與本案之機架、前輪、種子箱、排種輪、傳動鏈、開溝器及覆土件一一相符。",
+     "read": "right"
+    },
+    {
+     "notice": "pet-dental-chew",
+     "claims": [5],
+     "feature": "綠茶萃取物",
+     "document": 1,
+     "has": false,
+     "sentence": "請求項5界定另含綠茶萃取物0.1至1重量%，引證1、2均未使用綠茶萃取物，惟引證3說明書第[0012]段已揭示於貓用零食中添加0.3重量%之綠茶萃取物以抑制口臭，三者同屬有助寵物口腔保健之食品，將其併用於引證1之咀嚼棒並無困難。",
+     "read": "right"
+    },
+    {
+     "notice": "pet-dental-chew",
+     "claims": [13],
+     "feature": "乾燥溫度為40至50°C",
+     "document": 0,
+     "has": true,
+     "sentence": "請求項13界定乾燥溫度為40至50℃、時間為6至12小時，引證1係於55℃乾燥5小時，雖均不在請求項13之範圍內，惟降低溫度並延長時間以達到相同之水分，屬乾燥製程之例行調整",
+     "read": "right"
+    },
+    {
+     "notice": "restaurant-pager",
+     "claims": [1],
+     "feature": "震動",
+     "document": 2,
+     "has": true,
+     "sentence": "引證2之候診呼叫器內有震動馬達，並說明震動可避免干擾他人",
+     "read": "right"
+    },
+    {
+     "notice": "zoom-downlight",
+     "claims": [3],
+     "feature": "多線螺紋",
+     "document": 2,
+     "has": true,
+     "sentence": "請求項3採用多線螺紋，使面環旋轉未滿一圈即走完全部行程，而引證二說明書第6頁已載明前環採雙線螺紋，旋轉四分之三圈便達終點，與所請無異。",
+     "read": "right"
+    },
+    {
+     "notice": "sleeping-mat",
+     "claims": [1],
+     "feature": "上層布",
+     "document": 1,
+     "has": true,
+     "sentence": "引證1第[0018]至[0022]段及圖2之充氣墊，包含面布10、底布20、連接兩者並隔出多個氣室40之隔條30，以及鋪設於各氣室40內之鍍鋁膜50，依序即為請求項1之上層布、下層布、隔條及反射膜，各構件之連接關係亦無不同，請求項1之全部技術特徵已見於引證1。",
+     "read": "right"
+    },
+    {
+     "notice": "pond-aeration-control",
+     "claims": [4],
+     "feature": "增氧機之故障偵測",
+     "document": 1,
+     "has": false,
+     "sentence": "引證1、2固未提及增氧機之故障偵測，然引證3第3圖揭示以比流器61監測水車馬達之電流，過高或過低均判為異常，隨即切換至備用水車",
+     "read": "right"
+    },
+    {
+     "notice": "pet-dental-chew",
+     "claims": [6],
+     "feature": "兒茶素含量為40重量%以上",
+     "document": 3,
+     "has": true,
+     "sentence": "請求項6再界定該綠茶萃取物之兒茶素含量為40重量%以上，引證3所用綠茶萃取物之兒茶素含量為50重量%，該附屬技術特徵亦為引證3所揭露。",
+     "read": "right"
+    },
+    {
+     "notice": "molded-pulp-cup-lid",
+     "claims": [14],
+     "feature": "低溫二次熱壓",
+     "document": 2,
+     "has": true,
+     "sentence": "引證1之杯蓋與其材料、外形相同，僅翹曲量較大，而採用引證2之低溫二次熱壓可減少翹曲，乃可預期之結果。",
+     "read": "right"
+    },
+    {
+     "notice": "food-waste-dryer",
+     "claims": [7],
+     "feature": "紫外光配合光觸媒分解異味",
+     "document": 2,
+     "has": false,
+     "sentence": "引證1、2均未揭露以紫外光配合光觸媒分解異味之技術內容，惟引證3說明書第[0009]段及第2圖已揭示於垃圾桶之抽風通道內設置紫外光燈及光觸媒網，並於其下游側設置活性碳層。",
+     "read": "right"
+    },
+    {
+     "notice": "scooter-raincoat",
+     "claims": [1],
+     "feature": "排水口",
+     "document": 1,
+     "has": true,
+     "sentence": "第一項：引證1圖2之雨衣，前襟設有外擋片21及內擋片22，二者之間為溝道23，溝道23底端有開口24，即分別為第一項之外門襟、內門襟、導水槽及排水口，第一項之構造已為引證1完全揭示。",
+     "read": "right"
+    },
+    {
+     "notice": "pet-dental-chew",
+     "claims": [12],
+     "feature": "混合",
+     "document": 1,
+     "has": true,
+     "sentence": "引證1實施例2已揭示將原料混合後於90至100℃擠壓、切段並乾燥之製程，其擠壓溫度亦在請求項12之範圍內。",
+     "read": "right"
+    },
+    {
+     "notice": "walker-auto-brake",
+     "claims": [1],
+     "feature": "握力感測器",
+     "document": 2,
+     "has": true,
+     "sentence": "惟引證2說明書第[0010]段揭示於推車之把手內設置握力感測器，於推車者鬆手致握力低於設定值時啟動煞車，防止推車自行滑走。",
+     "read": "right"
+    },
+    {
+     "notice": "sleeping-mat",
+     "claims": [1],
+     "feature": "隔條",
+     "document": 1,
+     "has": true,
+     "sentence": "引證1第[0018]至[0022]段及圖2之充氣墊，包含面布10、底布20、連接兩者並隔出多個氣室40之隔條30，以及鋪設於各氣室40內之鍍鋁膜50，依序即為請求項1之上層布、下層布、隔條及反射膜，各構件之連接關係亦無不同，請求項1之全部技術特徵已見於引證1。",
+     "read": "right"
+    },
+    {
+     "notice": "nasal-rinse-bottle",
+     "claims": [7],
+     "feature": "鴨嘴閥",
+     "document": 0,
+     "has": true,
+     "sentence": "請求項7之鴨嘴閥，雖與引證一之平板閥片形狀有別，惟兩者均藉彈性件之開合使液體單向通過，屬可互相替換之習用閥件。",
+     "read": "right"
+    },
+    {
+     "notice": "walker-auto-brake",
+     "claims": [5],
+     "feature": "設於座墊之壓力感測器",
+     "document": 3,
+     "has": true,
+     "sentence": "引證1、2均無座墊壓力感測器，引證3說明書第[0020]段則揭示輪椅之座墊內設有壓力感測器，於使用者離座時鎖定車輪。",
+     "read": "right"
+    },
+    {
+     "notice": "oyster-shell-brick",
+     "claims": [1],
+     "feature": "15至30重量份之蛤殼粉",
+     "document": 1,
+     "has": true,
+     "sentence": "引證1於每100重量份水泥中加入15至30重量份之蛤殼粉，請求項1則為20至40重量份之牡蠣殼粉，用量部分重疊，差異僅在貝殼之種類。",
+     "read": "right, but the first column has the document's own words (a figure; such a one is no longer shown)"
+    },
+    {
+     "notice": "walker-auto-brake",
+     "claims": [2],
+     "feature": "預設角度為5至8度",
+     "document": 1,
+     "has": true,
+     "sentence": "引證1設定之6度已落入該範圍，請求項2不具進步性。",
+     "read": "right"
+    },
+    {
+     "notice": "clamp-on-flowmeter",
+     "claims": [6],
+     "feature": "溫度感測器",
+     "document": 2,
+     "has": true,
+     "sentence": "引證案2第34段則在管壁貼附溫度感測器，並以所測溫度修正聲速，理由是聲速會隨溫度改變，此一道理於引證案1同樣成立，故有動機結合。",
+     "read": "right"
+    },
+    {
+     "notice": "sliding-window-lock-rejection",
+     "claims": [1, 8],
+     "feature": "二窗扇",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項8為具有窗框、二窗扇及請求項1定位鎖之橫拉窗，引證1第1圖所示者亦為裝設有該插銷之二扇式橫拉窗，是以請求項3、8之全部技術特徵亦均已為引證1所揭示。",
+     "read": "right"
+    },
+    {
+     "notice": "bicycle-brake-pad",
+     "claims": [1, 12],
+     "feature": "碟式煞車卡鉗",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項12為一種碟式煞車卡鉗，包含卡鉗本體、二活塞及請求項1之來令片，其中將煞車片裝設於具有二活塞之卡鉗內，已為引證1第1圖所揭示，且請求項1之來令片不具進步性之理由已如前述，故請求項12亦不具進步性。",
+     "read": "right"
+    },
+    {
+     "notice": "food-waste-dryer",
+     "claims": [7],
+     "feature": "紫外光配合光觸媒分解異味",
+     "document": 1,
+     "has": false,
+     "sentence": "引證1、2均未揭露以紫外光配合光觸媒分解異味之技術內容，惟引證3說明書第[0009]段及第2圖已揭示於垃圾桶之抽風通道內設置紫外光燈及光觸媒網，並於其下游側設置活性碳層。",
+     "read": "right"
+    },
+    {
+     "notice": "tea-residue-tableware",
+     "claims": [6],
+     "feature": "聚乳酸",
+     "document": 0,
+     "has": true,
+     "sentence": "請求項6限定該塗層為厚度10至30微米之聚乳酸，固與引證3之蜂蠟不同，惟聚乳酸亦為食品容器習用之防水材料，以聚乳酸代替蜂蠟，僅屬已知材料之選用，厚度亦與引證3相當。",
+     "read": "right"
+    },
+    {
+     "notice": "dog-harness",
+     "claims": [1],
+     "feature": "緩衝段",
+     "document": 2,
+     "has": true,
+     "sentence": "引證2第3頁所示牽繩，則在扣鉤後方接有受拉即伸長之緩衝段，用以吸收犬隻暴衝之力道。",
+     "read": "right"
+    },
+    {
+     "notice": "walker-auto-brake",
+     "claims": [10],
+     "feature": "後輪",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項10所載之車架、後輪、煞車單元、傾角感測器，及於傾角大於一預設角度時驅動該煞車單元之控制器，與引證1前述構件逐一相符，其間並無差異，請求項10不具新穎性。",
+     "read": "right"
+    },
+    {
+     "notice": "gluten-free-rice-bread-mix",
+     "claims": [4],
+     "feature": "豌豆蛋白",
+     "document": 3,
+     "has": true,
+     "sentence": "然引證3第[0033]段已於米麵包配方中加入2重量%之豌豆蛋白以補足蛋白質，用量亦在請求項4之1至4重量%範圍內，將其加入引證1之配方並無困難，申請人之主張不足採。",
+     "read": "right"
+    },
+    {
+     "notice": "bamboo-shoot-cutter",
+     "claims": [1],
+     "feature": "鏟板",
+     "document": 1,
+     "has": true,
+     "sentence": "上開桿體、鏟片、刀片、拉桿及扳手，依序相當於請求項1之長桿、鏟板、切刀、連動桿及握把，其連結關係與作動方式亦屬相同，請求項1之全部技術特徵均已見於引證1。",
+     "read": "right"
+    },
+    {
+     "notice": "food-waste-dryer",
+     "claims": [3],
+     "feature": "固定刀",
+     "document": 1,
+     "has": false,
+     "sentence": "引證1、2固均未揭露固定刀，惟於容器內壁設置固定刀，使其與旋轉之葉片共同剪切食材，乃絞肉機、食物調理機所慣用，屬申請時之通常知識，將之運用於引證1之內槽20並無困難，亦未產生無法預期之功效。",
+     "read": "right"
+    },
+    {
+     "notice": "push-seeder",
+     "claims": [1],
+     "feature": "機架",
+     "document": 1,
+     "has": true,
+     "sentence": "請求項1：引證1第[0012]至[0015]段及圖1之播種車，具有裝設推把之車架、前輪、種子筒、周面開有容種孔之排種輪、將前輪動力傳至排種輪之鏈條，以及開溝鏟與刮土板，與本案之機架、前輪、種子箱、排種輪、傳動鏈、開溝器及覆土件一一相符。",
+     "read": "right"
+    },
+    {
+     "notice": "cold-chain-prediction",
+     "claims": [7],
+     "feature": "依貨物種類設定不同之上限溫度",
+     "document": 2,
+     "has": true,
+     "sentence": "請求項7界定依貨物種類設定不同之上限溫度，此於引證文件2之表1已有相同之教示，該表就疫苗、血漿及檢驗試劑分別列出上限溫度，並由系統依所登錄之貨物種類選用。",
+     "read": "right"
+    },
+    {
+     "notice": "dog-harness",
+     "claims": [2],
+     "feature": "伸長量為5至12公分",
+     "document": 2,
+     "has": true,
+     "sentence": "請求項2限定緩衝段係將彈性繩藏於摺疊織帶內，伸長量為5至12公分，引證2第4頁所載緩衝段之構造相同，最大伸長量為8公分，已在該範圍內。",
+     "read": "right"
+    },
+    {
+     "notice": "drill-guide",
+     "claims": [1],
+     "feature": "垂直貫穿座體之導引孔",
+     "document": 1,
+     "has": true,
+     "sentence": "引證1第[0017]段揭露一種定位器，具有基座10（相當於本案之座體）、貫穿基座10之直孔11（相當於導引孔）及鋼製之套筒12（相當於導套），獨缺吸塵通道",
+     "read": "right"
+    },
+    {
+     "notice": "sliding-window-lock-rejection",
+     "claims": [5],
+     "feature": "於鎖舌離開定位孔時發出警報",
+     "document": 3,
+     "has": true,
+     "sentence": "引證3說明書第[0020]段揭示於銷座內以磁簧開關偵測插銷之位置，並於插銷脫離銷孔時觸發警報器，對應請求項5所增加之技術特徵",
+     "read": "right"
+    }
+   ]
+  },
+  "sample_with_the_sentence_only": {
+   "read": 40,
+   "speak_of_the_feature": 38,
+   "cells": [
+    {
+     "notice": "restaurant-pager",
+     "claims": [5],
+     "feature": "被呼叫時閃紅燈",
+     "document": 2,
+     "sentence": "引證1只在呼叫時亮紅燈，等候期間並不發光，引證2則完全沒有燈號。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "clamp-on-flowmeter",
+     "claims": [2],
+     "feature": "超音波經對側管壁反射一次後始被接收",
+     "document": 1,
+     "sentence": "第2項限定兩個換能器位於管路同側，超音波經對側管壁反射一次後始被接收，引證案1圖3所繪即為此種V形路徑。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "cylinder-stair-cart",
+     "claims": [2],
+     "feature": "棘輪收緊器",
+     "document": 2,
+     "sentence": "惟引證2第3圖揭示以棘輪扣42逐齒拉緊織帶41，將油桶綁固於推車上，其說明書第[0022]段並指出，如此可避免織帶於搬運途中因震動而鬆脫。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "oyster-shell-brick",
+     "claims": [1],
+     "feature": "貝殼粉",
+     "document": 1,
+     "sentence": "請求項1與引證1同為以水泥、貝殼粉及發泡劑製成之輕質磚。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "pond-aeration-control",
+     "claims": [1],
+     "feature": "於該最低溶氧值低於一下限值時,該控制器在實測溶氧值降至該下限值之前,即啟動至少一增氧機",
+     "document": 1,
+     "sentence": "1E：引證1係待實測溶氧值降至每公升4毫克時，始由控制箱20自動啟動水車30",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "gluten-free-rice-bread-mix",
+     "claims": [4],
+     "feature": "豌豆蛋白",
+     "document": 1,
+     "sentence": "關於請求項4，申請人主張引證1未添加豌豆蛋白，固屬實情",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "restaurant-pager",
+     "claims": [11],
+     "feature": "翻面即停止震動",
+     "document": 0,
+     "sentence": "三件引證固然都沒有這項功能，但手機翻面即靜音之操作早為一般人所熟悉，用在呼叫牌上只是通常知識之單純應用。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "freezer-frost-sensor",
+     "claims": [11],
+     "feature": "相鄰二次除霜之間隔少於4小時時發出維修通知",
+     "document": 2,
+     "sentence": "引證2第[0044]段係於一日內除霜超過6次時發出通知，換算平均間隔即不足4小時，兩者僅為同一判斷之不同表達方式。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "pond-aeration-control",
+     "claims": [1],
+     "feature": "一通訊單元",
+     "document": 2,
+     "sentence": "惟引證2第4圖及說明書第[0026]段揭示經由行動網路取得氣壓、日照量及氣溫之預報，併同過去三日之溶氧紀錄，推算未來6小時之溶氧曲線及其最低點，已揭露1C及1D。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "nasal-rinse-bottle",
+     "claims": [6],
+     "feature": "進氣孔濾膜",
+     "document": 1,
+     "sentence": "就請求項6之進氣孔濾膜而言，引證一之進氣孔並無濾材，惟引證二第[0021]段已採用孔徑0.2微米之濾膜阻擋細菌，符合該項「0.45微米以下」之限定。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "restaurant-pager",
+     "claims": [13],
+     "feature": "第二次之震動較第一次為強",
+     "document": 1,
+     "sentence": "引證1第0029段在顧客未前來時，每隔3分鐘重複呼叫一次，蜂鳴聲亦逐次加大",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "corrugated-inkjet",
+     "claims": [15],
+     "feature": "偵測漏噴之噴嘴",
+     "document": 0,
+     "sentence": "然漏噴所造成之白線，於同一影像中即可看出，將該攝影機兼供偵測漏噴，無須更動設備。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "clamp-on-flowmeter",
+     "claims": [14],
+     "feature": "量測方法",
+     "document": 1,
+     "sentence": "第14項為量測方法，不過是將第1項流量計之操作依序寫出，引證案1第18段已有相同之步驟，理由同第1項。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "preheating-charger",
+     "claims": [2],
+     "feature": "溫度門檻定為5°C",
+     "document": 2,
+     "sentence": "次查，請求項2將溫度門檻定為5℃，引證1之門檻為0℃，引證2則為10℃，5℃介於其間",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "freezer-frost-sensor",
+     "claims": [9],
+     "feature": "電容值降至無霜基準值之1.05倍以下時停止加熱",
+     "document": 1,
+     "sentence": "引證1係固定加熱20分鐘即停止，並無此一停止條件",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "dog-harness",
+     "claims": [1],
+     "feature": "位於胸帶與胸前拉環之間",
+     "document": 2,
+     "sentence": "暴衝之拉力係沿扣鉤、拉環而傳至胸帶，緩衝段接於拉環之前或拉環之後，吸收力道之原理相同，是將引證2之緩衝段改設於引證1之前胸織帶與拉環之間，僅為設置位置之調整，並非難事。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "pipette-tip-ejector",
+     "claims": [3],
+     "feature": "相鄰二階之高低差為0.4至0.8mm",
+     "document": 0,
+     "sentence": "然高低差縮小時，退除板將吸頭全數推落所需之行程亦隨之縮短，此為所屬技術領域中具有通常知識者所知悉，依按鍵所容許之行程選定高低差，屬例行之調整",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "toilet-gel-final",
+     "claims": [3],
+     "feature": "黏度範圍",
+     "document": 1,
+     "sentence": "請求項3之黏度範圍，縱不論前述修正之問題，亦涵蓋引證1實施例2所測得之4200 mPa·s，二者均未能與引證1形成區別。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "clamp-on-flowmeter",
+     "claims": [6],
+     "feature": "修正聲速",
+     "document": 1,
+     "sentence": "引證案1沒有溫度修正之功能",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "cylinder-stair-cart",
+     "claims": [4],
+     "feature": "輪座設有一制動單元",
+     "document": 3,
+     "sentence": "引證3第2圖則揭示於輪椅之輪軸設置緩降器50，於轉速超過預定值時自動產生阻力。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "scooter-raincoat",
+     "claims": [4],
+     "feature": "手罩",
+     "document": 2,
+     "sentence": "引證2圖5之袖口則連接護手片35，可向前翻至手背上方，避免雙手淋濕。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "molded-pulp-cup-lid",
+     "claims": [8],
+     "feature": "雷射裁邊",
+     "document": 1,
+     "sentence": "請求項8以雷射裁邊取代引證1之刀模裁邊。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "gluten-free-rice-bread-mix",
+     "claims": [1],
+     "feature": "樹薯澱粉",
+     "document": 1,
+     "sentence": "關於請求項1，引證1實施例3之配方含米穀粉72重量%、樹薯澱粉20重量%、洋車前子殼粉4重量%及羥丙基甲基纖維素1.5重量%，餘為糖及鹽，前四種成分分別落在請求項1所定之60至80、10至25、2至6及0.5至3重量%範圍內。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "corrugated-inkjet",
+     "claims": [3],
+     "feature": "金屬鹽",
+     "document": 1,
+     "sentence": "引證1用的是硝酸鈣，並非其中任一種。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "sleeping-mat",
+     "claims": [3],
+     "feature": "相隔10至30毫米",
+     "document": 2,
+     "sentence": "惟引證2第[0041]段已教示於氣墊內設置上下兩片金屬膜，間距為15毫米，落入所請範圍。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "backpack-raincoat",
+     "claims": [13],
+     "feature": "將雨衣收入帽體而成為一小包",
+     "document": 2,
+     "sentence": "引證文件2段落0035即是將雨衣捲起塞入自身之帽子，再以繩扣束緊，收納方式相同",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "kalimba-tuning",
+     "claims": [6],
+     "feature": "共鳴箱之背板設有二個供手指遮蔽之音孔",
+     "document": 1,
+     "sentence": "引證1僅於頂板設有一音孔，背板並無開孔",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "clamp-on-flowmeter",
+     "claims": [17],
+     "feature": "使用者選定管材後即自動算出應有之間距",
+     "document": 1,
+     "sentence": "引證案1第21段係由使用者自行查表計算後再調整間距，將查表與計算交由電路執行，僅是以自動化代替人工，計算之方法並未改變。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "frozen-tapioca-pearls",
+     "claims": [5],
+     "feature": "10至20重量%的羥丙基澱粉",
+     "document": 3,
+     "sentence": "引證3第[0015]段則以15重量%的羥丙基澱粉取代湯圓外皮的部分糯米粉，以減少冷凍時的龜裂，15重量%也在本項範圍內。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "push-seeder",
+     "claims": [2],
+     "feature": "直立之排種輪",
+     "document": 1,
+     "sentence": "引證2之排種盤為平放之圓盤，固與引證1直立之排種輪形狀不同，惟兩者皆以周緣之孔取種，卡榫固定之方式同樣適用",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "thermal-silicone-pad",
+     "claims": [7],
+     "feature": "5至10重量%之氫氧化鋁作為阻燃劑",
+     "document": 1,
+     "sentence": "引證1說明書第[0040]段已建議可添加氫氧化鋁以提高阻燃性，僅未載明其用量",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "toilet-gel-final",
+     "claims": [1],
+     "feature": "檸檬酸",
+     "document": 1,
+     "sentence": "㈠引證1實施例2揭露一種馬桶用清潔凝膠，其組成為檸檬酸9重量%、黃原膠0.6重量%、脂肪醇聚氧乙烯醚4重量%及餘量之水，pH值為2.3，其中檸檬酸、黃原膠之含量及pH值，分別落入請求項1所界定6至14重量%、0.4至1.0重量%及1.8至2.6之範圍，是請求項1與引證1之差異，僅在於請求項1以烷基聚葡萄糖苷2至6重量%作為界面活性劑，引證1則使用脂肪醇聚氧乙烯醚。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "zoom-downlight",
+     "claims": [1],
+     "feature": "須持起子伸入側孔方能調整",
+     "document": 0,
+     "sentence": "申復書據以主張本案免用工具，此一差異本局並不否認。",
+     "read": "names a drawback of the document, not a feature of the claim"
+    },
+    {
+     "notice": "zoom-downlight",
+     "claims": [1],
+     "feature": "須持起子伸入側孔方能調整",
+     "document": 1,
+     "sentence": "其與請求項1不同之處，在於引證一之透鏡係由燈體側面之調整螺絲推動，須持起子伸入側孔方能調整，面環則固定不動",
+     "read": "names a drawback of the document, not a feature of the claim"
+    },
+    {
+     "notice": "food-waste-dryer",
+     "claims": [7],
+     "feature": "光觸媒網",
+     "document": 1,
+     "sentence": "引證1、2均未揭露以紫外光配合光觸媒分解異味之技術內容，惟引證3說明書第[0009]段及第2圖已揭示於垃圾桶之抽風通道內設置紫外光燈及光觸媒網，並於其下游側設置活性碳層。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "backpack-raincoat",
+     "claims": [5],
+     "feature": "吸附於機車之金屬部位",
+     "document": 3,
+     "sentence": "引證文件3之斗篷則在下襬內縫入磁鐵，騎乘時吸附於自行車之鋼管，使下襬不致飛揚。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "water-leak-detection",
+     "claims": [6],
+     "feature": "依當日最小小時流量超過動態門檻之比率",
+     "document": 2,
+     "sentence": "引證1、2之通知均不分等級，引證3則已揭示依偵測值之高低發出三級警報，其偵測值雖為燃氣濃度，與流量超過門檻之比率有別，惟依異常程度決定警示輕重之技術手段相同，於引證1之通知採行分級，使用戶知悉處理之急迫程度，其效果可以預期。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "restaurant-pager",
+     "claims": [5],
+     "feature": "被呼叫時閃紅燈",
+     "document": 1,
+     "sentence": "引證1只在呼叫時亮紅燈，等候期間並不發光，引證2則完全沒有燈號。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "preheating-charger",
+     "claims": [5],
+     "feature": "加熱元件由電源轉換電路供電",
+     "document": 2,
+     "sentence": "然引證2之加熱器18係由充電樁供電，並指明如此可避免已缺電之電池再度耗電，已教示應以外部電源加熱。",
+     "read": "speaks of the feature"
+    },
+    {
+     "notice": "preheating-charger",
+     "claims": [2],
+     "feature": "溫度門檻定為5°C",
+     "document": 1,
+     "sentence": "次查，請求項2將溫度門檻定為5℃，引證1之門檻為0℃，引證2則為10℃，5℃介於其間",
+     "read": "speaks of the feature"
+    }
+   ]
+  },
+  "all_cells_marked_as_a_difference_or_common_knowledge": {
+   "read": 112,
+   "right": 107,
+   "arguable": 4,
+   "wrong": 1,
+   "cells": [
+    {
+     "notice": "backpack-raincoat",
+     "claims": [2],
+     "feature": "褶片展開後深度為15至25公分",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "clamp-on-flowmeter",
+     "claims": [6],
+     "feature": "修正聲速",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "clamp-on-flowmeter",
+     "claims": [8],
+     "feature": "楔塊之入射角為35至45度",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "clamp-on-flowmeter",
+     "claims": [10],
+     "feature": "顯示幕顯示接收訊號之強度",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "clamp-on-flowmeter",
+     "claims": [17],
+     "feature": "使用者選定管材後即自動算出應有之間距",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "clamp-on-flowmeter",
+     "claims": [17],
+     "feature": "處理單元內存有各種管材之聲速",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "cold-chain-prediction",
+     "claims": [1],
+     "feature": "依該溫度計算失溫累積值",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "cold-chain-prediction",
+     "claims": [1],
+     "feature": "將該累積值、外界氣溫及剩餘運送時間輸入預測模型,得出失溫機率",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "cold-chain-prediction",
+     "claims": [1],
+     "feature": "縮短該感測器之取樣間隔",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "cold-chain-prediction",
+     "claims": [6],
+     "feature": "自動將貨物改派至距離最近之冷藏倉庫",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "corrugated-inkjet",
+     "claims": [3],
+     "feature": "氯化鈣或氯化鎂",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "corrugated-inkjet",
+     "claims": [3],
+     "feature": "金屬鹽",
+     "document": 1,
+     "read": "arguable",
+     "sentence": "引證1用的是硝酸鈣，並非其中任一種。"
+    },
+    {
+     "notice": "corrugated-inkjet",
+     "claims": [4],
+     "feature": "乾燥溫度為70至100°C",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "corrugated-inkjet",
+     "claims": [10],
+     "feature": "上光油為水性丙烯酸乳液",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "corrugated-inkjet",
+     "claims": [11],
+     "feature": "墨水黏度為4至10mPa·s",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "cylinder-stair-cart",
+     "claims": [2],
+     "feature": "織帶",
+     "document": 1,
+     "read": "arguable",
+     "sentence": "引證1之綁帶30係以魔鬼氈黏合，並無棘輪收緊器"
+    },
+    {
+     "notice": "cylinder-stair-cart",
+     "claims": [4],
+     "feature": "用以於下樓時限制輪座之轉速",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "cylinder-stair-cart",
+     "claims": [4],
+     "feature": "輪座設有一制動單元",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "dog-harness",
+     "claims": [1],
+     "feature": "緩衝段",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "dog-harness",
+     "claims": [8],
+     "feature": "可容納定位器之拉鍊口袋",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "dog-harness",
+     "claims": [8],
+     "feature": "可容納定位器之拉鍊口袋",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "dog-harness",
+     "claims": [8],
+     "feature": "可容納定位器之拉鍊口袋",
+     "document": 3,
+     "read": "right"
+    },
+    {
+     "notice": "food-waste-dryer",
+     "claims": [7],
+     "feature": "先吸附、後分解之順序",
+     "document": 3,
+     "read": "right"
+    },
+    {
+     "notice": "food-waste-dryer",
+     "claims": [7],
+     "feature": "光觸媒網",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "food-waste-dryer",
+     "claims": [7],
+     "feature": "光觸媒網",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "food-waste-dryer",
+     "claims": [7],
+     "feature": "紫外光燈管",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "food-waste-dryer",
+     "claims": [7],
+     "feature": "紫外光燈管",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "freezer-frost-sensor",
+     "claims": [2],
+     "feature": "電極片表面覆有疏水絕緣層",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "freezer-frost-sensor",
+     "claims": [9],
+     "feature": "電容值降至無霜基準值之1.05倍以下時停止加熱",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "frozen-tapioca-pearls",
+     "claims": [5],
+     "feature": "取代部分木薯澱粉",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "frozen-tapioca-pearls",
+     "claims": [9],
+     "feature": "粉圓裝入設有蒸氣孔的耐熱袋",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "frozen-tapioca-pearls",
+     "claims": [9],
+     "feature": "粉圓裝入設有蒸氣孔的耐熱袋",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "hammock-stand",
+     "claims": [7],
+     "feature": "外徑38至45毫米",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "hammock-stand",
+     "claims": [7],
+     "feature": "鋁合金管",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "hand-crank-music-box",
+     "claims": [6],
+     "feature": "磁鐵吸附於殼體",
+     "document": 3,
+     "read": "right"
+    },
+    {
+     "notice": "hand-crank-music-box",
+     "claims": [8],
+     "feature": "紙帶之首尾以扣片相接成環狀",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "hand-crank-music-box",
+     "claims": [9],
+     "feature": "曲柄之長度可於30至60公厘間伸縮",
+     "document": 3,
+     "read": "right"
+    },
+    {
+     "notice": "kalimba-tuning",
+     "claims": [3],
+     "feature": "壓條以蝶形螺栓鎖固",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "kalimba-tuning",
+     "claims": [4],
+     "feature": "音片厚度為0.6至0.9毫米",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "kalimba-tuning",
+     "claims": [5],
+     "feature": "音片表面設有供手指辨識音階之凸點",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "kalimba-tuning",
+     "claims": [6],
+     "feature": "共鳴箱之背板設有二個供手指遮蔽之音孔",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "kalimba-tuning",
+     "claims": [8],
+     "feature": "頂板內側貼有壓電拾音片",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "molded-pulp-cup-lid",
+     "claims": [6],
+     "feature": "以防水",
+     "document": 1,
+     "read": "wrong",
+     "sentence": "引證1係於成品表面塗布防水層，並非添加於漿料"
+    },
+    {
+     "notice": "molded-pulp-cup-lid",
+     "claims": [6],
+     "feature": "添加0.5至2重量%之烷基烯酮二聚體",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "nasal-rinse-bottle",
+     "claims": [6],
+     "feature": "進氣孔濾膜",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "oyster-shell-brick",
+     "claims": [9],
+     "feature": "蒸氣養護",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "oyster-shell-brick",
+     "claims": [11],
+     "feature": "浸水24小時",
+     "document": 3,
+     "read": "right"
+    },
+    {
+     "notice": "pipette-tip-ejector",
+     "claims": [4],
+     "feature": "中央之吸頭先行脫離",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "pipette-tip-ejector",
+     "claims": [4],
+     "feature": "退除板之中央部低於兩側部",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "pond-aeration-control",
+     "claims": [1],
+     "feature": "一通訊單元",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "pond-aeration-control",
+     "claims": [1],
+     "feature": "依歷次溶氧值及該天氣預報資料,估算未來一預測時段內之最低溶氧值",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "preheating-charger",
+     "claims": [5],
+     "feature": "加熱元件由電源轉換電路供電",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "preheating-charger",
+     "claims": [5],
+     "feature": "而非由電池供電",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "preheating-charger",
+     "claims": [6],
+     "feature": "於電池溫度高於45°C時啟動",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "preheating-charger",
+     "claims": [11],
+     "feature": "依電池之種類採用不同之溫度門檻",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "preheating-charger",
+     "claims": [11],
+     "feature": "依電池之種類採用不同之溫度門檻",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "restaurant-pager",
+     "claims": [5],
+     "feature": "等候時亮綠燈",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "restaurant-pager",
+     "claims": [5],
+     "feature": "被呼叫時閃紅燈",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "restaurant-pager",
+     "claims": [7],
+     "feature": "提醒之距離定為80至120公尺",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "restaurant-pager",
+     "claims": [12],
+     "feature": "自動解除該呼叫牌與訂單之關聯",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "rice-dispenser",
+     "claims": [7],
+     "feature": "扭力彈簧",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "rice-dispenser",
+     "claims": [7],
+     "feature": "操作桿自動回位",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "rice-dispenser",
+     "claims": [8],
+     "feature": "容量刻度",
+     "document": 1,
+     "read": "arguable",
+     "sentence": "引證1、2雖均未提及透明窗，惟引證3圖1之飼料桶已有沿高度方向延伸之透明視窗，視窗旁並標有餘量刻度，目的同在由外部得知存量，故結合引證1、3即可輕易完成請求項8，不符專利法第22條第2項規定。"
+    },
+    {
+     "notice": "rice-dispenser",
+     "claims": [10],
+     "feature": "接米盒之容積為300至600毫升",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "scooter-raincoat",
+     "claims": [2],
+     "feature": "外門襟以磁扣閉合",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "scooter-raincoat",
+     "claims": [3],
+     "feature": "導水槽之寬度為二至四公分",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "scooter-raincoat",
+     "claims": [10],
+     "feature": "反光條",
+     "document": 3,
+     "read": "right"
+    },
+    {
+     "notice": "scooter-raincoat",
+     "claims": [10],
+     "feature": "寬度五公分以上",
+     "document": 3,
+     "read": "right"
+    },
+    {
+     "notice": "sleeping-mat",
+     "claims": [3],
+     "feature": "反射膜為上下二片",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "sleeping-mat",
+     "claims": [3],
+     "feature": "相隔10至30毫米",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "sleeping-mat",
+     "claims": [9],
+     "feature": "矽膠止滑點",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "sleeping-mat",
+     "claims": [9],
+     "feature": "覆蓋率為10至20%",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "sliding-window-lock-rejection",
+     "claims": [2],
+     "feature": "窗扇經定位後之開度不大於10公分",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "sliding-window-lock-rejection",
+     "claims": [6],
+     "feature": "鎖舌外側包覆橡膠套",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "sliding-window-lock-rejection",
+     "claims": [7],
+     "feature": "防塵蓋片",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "suspension-seatpost",
+     "claims": [4],
+     "feature": "上管之行程定為三十五至五十公厘",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "tea-residue-tableware",
+     "claims": [1],
+     "feature": "將研磨後之茶渣與蔗渣漿混合,茶渣占總固形物之20至40重量%",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "tea-residue-tableware",
+     "claims": [1],
+     "feature": "將茶渣濕磨至平均粒徑100至300微米",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "tea-residue-tableware",
+     "claims": [8],
+     "feature": "烏龍茶渣",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "tea-residue-tableware",
+     "claims": [8],
+     "feature": "紅茶渣",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "thermal-silicone-pad",
+     "claims": [3],
+     "feature": "粗粒與細粒之重量比為2:1至3:1",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "thermal-silicone-pad",
+     "claims": [7],
+     "feature": "5至10重量%之氫氧化鋁作為阻燃劑",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "thermal-silicone-pad",
+     "claims": [8],
+     "feature": "固化後之導熱係數為4.0 W/(m·K)以上",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "walker-auto-brake",
+     "claims": [3],
+     "feature": "電磁煞車器",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "walker-auto-brake",
+     "claims": [4],
+     "feature": "逐漸增加煞車力",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "walker-auto-brake",
+     "claims": [5],
+     "feature": "於使用者就座時鎖定後輪",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "walker-auto-brake",
+     "claims": [5],
+     "feature": "於使用者就座時鎖定後輪",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "walker-auto-brake",
+     "claims": [5],
+     "feature": "設於座墊之壓力感測器",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "walker-auto-brake",
+     "claims": [5],
+     "feature": "設於座墊之壓力感測器",
+     "document": 2,
+     "read": "right"
+    },
+    {
+     "notice": "zoom-downlight",
+     "claims": [2],
+     "feature": "光束角可在15度至60度之間調整",
+     "document": 1,
+     "read": "right"
+    },
+    {
+     "notice": "clamp-on-flowmeter",
+     "claims": [3],
+     "feature": "在導軌上加設刻度",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "corrugated-inkjet",
+     "claims": [10],
+     "feature": "上光油為水性丙烯酸乳液",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "dog-harness",
+     "claims": [8],
+     "feature": "可容納定位器之拉鍊口袋",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "drill-guide",
+     "claims": [7],
+     "feature": "環繞導引孔之複數吸塵口",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "freezer-frost-sensor",
+     "claims": [4],
+     "feature": "適當時間",
+     "document": 0,
+     "read": "arguable",
+     "sentence": "為省電而拉長取樣間隔，僅為運轉條件之簡單變更，說明書亦未指出10分鐘有何特別效果。"
+    },
+    {
+     "notice": "hammock-stand",
+     "claims": [12, 13],
+     "feature": "收納袋",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "hammock-stand",
+     "claims": [12, 13],
+     "feature": "肩背帶",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "hand-crank-music-box",
+     "claims": [8],
+     "feature": "紙帶之首尾以扣片相接成環狀",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "kalimba-tuning",
+     "claims": [3],
+     "feature": "壓條以蝶形螺栓鎖固",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "kalimba-tuning",
+     "claims": [5],
+     "feature": "音片表面設有供手指辨識音階之凸點",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "oyster-shell-brick",
+     "claims": [2],
+     "feature": "牡蠣殼粉粒徑為75至150微米",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "oyster-shell-brick",
+     "claims": [12],
+     "feature": "噴塗矽烷防水劑",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "pipette-tip-ejector",
+     "claims": [3],
+     "feature": "相鄰二階之高低差為0.4至0.8mm",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "restaurant-pager",
+     "claims": [11],
+     "feature": "加速度感測器",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "restaurant-pager",
+     "claims": [11],
+     "feature": "翻面即停止震動",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "rice-dispenser",
+     "claims": [10],
+     "feature": "接米盒之容積為300至600毫升",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "scooter-raincoat",
+     "claims": [5],
+     "feature": "止滑膠粒",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "sleeping-mat",
+     "claims": [5],
+     "feature": "20至40丹尼",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "sleeping-mat",
+     "claims": [5],
+     "feature": "內側貼合熱塑性聚氨酯",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "sleeping-mat",
+     "claims": [9],
+     "feature": "矽膠止滑點",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "sleeping-mat",
+     "claims": [9],
+     "feature": "覆蓋率為10至20%",
+     "document": 0,
+     "read": "right"
+    },
+    {
+     "notice": "zoom-downlight",
+     "claims": [10],
+     "feature": "加入可調光束角之嵌燈",
+     "document": 0,
+     "read": "right"
+    }
+   ]
+  }
+ },
+ "what_it_does_not_show": "How many things an examiner says are missing from the table altogether: that needs a key. The samples are small: 0 of 60 is compatible with up to 6 %. The rules were changed after looking at these notices, so the second half says that the faults found are gone, not how the next notice will do."
+}

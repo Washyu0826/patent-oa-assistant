@@ -2,7 +2,11 @@ import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 
+import { ready } from '../lib/i18n.js';
 import { toast } from '../lib/toast.jsx';
+
+// main.jsx draws nothing before the texts are there; neither do the tests.
+await ready;
 
 // Empty the toast store between tests: a toast left by one test must not
 // satisfy a later test's wait for the same message (review W2b-U1).

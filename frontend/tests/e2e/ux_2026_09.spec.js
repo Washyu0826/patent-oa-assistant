@@ -48,10 +48,9 @@ test.describe('Magic link (emailed, Q23)', () => {
         body: JSON.stringify({ message: 'ok', magic_token: null }),
       })
     );
-    await page.goto('/');
-    await page.getByRole('button', { name: /寄送登入連結/ }).click();
-    await page.getByPlaceholder(/輸入帳號/).fill('alice');
-    await page.getByRole('button', { name: '寄送連結', exact: true }).click();
+    await page.goto('/login');
+    await page.getByLabel('Email 或帳號').fill('alice');
+    await page.getByRole('button', { name: '寄送登入連結' }).click();
     await expect(page.getByRole('status')).toContainText('請查看信箱');
     await expect(page.getByTestId('magic-token')).toHaveCount(0);
   });
@@ -69,11 +68,16 @@ test.describe('Deadline caveats + confidence pips', () => {
     await expect(page.getByTestId('deadline-notice')).toContainText('未經專利師覆核');
     await expect(page.getByTestId('deadline-tw-foreign-hint')).toBeVisible();
 
-    // Confidence is ordinal (pips), exact % only on the accessible name.
-    const pips = page.getByTestId('confidence-pips').first();
-    await expect(pips).toBeVisible();
-    await expect(pips).toHaveAttribute('aria-label', /\d+%/);
+    // UX item 2: model self-confidence is no longer displayed at all — the
+    // header shows a parse-origin chip and the banner shows behaviour-language
+    // check chips. The raw numbers stay in the API response and audit log.
+    await expect(page.getByTestId('confidence-pips')).toHaveCount(0);
+    await expect(page.getByTestId('parse-origin-chip').first()).toBeVisible();
     await expect(page.getByText(/信心 \d+%/)).toHaveCount(0);
+    // Belt and braces: no visible % inside the verification banner or the
+    // rejection header (the element table's deterministic 字詞覆蓋 % is
+    // deliberately kept, so never assert page-wide).
+    await expect(page.getByTestId('verification-banner').getByText(/\d+%/)).toHaveCount(0);
   });
 
   test('US case: no TW foreign-applicant hint', async ({ page, viewport }) => {
@@ -97,7 +101,7 @@ test.describe('Logout', () => {
     // Logout lives in the account menu (reachable at every viewport).
     await page.getByTestId('account-menu').click();
     await page.getByTestId('logout').click();
-    await expect(page.getByRole('button', { name: /Alice/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '登入' })).toBeVisible();
     await expect.poll(() => revokedWith).toBe(`Bearer ${DEMO_USERS.alice.token}`);
   });
 });

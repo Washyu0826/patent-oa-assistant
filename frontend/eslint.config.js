@@ -8,7 +8,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default [
-  { ignores: ['dist', 'node_modules', 'playwright-report', 'test-results'] },
+  { ignores: ['dist', 'dist-trial', 'node_modules', 'playwright-report', 'test-results'] },
   { settings: { react: { version: '19.3' } } },
   js.configs.recommended,
   react.configs.flat.recommended,

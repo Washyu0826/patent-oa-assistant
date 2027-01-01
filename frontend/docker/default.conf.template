@@ -1,8 +1,17 @@
 # PatentMind SPA (nginx-unprivileged, :8080). ${GATEWAY_UPSTREAM} is the only
 # variable substituted at container start; nginx's own $vars are left alone
 # because they are not set in the environment.
+
+# Whoever came by HTTPS once is not to be talked into HTTP later. Empty = not sent.
+map $https $hsts {
+    on "max-age=31536000";
+    default "";
+}
+
 server {
     listen 8080;
+    # HTTPS on :8443 where a certificate is mounted (tls.conf, compose.onehost.yml).
+    include /etc/nginx/tls/*.conf;
     server_name _;
     server_tokens off;
     root /usr/share/nginx/html;
@@ -19,10 +28,19 @@ server {
     # /api/v1/... -> ${GATEWAY_UPSTREAM}/v1/...  (prefix stripped, as in vite)
     location /api/ {
         include /etc/nginx/snippets/security-headers.conf;
-        proxy_pass ${GATEWAY_UPSTREAM}/;
+        # Docker's own name server is asked again every few seconds. With the name written
+        # into proxy_pass nginx asks once, at its start: after an update the gateway has
+        # another address, and every visitor got a 502 until somebody restarted nginx.
+        resolver 127.0.0.11 valid=5s;
+        set $gateway ${GATEWAY_UPSTREAM};
+        rewrite ^/api/(.*)$ /$1 break;
+        proxy_pass $gateway;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Request-Id $request_id;
+        # Whose request it is: overwritten here, so that no visitor can choose it. The
+        # gateway reads it where only this server can reach it (BEHIND_OWN_PROXY).
+        proxy_set_header X-Real-IP $remote_addr;
         # Browsers never assert an identity. The gateway honours these from
         # its trusted upstream (digiRunner, TRUSTED_UPSTREAM_IPS — loopback by
         # default), and a proxy on the gateway's own host IS loopback (the

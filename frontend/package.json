@@ -1,15 +1,17 @@
 {
   "name": "patentmind-frontend",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/precompress.mjs dist/assets",
+    "build:trial": "vite build --mode trial --outDir dist-trial",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write src",
     "test:e2e": "playwright test",
+    "test:trial": "playwright test --config playwright.trial.config.js",
     "test:unit": "vitest run",
     "check:bundle": "node scripts/check-bundle.mjs"
   },

@@ -2,10 +2,11 @@ import * as React from 'react';
 
 import { cn } from '../../lib/utils';
 
-// DESIGN_SYSTEM §5.3 / §5.16 — 40px fields, 4px radius, visible label, hint and
-// error wired to the control via aria-describedby.
+// DESIGN_SYSTEM §5.3 / §5.16 (2026-12-21 Apple re-skin) — 40px fields, 10px
+// radius, hairline border, visible label, hint and error wired to the control
+// via aria-describedby.
 const control =
-  'w-full rounded border border-line-strong bg-surface-raised px-3 text-sm text-fg placeholder:text-fg-muted transition-colors duration-75 hover:border-fg-muted focus-visible:border-navy-700 disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:opacity-70 aria-invalid:border-danger';
+  'w-full rounded-[10px] border border-line bg-surface-raised px-3 text-sm text-fg placeholder:text-fg-muted transition-colors duration-150 hover:border-line-strong focus-visible:border-navy-600 disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:opacity-70 aria-invalid:border-danger';
 
 const Input = React.forwardRef(({ className, ...props }, ref) => (
   <input ref={ref} className={cn(control, 'h-10', className)} {...props} />

@@ -327,7 +327,7 @@ def test_2027_unpublished_calendars_still_warn(jur):
 
 
 NEW_FILES = [
-    "TW_2026.2", "TW_2027.1", "CN_2026.1", "EP_2026.1",
+    "TW_2026.2", "TW_2027.1", "TW_2027.2", "CN_2026.1", "EP_2026.1",
     "JP_2026.1", "JP_2027.1", "KR_2026.1", "KR_2027.1", "US_2027.1",
 ]  # fmt: skip
 

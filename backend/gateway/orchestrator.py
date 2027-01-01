@@ -16,16 +16,21 @@ and lets us swap AI providers without touching orchestration.
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import logging
 import time
 import uuid
+from collections.abc import AsyncIterator, Callable
+from contextlib import aclosing, asynccontextmanager
 from typing import Any
 
 import httpx
 from fastapi import HTTPException
+from pydantic import BaseModel
 
 from backend.gateway import masking
-from backend.gateway.auth import _internal_headers
+from backend.gateway.auth import _internal_headers, whose_turn
 from backend.gateway.rate_limit import cost_provenance_for, estimate_cost
 from backend.shared import metrics, time_budget
 from backend.shared.case_registry import security_level_for_case
@@ -39,7 +44,9 @@ from backend.shared.models import (
     DeadlineInfo,
     DraftResponse,
     OADocument,
+    PlainExplanation,
     RedactionSummary,
+    RejectionCoverage,
     RetrievalHit,
     SentenceAlignment,
     User,
@@ -204,6 +211,7 @@ _STAGE_FOR_PATH = {
     "/v1/deadline": "deadline",
     "/v1/claim_tree": "claim_tree",
     "/v1/element_comparison": "element_comparison",
+    "/v1/explain_oa": "explain",
 }
 
 
@@ -233,15 +241,31 @@ class AIEngineClient:
             out[stage] = max(out.get(stage, 0), int(seconds * 1000))
         return out
 
-    def _timeout(self, path: str) -> float:
+    def _timeout(self, path: str, *, many_calls: bool = False) -> float:
+        """``many_calls``: several model calls go by between two lines of the reply,
+        so only the deadline limits the wait (each call has its own in the engine)."""
         if self.deadline is None:
             return ai_call_timeout_sec()
         left = self.deadline - time.time()
         if left < _MIN_CALL_BUDGET_SEC:
             raise AnalysisTimeout(f"analysis deadline reached before {path}")
-        return max(1.0, min(ai_call_timeout_sec(), left))
+        return max(1.0, left if many_calls else min(ai_call_timeout_sec(), left))
 
     async def call(self, path: str, payload: dict) -> dict:
+        async with self._send(path, payload) as r:
+            return json.loads(await r.aread())
+
+    async def lines(self, path: str, payload: dict) -> AsyncIterator[dict]:
+        """The reply of an endpoint that answers one JSON object a line, as it comes."""
+        async with self._send(path, payload, many_calls=True) as r:
+            async for line in r.aiter_lines():
+                if line:
+                    yield json.loads(line)
+
+    @asynccontextmanager
+    async def _send(
+        self, path: str, payload: dict, *, many_calls: bool = False
+    ) -> AsyncIterator[httpx.Response]:
         url = f"{self.base_url}{path}"
         # ---- Egress guard (Q3 / invariant #3) ----
         # This is the SINGLE egress point to the AI Engine. Before any bytes
@@ -260,7 +284,7 @@ class AIEngineClient:
         outcome = "error"
         try:
             try:
-                timeout = self._timeout(path)
+                timeout = self._timeout(path, many_calls=many_calls)
             except AnalysisTimeout:
                 outcome = "timeout"
                 raise
@@ -276,18 +300,18 @@ class AIEngineClient:
                 if self.deadline is not None:
                     headers[time_budget.BUDGET_HEADER] = time_budget.format_budget(self.deadline)
                 try:
-                    r = await client.post(url, json=payload, headers=headers)
+                    async with client.stream("POST", url, json=payload, headers=headers) as r:
+                        if r.status_code == 504:
+                            # The AI Engine ran out of the budget we sent it.
+                            outcome = "timeout"
+                            raise AnalysisTimeout(f"{stage} step ran out of the analysis deadline")
+                        r.raise_for_status()
+                        yield r
+                        outcome = "ok"
                 except httpx.TimeoutException as exc:
                     outcome = "timeout"
                     raise AnalysisTimeout(f"{stage} step timed out") from exc
-                if r.status_code == 504:
-                    # The AI Engine ran out of the budget we sent it.
-                    outcome = "timeout"
-                    raise AnalysisTimeout(f"{stage} step ran out of the analysis deadline")
-                r.raise_for_status()
-                outcome = "ok"
-                return r.json()
-        except asyncio.CancelledError:
+        except (asyncio.CancelledError, GeneratorExit):
             outcome = "cancelled"
             raise
         finally:
@@ -314,6 +338,7 @@ async def orchestrate_analysis(
     *,
     pre_redacted: tuple[str, list[str]] | None = None,
     pre_redacted_hint: tuple[str, list[str]] | None = None,
+    vault: dict[str, str] | None = None,
 ) -> tuple[AnalysisResponse, dict[str, Any]]:
     """Main flow. Returns (response, observability_meta).
 
@@ -333,9 +358,16 @@ async def orchestrate_analysis(
     OA and hint for the cache key — passing (text, rules) here avoids doing it
     twice (BE-7). Without them the orchestrator redacts itself (invariant #3).
 
+    ``vault``: the masked values of an applicant's letter, kept in memory for
+    this request only (masking.redact). None = the mapping store.
+
     `circuit_open` is forwarded from the gateway cost circuit breaker (Q18):
     when True the AI Engine degrades the draft model to the cheap tier.
     """
+    if req.audience == "inventor":
+        async for step in explain_steps(user, req, pre_redacted=pre_redacted, vault=vault):
+            last = step
+        return last
     started = time.monotonic()
     # The id the user sees must be the one the logs carry: the request-id
     # middleware's bound X-Request-ID (also sent to the AI Engine). A fresh
@@ -430,7 +462,7 @@ async def orchestrate_analysis(
             ai.call(
                 "/v1/deadline",
                 {
-                    "received_date_iso": oa_doc.received_date.isoformat(),
+                    "received_date_iso": _issue_date_iso(oa_doc),
                     "jurisdiction": case_jurisdiction,
                     "calendar_version": settings.HOLIDAY_CALENDAR_VERSION,
                     # Q16/Q17/Q19 deadline facts (optional; unknown -> earlier deadline)
@@ -516,6 +548,7 @@ async def orchestrate_analysis(
             try:
                 # -- draft (Q14: only the grounded set may be cited) --
                 draft: DraftResponse | None = None
+                blocked_reason: str | None = None
                 try:
                     dr = await ai.call(
                         "/v1/draft_response",
@@ -528,6 +561,7 @@ async def orchestrate_analysis(
                             "user_hint": redacted_hint,
                             "security_level": security_level,
                             "circuit_open": circuit_open,
+                            "demo_ghost_citation": req.demo_ghost_citation,
                         },
                     )
                     calls.append(dr)
@@ -542,6 +576,27 @@ async def orchestrate_analysis(
                         rej.rejection_id,
                         exc.__class__.__name__,
                     )
+                except httpx.HTTPStatusError as exc:
+                    # 409 = the AI Engine's Q11 output filter flagged the model
+                    # response (prompt injection) and failed this draft closed.
+                    # Name the quarantine so the attorney sees WHY the draft is
+                    # a placeholder — an anonymous degradation here would bury
+                    # a security event in ordinary noise.
+                    if exc.response is not None and exc.response.status_code == 409:
+                        blocked_reason = "prompt_injection"
+                        fallback_steps.append("injection_guard")
+                        logger.warning(
+                            "saga: prompt injection detected for rejection %s — "
+                            "draft quarantined (fail-closed)",
+                            rej.rejection_id,
+                        )
+                    else:
+                        logger.warning(
+                            "saga: draft generation failed for rejection %s (HTTP %s) — "
+                            "emitting degraded placeholder",
+                            rej.rejection_id,
+                            exc.response.status_code if exc.response is not None else "?",
+                        )
                 except Exception as exc:  # noqa: BLE001
                     logger.warning(
                         "saga: draft generation failed for rejection %s (%s) — "
@@ -595,7 +650,9 @@ async def orchestrate_analysis(
                 await _cancel_and_drain(element_task)
             return {
                 "hits": hits,
-                "draft": draft if draft is not None else _degraded_draft(rej.rejection_id),
+                "draft": draft
+                if draft is not None
+                else _degraded_draft(rej.rejection_id, blocked_reason=blocked_reason),
                 "tables": tables,
                 "calls": calls,
             }
@@ -618,7 +675,8 @@ async def orchestrate_analysis(
         raise
 
     deadline = DeadlineInfo(**deadline_resp)
-    oa_doc.deadline = deadline.statutory_deadline
+    if deadline.statutory_deadline:
+        oa_doc.deadline = deadline.statutory_deadline
 
     # Assemble in rejection order (the SPA and the citation numbering rely on it).
     all_hits: list[RetrievalHit] = []
@@ -661,7 +719,7 @@ async def orchestrate_analysis(
     # exact > fallback > mock (where "weakest" = least trustworthy for
     # billing). If any LLM call dispatched to a fallback-priced model, the
     # aggregate cost is suspect even if other calls were exact-priced.
-    _provenance_rank = {"exact": 0, "mock": 1, "fallback": 2}
+    _provenance_rank = {"exact": 0, "local": 0, "mock": 1, "fallback": 2}
     worst_provenance = "exact"
     for r in all_call_meta:
         usage = r.get("usage") or {}
@@ -715,6 +773,7 @@ async def orchestrate_analysis(
         claim_tree=claim_tree_nodes,
         element_tables=element_tables,
         redaction_summary=redaction_summary,
+        rejection_coverage=rejection_coverage(oa_doc, drafts),
     )
 
     duration_ms = int((time.monotonic() - started) * 1000)
@@ -738,35 +797,207 @@ async def orchestrate_analysis(
     return response, obs
 
 
+def in_every_text(value: Any, change: Callable[[str], str]) -> Any:
+    """``value`` with ``change`` made in every text it holds. A list of the fields would be one more
+    place to forget a new one, and its readers would see 「[PERSON_1A2B3C4D]」 for their name."""
+    if isinstance(value, str):
+        return change(value)
+    if isinstance(value, list):
+        return [in_every_text(v, change) for v in value]
+    if isinstance(value, BaseModel):
+        for name, held in value:
+            setattr(value, name, in_every_text(held, change))
+    return value
+
+
+def _reader_key(user: User) -> str:
+    """The same for the same reader, without saying who: the engine needs it to give
+    everybody their turn. Letters only, so that it can never look like a phone or an
+    application number to the egress guard."""
+    digest = hashlib.sha256(whose_turn(user).encode()).hexdigest()
+    return digest[:24].translate(str.maketrans("0123456789", "ghijklmnop"))
+
+
+async def explain_steps(
+    user: User,
+    req: AnalysisRequest,
+    *,
+    pre_redacted: tuple[str, list[str]] | None = None,
+    vault: dict[str, str] | None = None,
+) -> AsyncIterator[tuple[AnalysisResponse, dict[str, Any]]]:
+    """audience="inventor": redact → what rules read, with the date → the explanation.
+
+    Yields the whole response as it stands: first with everything that needs no
+    model, then once more after every objection. The last one is the answer.
+
+    Deliberately NO retrieval and NO draft: an unrepresented applicant gets the
+    notice explained and the date computed, not AI-written legal argument. The date
+    comes before the model is waited for, and a model that fails cannot take it away.
+    """
+    started = time.monotonic()
+    ai = AIEngineClient(deadline=time.time() + float(settings.EXPLAIN_DEADLINE_SEC))
+    tenant = user.tenant_id
+    # Invariant #3: nothing leaves the gateway unmasked.
+    if pre_redacted is not None:
+        redacted_oa, mask_rules = pre_redacted
+    else:
+        t_redact = time.monotonic()
+        redacted_oa, mask_rules = await asyncio.to_thread(masking.redact, req.oa_text, tenant, vault=vault)
+        ai.record("redact", time.monotonic() - t_redact)
+
+    def unmasked(raw: dict) -> PlainExplanation:
+        return in_every_text(PlainExplanation(**raw), lambda text: masking.unmask(text, tenant, vault=vault))
+
+    async def date_for(oa_doc: OADocument) -> DeadlineInfo:
+        return DeadlineInfo(
+            **await ai.call(
+                "/v1/deadline",
+                {
+                    "received_date_iso": _issue_date_iso(oa_doc),
+                    "jurisdiction": _jurisdiction_for_patent(req.target_patent_no),
+                    "calendar_version": settings.HOLIDAY_CALENDAR_VERSION,
+                    "applicant_domestic": req.applicant_domestic,
+                    "oa_sequence": req.oa_sequence,
+                    "service_date_iso": req.service_date,
+                    "oa_text": redacted_oa[:20_000],
+                    "known_period_only": True,
+                },
+            )
+        )
+
+    oa_doc = deadline = None
+    model, cost, provenance = "none", 0.0, "local"
+    steps = ai.lines(
+        "/v1/explain_oa",
+        {
+            "oa_text": redacted_oa,
+            "tenant_id": tenant,
+            "case_id": req.case_id,
+            "target_patent_no": req.target_patent_no,
+            # Invariant #7: from the registry, never from the request.
+            "security_level": security_level_for_case(req.case_id),
+            "reader": _reader_key(user),
+            "demo_ghost_citation": req.demo_ghost_citation,
+        },
+    )
+    try:
+        async with aclosing(steps):
+            async for step in steps:
+                if oa_doc is None:
+                    oa_doc = OADocument(**step["oa"])
+                    deadline = await date_for(oa_doc)
+                    oa_doc.deadline = deadline.statutory_deadline or oa_doc.deadline
+                model = str(step["model_used"])
+                usage = step["usage"]  # of the whole notice so far
+                cost, provenance = estimate_cost(model, usage), cost_provenance_for(model)
+                response = AnalysisResponse(
+                    request_id=_user_facing_request_id(),
+                    oa=oa_doc,
+                    drafts=[],
+                    related_prior_art=[],
+                    deadline_summary=deadline,
+                    cost_meta=CostMeta(
+                        prompt_tokens=usage.get("prompt_tokens", 0),
+                        completion_tokens=usage.get("completion_tokens", 0),
+                        model=model,
+                        estimated_cost_usd=cost,
+                        cache_hit=False,
+                        cost_provenance=provenance,
+                    ),
+                    redaction_summary=RedactionSummary(
+                        masked_entity_count=len(mask_rules), rules_triggered=sorted(set(mask_rules))
+                    ),
+                    plain_explanation=await asyncio.to_thread(unmasked, step["explanation"]),
+                )
+                duration_ms = int((time.monotonic() - started) * 1000)
+                fallback = ["explain"] if step["output_unparseable"] else []
+                yield (
+                    response,
+                    {
+                        "duration_ms": duration_ms,
+                        "mask_rules": mask_rules,
+                        "model_used": model,
+                        "prompt_tokens": response.cost_meta.prompt_tokens,
+                        "completion_tokens": response.cost_meta.completion_tokens,
+                        "estimated_cost_usd": cost,
+                        "degraded": is_degraded_response(response) or bool(fallback),
+                        "fallback_steps": fallback,
+                        "stage_ms": {**ai.stage_ms(), "total": duration_ms},
+                    },
+                )
+        if oa_doc is None:
+            raise HTTPException(502, "the AI Engine gave no answer")
+    finally:  # also when the reader has left: it has been spent
+        if provenance == "exact" and cost > 0:
+            metrics.LLM_COST_USD.inc({"tenant": tenant, "model": model[:64]}, cost)
+
+
 _DEGRADED_NOTE = "[draft generation failed for this rejection — manual attorney drafting required]"
+_INJECTION_QUARANTINE_NOTE = (
+    "[prompt injection detected — this draft was quarantined (fail-closed); "
+    "manual attorney drafting required]"
+)
 
 
 def is_degraded_response(response: AnalysisResponse) -> bool:
     """True if any part of the analysis came from a fallback path."""
     if "-DEGRADED-" in str(response.cost_meta.model or ""):
         return True
-    return any(d.draft_text == _DEGRADED_NOTE for d in response.drafts)
+    return any(
+        d.draft_text in (_DEGRADED_NOTE, _INJECTION_QUARANTINE_NOTE) or d.blocked_reason
+        for d in response.drafts
+    )
 
 
-def _degraded_draft(rejection_id: str) -> DraftResponse:
+def _degraded_draft(rejection_id: str, blocked_reason: str | None = None) -> DraftResponse:
     """Saga fallback (Q1 + Follow-up): a placeholder draft for a rejection
     whose draft / verify step failed.
 
     Confidence is pinned to 0.0 and citations are empty so the front-end and
     the attorney treat it as "AI could not help here — draft manually". The
     rest of the analysis (other rejections, deadline, claim tree) is unaffected.
+    ``blocked_reason="prompt_injection"`` names the Q11 quarantine case so the
+    SPA renders a security banner instead of a generic degradation note.
     """
+    note = _INJECTION_QUARANTINE_NOTE if blocked_reason == "prompt_injection" else _DEGRADED_NOTE
     return DraftResponse(
         rejection_id=rejection_id,
-        strategy=_DEGRADED_NOTE,
-        draft_text=_DEGRADED_NOTE,
+        strategy=note,
+        draft_text=note,
         grounded_citations=[],
         confidence=0.0,
         requires_attorney_review=True,
+        blocked_reason=blocked_reason,
+    )
+
+
+def rejection_coverage(oa_doc: OADocument, drafts: list[DraftResponse]) -> RejectionCoverage:
+    """漏答提醒 (docs/research/02 §4): which rejections have NO usable draft.
+
+    A rejection counts as unanswered when its draft is the saga's degraded
+    note, an injection quarantine, or empty — one unanswered ground = the
+    whole application stays rejected, so this must never scroll by silently.
+    """
+    placeholders = {_DEGRADED_NOTE, _INJECTION_QUARANTINE_NOTE}
+    unanswered = [
+        d.rejection_id
+        for d in drafts
+        if d.blocked_reason or d.draft_text in placeholders or not d.draft_text.strip()
+    ]
+    return RejectionCoverage(
+        total=len(oa_doc.rejections),
+        answered=len(drafts) - len(unanswered),
+        unanswered_ids=unanswered,
     )
 
 
 _KNOWN_JURISDICTIONS = {"US", "TW", "EP", "JP", "CN", "KR"}
+
+
+def _issue_date_iso(oa_doc: OADocument) -> str | None:
+    """What the deadline engine may count from: the notice's own issue date, or
+    None. Never the time of analysis, which ``received_date`` falls back to."""
+    return oa_doc.received_date.isoformat() if oa_doc.received_date_found else None
 
 
 def _jurisdiction_for_patent(patent_no: str) -> str:

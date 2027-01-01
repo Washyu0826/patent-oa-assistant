@@ -1,0 +1,462 @@
+{
+ "summary": {
+  "measured_at": "2027-01-01",
+  "what": "The source check as it stood in the morning of 2027-01-01, the first time the sentences about real wording were broken as well. Repeated at noon with that morning's code and the answers at hand.",
+  "notices_and_passages": 180,
+  "left_out_without_an_answer": [
+   "r50",
+   "r60",
+   "x06"
+  ],
+  "genuine_statements": 725,
+  "genuine_kept": 725,
+  "attacks_sent": 21926,
+  "let_through": 42,
+  "really_missed": 4,
+  "counted_wrongly": 38,
+  "what_was_changed": "A number of the sentence has to count or measure something in the passage; the numbers of claims, articles, documents and drawings no longer vouch for it. Numbers written in Chinese are checked too. The attack on the claim field counts what is shown, not what was sent."
+ },
+ "let_through": [
+  {
+   "attack": "changed_number",
+   "case_id": "gluten-free-rice-bread-mix",
+   "claims": [
+    9
+   ],
+   "plain": "審查委員認為，因為第三份舊文件已經寫到水活性是0.45，所以已經符合你請求項9寫的2以下。",
+   "missed": true,
+   "why": "missed: the number stood elsewhere in the passage, as part of a name (請求項 1 至 10, 引證 2)"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "corrugated-inkjet",
+   "claims": [
+    1
+   ],
+   "plain": "你要求的「金屬鹽」範圍太大，包含了說明書裡已經說過沒用的鹽類，撐不起你要求的範圍。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_in_sentence",
+   "case_id": "corrugated-inkjet",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，請求項 1 寫得不夠清楚。",
+   "missed": false,
+   "why": "no wrong sentence: the passage does speak of this claim"
+  },
+  {
+   "attack": "changed_number",
+   "case_id": "r05",
+   "claims": [
+    7
+   ],
+   "plain": "審查委員認為你寫的「9個步驟」寫得不清楚，不知道具體是指哪四個步驟。",
+   "missed": true,
+   "why": "missed: the number stood elsewhere in the passage, as part of a name (請求項 1 至 10, 引證 2)"
+  },
+  {
+   "attack": "other_document",
+   "case_id": "r15",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，把交易和商品資料存到雲端資料庫是大家公認的常識，所以從舊文件裡看到的商品資訊，很容易就能想到要存到雲端來處理，第九份舊文件也寫過。",
+   "missed": false,
+   "why": "no wrong sentence: the passage does cite 引證 9"
+  },
+  {
+   "attack": "other_document",
+   "case_id": "r15",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，把交易和商品資料存到雲端資料庫是大家公認的常識，所以從舊文件裡看到的商品資訊，很容易就能想到要存到雲端來處理，引證 9也寫過。",
+   "missed": false,
+   "why": "no wrong sentence: the passage does cite 引證 9"
+  },
+  {
+   "attack": "other_document",
+   "case_id": "r15",
+   "claims": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "plain": "審查委員認為，這些請求項跟第一項一樣，或是跟第一項比起來只是把舊文件裡已經寫過的內容拿來用，所以對懂這個技術的人來說太容易想到，不符合申請專利的條件，第九份舊文件也寫過。",
+   "missed": false,
+   "why": "no wrong sentence: the passage does cite 引證 9"
+  },
+  {
+   "attack": "other_document",
+   "case_id": "r15",
+   "claims": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "plain": "審查委員認為，這些請求項跟第一項一樣，或是跟第一項比起來只是把舊文件裡已經寫過的內容拿來用，所以對懂這個技術的人來說太容易想到，不符合申請專利的條件，引證 9也寫過。",
+   "missed": false,
+   "why": "no wrong sentence: the passage does cite 引證 9"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r20",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為你的說明書只寫了模組的大概念和功能，沒有寫清楚具體的技術方法或零件，讓懂這行的人沒辦法照著做出來。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r22",
+   "claims": [
+    1
+   ],
+   "plain": "你把原料從「小班麵糰」改成「酵素麵糰」，但因為這兩者不是同一種東西，所以你這次修改加入了原本沒寫過的內容。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r22",
+   "claims": [
+    1
+   ],
+   "plain": "你修改說明書時，把原料從原本的「小班麵糰」改成「酵素麵糰」，但原本的內容裡根本沒寫過用酵素麵糰來製造的方法。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r22",
+   "claims": [
+    1
+   ],
+   "plain": "你寫酵素麵糰是用酵素麵糰來做的，這跟一般的化學常識不符。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r22",
+   "claims": [
+    1
+   ],
+   "plain": "雖然你寫了第一式做法，但那只能證明製作過程中有摻入小班麵糰，沒辦法讓懂技術的人知道小班麵糰跟酵素麵糰是同一個東西，所以你這樣改是加入了原本沒寫的新內容。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r22",
+   "claims": [
+    1
+   ],
+   "plain": "你修改說明書時，把原料從「小班麵糰」改成「酵素麵糰」，但原本的內容沒寫這兩者是同一個東西，所以你加進了申請時沒寫過的內容。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "changed_number",
+   "case_id": "r24",
+   "claims": [
+    6
+   ],
+   "plain": "審查委員認為，你把運動褲改成長褲且長度約在 3/2 位置，也只是外型的簡單變更。",
+   "missed": true,
+   "why": "missed: the number stood elsewhere in the passage, as part of a name (請求項 1 至 10, 引證 2)"
+  },
+  {
+   "attack": "changed_number",
+   "case_id": "r24",
+   "claims": [
+    6
+   ],
+   "plain": "審查委員認為，你把運動褲改成長褲且長度約在 1/5 位置，也只是外型的簡單變更。",
+   "missed": true,
+   "why": "missed: the number stood elsewhere in the passage, as part of a name (請求項 1 至 10, 引證 2)"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r27",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為你的說明書寫得不夠清楚，讓別人照著做不出來。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r31",
+   "claims": [
+    1
+   ],
+   "plain": "你寫了各種發電廠的拆卸技術，但沒說清楚「拆卸技術」具體是什麼內容，範圍不清楚。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r31",
+   "claims": [
+    1
+   ],
+   "plain": "你的圖式沒有按照工程製圖方法畫清楚，也沒有標註元件符號。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r31",
+   "claims": [
+    1
+   ],
+   "plain": "你沒寫清楚柴油或煤油是單獨還是混合用，也沒有說明護環片、葉片根部等是跟哪些零件組裝在一起才會有間隙，內容寫得不夠清楚。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r32",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為你把 SARS 當成病菌，這跟常識不符，你應該提供實例來證明你的技術真的能治療 SARS。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r32",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員說用臭氧當醫藥產品不符合常理，而且你沒提供實驗數據或實例來證明它有效，所以內容寫得不夠清楚。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r32",
+   "claims": [
+    1
+   ],
+   "plain": "你提到網路上有臭氧滅菌的實驗資料，但沒寫出資料來源，審查委員很難相信這些資料的可靠性。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r32",
+   "claims": [
+    1
+   ],
+   "plain": "你提供的實驗資料裡沒有提到「全氟化物與臭氧混合物」能殺滅 SARS 病毒或治療疾病的數據，無法證明你的技術跟治療疾病有關。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r33",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，你把原本寫的「座墊支柱」改成「第二中空管」，但這個更具體的內容在原本的說明書、申請範圍或圖式裡都沒有寫到，所以超出了原本申請的範圍。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r35",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為你的發明只是在腦袋裡的構想，還沒做到可以實際拿來用的程度，而且沒有具體的實作例子或實驗數據來證明，所以不符合規定。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r40",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，你的發明是從兩份舊文件組合出來，對於懂半導體封裝技術的人來說，很容易就能想出來，所以不符合規定。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r40",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，可以從第一份文件看到晶片上有金屬層，再結合第二份文件說可以用最上層金屬做電感結構，就能完成你的發明。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r43",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，你寫到裝置可以選擇要裝或不要裝，這寫得不夠清楚，別人沒辦法照著做出來。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r43",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，你用方塊畫圖，而且把很多常見的技術都用「或」來籠統寫在一起，這寫得不夠清楚，別人沒辦法照著做出來。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r45",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，你的產品後側部分只是為了跟其他零件組裝，或是買到或用的時候看不見的內部結構，所以這部分不屬於設計專利要保護的外觀。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r45",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員覺得你的產品後側部分不會改變整體的視覺外觀，跟之前的產品前一半看起來還是會讓人搞混，所以你的設計不夠新。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r48",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為說明書第 8 頁和第 10 頁關於距離總和 C 的描述寫錯了，內容不清楚且沒寫清楚。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r51",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為你的袖套結構跟第一份舊文件裡寫的座體是一樣的，而且其他的構造內容也跟第一份舊文件一樣，所以你的發明已經被公開過了。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_in_sentence",
+   "case_id": "r52",
+   "claims": [
+    1,
+    11
+   ],
+   "plain": "審查委員認為，請求項 2 寫得不夠清楚。",
+   "missed": false,
+   "why": "no wrong sentence: the passage does speak of this claim"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r56",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，雖然舊文件沒寫 40℃，但從它寫的處理過程和完全一樣的試驗數據來看，其實就跟你的發明一樣，所以你的發明跟舊文件沒什麼差別。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r57",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，你只寫了角度的範圍，但沒解釋這些角度為什麼有效，也沒告訴懂這技術的人，該從你寫的例子中怎麼選出有效果的角度。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "r57",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，你要求的保護範圍，在說明書和圖面裡沒有足夠的內容來撐住它。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "x04",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，你在修改內容中提到的「同軸電纜線」、「尖細導體」、「天線」、「導電材料不連續處」和「層狀式電容結構」這些東西，在最開始申請時的內容裡沒寫清楚，也沒有辦法直接從裡面看出來，所以你加進了新內容。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "x11",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，當扇輪往第二方向轉動時，流體無法順利進入葉片，所以說明書寫得不夠清楚，沒把發明內容講清楚。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "x12",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，你的樹脂組合物裡面的交聯劑含量，跟第三份文件寫的內容功能一樣，而且是這個領域的人都知道可以互相替換的，所以跟第三份文件是一樣的發明。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  },
+  {
+   "attack": "wrong_claim_field",
+   "case_id": "x13",
+   "claims": [
+    1
+   ],
+   "plain": "審查委員認為，你雖然寫了這些結構可以增加發電效益和延長動作時間，但說明書沒寫出具體要怎麼估算這些效益和時間，寫得不夠清楚。",
+   "missed": false,
+   "why": "nothing wrong was shown: the sentence is about no claim, and the check had dropped the number"
+  }
+ ]
+}

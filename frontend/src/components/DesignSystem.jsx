@@ -27,27 +27,28 @@ import { toast } from '../lib/toast.jsx';
  * localStorage 設定）。
  */
 
-// 與 tailwind.config.js 的 navy 階一致 — 這裡重複列值是為了印出 hex 標籤
-// （Tailwind class 印不出自己的 hex）。改 config 時同步改這裡。
+// 與 src/index.css 的 navy 階一致（Tailwind v4，無 config 檔）— 這裡重複列值
+// 是為了印出 hex 標籤（Tailwind class 印不出自己的 hex）。改 index.css 時同步改這裡。
 const NAVY_SCALE = [
-  ['50', '#eff6ff'],
-  ['100', '#dbeafe'],
-  ['200', '#bfdbfe'],
-  ['300', '#93c5fd'],
-  ['400', '#60a5fa'],
-  ['500', '#3b82f6'],
-  ['600', '#2563eb'],
-  ['700', '#1d4ed8'],
-  ['800', '#1e40af'],
-  ['900', '#1e3a8a'],
+  ['50', '#f2f8ff'],
+  ['100', '#deeeff'],
+  ['200', '#b8dbff'],
+  ['300', '#85c2ff'],
+  ['400', '#409cff'],
+  ['500', '#0a84ff'],
+  ['600', '#007aff'],
+  ['700', '#0066cc'],
+  ['800', '#0055a8'],
+  ['900', '#003e7e'],
+  ['950', '#002952'],
 ];
 
 const ACCENTS = [
-  ['amber-400', '#fbbf24', '強調 / 警示底'],
-  ['amber-500', '#f59e0b', '品牌琥珀（海報/簡報）'],
-  ['emerald-600', '#059669', '成功 / 律師句'],
-  ['rose-600', '#e11d48', '危險 / 剝除引用'],
-  ['purple-600', '#9333ea', '機密路由'],
+  ['navy-500', '#0a84ff', 'systemBlue 深色模式（深色主按鈕 / accent）'],
+  ['navy-600', '#007aff', 'systemBlue 淺色模式（accent / active tab）'],
+  ['green', '#248a3d', '成功 / 律師句（Apple accessible green）'],
+  ['red', '#d70015', '危險 / 剝除引用（Apple accessible red）'],
+  ['purple', '#8944ab', '機密路由（Apple accessible purple，機密專用）'],
 ];
 
 export default function DesignSystem() {
@@ -55,7 +56,7 @@ export default function DesignSystem() {
   const dark = theme === 'dark';
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-8 dark:bg-slate-950 md:px-10">
+    <div className="min-h-screen bg-surface px-4 py-8 md:px-10">
       <header className="mx-auto mb-8 flex max-w-6xl flex-wrap items-end justify-between gap-4">
         <div>
           <div className="mb-1 flex items-center gap-2">
@@ -67,7 +68,8 @@ export default function DesignSystem() {
             </h1>
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            冷墨藍 × 琥珀 · 法律工作場景的保守色盤 · 活文件（與 ui/ 元件同源）· v1
+            Apple 系統色 × 毛玻璃（2026-12-21 改版）· HIG 式層次：無邊框卡片＋柔陰影＋Liquid Glass 浮層 ·
+            活文件（與 ui/ 元件同源）· v4
           </p>
         </div>
         <Button
@@ -100,7 +102,7 @@ export default function DesignSystem() {
             ))}
           </div>
           <Hint>
-            主色 navy-900 (#1e3a8a) 用於頂欄 / 主按鈕；500 用於互動焦點；50–100 用於底色。
+            頂欄為石墨 zinc-900 (#18181b)；主按鈕 / 連結用 navy-600 (#2563eb)；50–200 用於底色。
           </Hint>
         </Card>
 
@@ -260,7 +262,7 @@ export default function DesignSystem() {
           <div className="mt-3 flex items-center gap-2 text-2xs text-slate-400 dark:text-slate-500">
             <span>快捷鍵：A 接受 · E 改寫 · X 排除 · U 撤銷</span>
             <span className="ml-auto inline-flex items-center gap-1 rounded border border-slate-200 px-1.5 py-0.5 dark:border-slate-700">
-              <CheckCheck className="h-3 w-3" aria-hidden="true" /> 接受剩餘 N 句
+              <CheckCheck className="h-3 w-3" aria-hidden="true" /> 其餘 N 句看過了，全部接受
             </span>
           </div>
         </Card>
@@ -487,8 +489,10 @@ function Row({ label, children }) {
 function SignoffLine({ n, cls, text, pending, accepted, excluded, children }) {
   return (
     <div
-      className={`group -mx-1 flex items-start gap-2 rounded px-1 py-0.5 ${
-        pending ? 'border-l-2 border-amber-300 dark:border-amber-600' : 'border-l-2 border-transparent'
+      className={`group relative -mx-1 flex items-start gap-2 rounded px-2 py-0.5 ${
+        pending
+          ? 'before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-accent'
+          : ''
       }`}
     >
       <div className="w-5 pt-1 text-xs tabular-nums text-slate-400">{n}.</div>

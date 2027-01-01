@@ -248,7 +248,7 @@ def test_oa_analyzer_draft_goes_through_citations_in_anthropic_mode(monkeypatch,
         rejection_type=RejectionType.ANTECEDENT_BASIS,
         affected_claims=[9],
         cited_prior_art=[],
-        examiner_argument="請求項9之『該第一電動車』未見有先行詞。",
+        examiner_argument="請求項9之『該備援車位』未見有先行詞。",
         confidence=0.9,
     )
     hits = [

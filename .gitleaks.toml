@@ -6,10 +6,14 @@ title = "patentmind-platform gitleaks config"
 useDefault = true
 
 [allowlist]
-description = "Non-secret fixtures: prompt-injection canary marker and labelled local-dev placeholders"
+description = "Not secrets: the marker against leaked instructions, labelled placeholders, made-up test values"
 regexes = [
   # Q11 canary planted in system prompts to detect prompt leakage; public by design.
   '''PMAI-CANARY-7B3F9C2E''',
   # Local-only Keycloak dev realm client secret (bound to 127.0.0.1, must be rotated for any real deployment).
   '''patentmind-gateway-dev-secret-change-me''',
+  # The exam's marker is keyed with this one on every computer (scripts/recorded_model.py); no service uses it.
+  '''exam-0123456789abcdef-0123456789abcdef''',
+  # A made-up password in a browser test (frontend/tests/e2e/login_flow.spec.js).
+  '''mxap-26tk-9vqr-hd4c''',
 ]

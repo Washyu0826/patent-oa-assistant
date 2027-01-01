@@ -76,6 +76,11 @@ def _connection() -> sqlite3.Connection:
     return _conn
 
 
+def _iso(value: datetime | None) -> str | None:
+    """None stays None: an analysis can end without a deadline (no start date)."""
+    return value.isoformat() if value else None
+
+
 def record_analysis(
     user: User,
     case_id: str,
@@ -95,8 +100,8 @@ def record_analysis(
         jurisdiction,
         datetime.now(UTC).isoformat(),
         user.user_id,
-        deadline.statutory_deadline.isoformat() if deadline else None,
-        deadline.recommended_internal_deadline.isoformat() if deadline else None,
+        _iso(deadline and deadline.statutory_deadline),
+        _iso(deadline and deadline.recommended_internal_deadline),
         json.dumps(types),
         json.dumps(claims),
         len(rejections),

@@ -17,6 +17,7 @@ DATA_DIR = ROOT / "data"
 PATENT_DB_PATH = DATA_DIR / "patentmind.db"
 AUDIT_DB_PATH = DATA_DIR / "audit.db"
 MAPPING_DB_PATH = DATA_DIR / "redaction_mapping.db"  # Q10: 不上雲的 mapping table
+ACCOUNTS_DB_PATH = DATA_DIR / "accounts.db"  # backend/gateway/accounts.py
 # Q13 — durable write-ahead outbox for audit rows whose primary SQLite write
 # failed (disk full / locked / trigger refusal). Appending to a flat JSONL is
 # far more robust than the SQLite write that just failed; a separate
@@ -28,8 +29,9 @@ AUDIT_OUTBOX_PATH = DATA_DIR / "audit_outbox.jsonl"
 CASE_SUMMARY_DB_PATH = DATA_DIR / "case_summaries.db"
 # Q13 WORM archive: sealed, immutable audit segments (POC of S3 Object Lock).
 AUDIT_ARCHIVE_DIR = DATA_DIR / "audit_archive"
-# Q20 DR/backup: snapshot+restore+drill target (per-timestamp backup sets).
-BACKUP_DIR = DATA_DIR / "backups"
+# Q20 DR/backup: snapshot+restore+drill target (per-timestamp backup sets). The default
+# is on the same disk as the data: point it at another one, or a disk failure takes both.
+BACKUP_DIR = Path(os.getenv("BACKUP_DIR") or DATA_DIR / "backups")
 # Q10: per-tenant uploadable masking dictionaries live here as
 # <tenant_id>.json (white-glove onboarding = file drop + reload, no deploy).
 TENANT_DICTS_DIR = DATA_DIR / "tenant_dicts"
@@ -124,6 +126,9 @@ class Settings:
     # IP, stricter cap — brute-forcing demo-{user_id} passwords needs to
     # be very expensive even when the attacker reaches the gateway.
     LOGIN_RPM: int = int(os.getenv("LOGIN_RPM", "10"))
+    # True only where nobody but our own web server can reach the gateway: X-Real-IP is then
+    # the visitor's address, and not something a visitor wrote (compose.onehost.yml).
+    BEHIND_OWN_PROXY: bool = os.getenv("BEHIND_OWN_PROXY", "false").lower() in ("1", "true", "yes")
     DEFAULT_DAILY_TOKENS: int = 100_000  # per-user daily token quota
     TENANT_MONTHLY_TOKENS: int = 50_000_000  # per-tenant monthly cap
     # Single prompt hard cap (tokens ~ characters / 3, measured on what
@@ -141,20 +146,38 @@ class Settings:
     # Defaults below assume cloud Anthropic SDK (LLM_MODE=anthropic). They are
     # ignored when LLM_MODE=mock (MockLLM uses its own internal labels) and
     # when LLM_MODE=local (Ollama uses LLM_MODEL_LOCAL).
-    LLM_MODE: str = os.getenv("LLM_MODE", "mock")  # mock | openai | anthropic | local | dify
+    LLM_MODE: str = os.getenv("LLM_MODE", "mock")  # one of LLM_MODES below; anything else refuses to start
     # Q1/Q2 (2026-09-25): Sonnet 5 drafts; Haiku 4.5 via its ALIAS (no date
     # suffix) verifies + handles cheap/OCR calls, so a Haiku refresh needs no
-    # config change. Q6: the local model stays qwen2.5:7b (8 GB GPU).
+    # config change. The local model is the one the explanations were measured
+    # with (docs/evaluation/): 8.3 GB on the card. Without one: gemma4:e2b-it-qat.
     LLM_MODEL_REASONING: str = os.getenv("LLM_MODEL_REASONING", "claude-sonnet-5")
     LLM_MODEL_CHEAP: str = os.getenv("LLM_MODEL_CHEAP", "claude-haiku-4-5")
-    LLM_MODEL_LOCAL: str = os.getenv("LLM_MODEL_LOCAL", "qwen2.5:7b")
+    LLM_MODEL_LOCAL: str = os.getenv("LLM_MODEL_LOCAL", "gemma4:12b-it-qat")
     LLM_MODEL_VERIFIER: str = os.getenv(
         "LLM_MODEL_VERIFIER", "claude-haiku-4-5"
     )  # Q14 — MUST differ from REASONING
     LLM_API_KEY: str = os.getenv("LLM_API_KEY", "")
 
     # Ollama / local LLM (MVP)
-    OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
+    # By address: Windows tries "localhost" as ::1 first, where Ollama does not
+    # listen, and that costs two seconds on every call.
+    OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1")
+    # Models that "think" first (Gemma 4, Qwen3) take 10x longer for the same
+    # answer and sometimes return none; every statement is checked by code
+    # anyway. none | low | medium | high. Ignored by models without the feature.
+    LOCAL_REASONING_EFFORT: str = os.getenv("LOCAL_REASONING_EFFORT", "none")
+    # Context window asked of Ollama, in tokens. Its own default is 4,096 on a
+    # card under 24 GB, and it cannot be set through the OpenAI-compatible
+    # endpoint: a notice of 3,450 characters took 3,953 of them and the answer
+    # broke off after 143 (measured 2026-12-31). 16,384 costs Gemma 4 12B 0.35 GB
+    # of graphics memory more. The same value for every call on purpose: Ollama
+    # loads the model again whenever it changes.
+    LOCAL_NUM_CTX: int = int(os.getenv("LOCAL_NUM_CTX", "16384"))
+    # Applicant view: the model reads every plain sentence a second time against
+    # the paragraph it explains, and the sentence goes if they differ. One short
+    # call per sentence.
+    EXPLAIN_SECOND_READER: bool = os.getenv("EXPLAIN_SECOND_READER", "true").lower() == "true"
     # Per-call Ollama budget. 300 s like DIFY_TIMEOUT_SEC so the hop budgets
     # nest inside the SPA's 420 s (gateway waits this + 30 s; see
     # orchestrator.ai_call_timeout_sec). It was 600 s "for CPU cold start",
@@ -162,9 +185,9 @@ class Settings:
     # degrades (labelled) instead of hanging — warm the model instead
     # (OLLAMA_KEEP_ALIVE, docs/research/09 BE-13).
     OLLAMA_TIMEOUT_SEC: int = int(os.getenv("OLLAMA_TIMEOUT_SEC", "300"))
-    # How long the AI Engine's start-up warm-up asks Ollama to keep the model
-    # resident (BE-13; backend/ai_engine/warmup.py). Set OLLAMA_KEEP_ALIVE on
-    # the Ollama server too — its OpenAI-compatible calls use the server value.
+    # How long Ollama keeps the model loaded after a call (BE-13). Sent with every
+    # call, so the server's own five minutes do not apply and nobody has to set it
+    # there: loading the 12B model again takes about a minute.
     OLLAMA_KEEP_ALIVE: str = os.getenv("OLLAMA_KEEP_ALIVE", "30m")
     # Whole-analysis budget (BE-4): one deadline per /v1/oa/analyze; the AI
     # Engine gets the seconds left as X-Time-Budget. Every model wait (gateway
@@ -172,6 +195,17 @@ class Settings:
     # the time left. 390 s sits inside the SPA's 420 s and nginx's 450 s, so the
     # gateway answers (504 or a labelled degraded step) before they give up.
     ANALYZE_DEADLINE_SEC: float = float(os.getenv("ANALYZE_DEADLINE_SEC", "390"))
+    # The same for the applicant's explanation, which appears objection by objection
+    # while it is written: nobody waits in front of an empty page, and on a computer
+    # without a graphics card a long notice takes many minutes.
+    EXPLAIN_DEADLINE_SEC: float = float(os.getenv("EXPLAIN_DEADLINE_SEC", "1800"))
+    # How many questions the model answers at the same time; whoever is over that waits
+    # in line and sees their place. As many as OLLAMA_NUM_PARALLEL on the server: 3 with a
+    # graphics card (docs/evaluation/side_by_side_2027-01-01.json), 1 without.
+    LLM_SLOTS: int = int(os.getenv("LLM_SLOTS", "1"))
+    # Notices being read or waiting at the same time. The next reader still gets the
+    # deadline and the examiner's own words, and is asked to come back for the rest.
+    EXPLAIN_ROOM: int = int(os.getenv("EXPLAIN_ROOM", "40"))
     # Local-mode citation verifier. Empty (default) = the deterministic
     # verifier, as in Dify mode; set to a DIFFERENT local model to get an
     # independent LLM second opinion (the same model as LLM_MODEL_LOCAL is
@@ -363,6 +397,16 @@ class Settings:
     DEMO_TENANTS: dict[str, dict] = {
         "tenant_a": {"name": "Apex Patent Law Firm", "monthly_token_cap": 50_000_000},
         "tenant_b": {"name": "BetaLegal IP Group", "monthly_token_cap": 50_000_000},
+        # Guests (individual applicants without an account). A registered tenant
+        # like any other: the auditor's global chain check reports rows of an
+        # UNregistered tenant as tampering.
+        "tenant_self": {"name": "Individual applicants", "monthly_token_cap": 50_000_000},
+        # The accounts of this host (backend/gateway/accounts.py). Its model runs here and
+        # costs nothing by the token, so the cap is only a last resort; set one when it does.
+        "tenant_org": {
+            "name": "The organisation of this host",
+            "monthly_token_cap": int(os.getenv("ORGANISATION_MONTHLY_TOKENS", "1000000000")),
+        },
     }
 
     # Security level mapping (Q15 router)
@@ -404,6 +448,13 @@ class Settings:
     # PaddleOCR-VL device: auto (GPU if paddle was built with CUDA and a device
     # is visible, else CPU) | cpu | gpu | gpu:N.
     OCR_PADDLE_DEVICE: str = os.getenv("OCR_PADDLE_DEVICE", "auto")
+    # Photos and scans an applicant uploads (backend/ai_engine/ocr_letter.py):
+    # read on this machine or not at all, whatever OCR_BACKEND says. auto = the
+    # recogniser built into Windows, else tesseract if installed; off = none.
+    APPLICANT_OCR: str = os.getenv("APPLICANT_OCR", "auto")  # auto | windows | tesseract | off
+    OCR_WINDOWS_LANG: str = os.getenv("OCR_WINDOWS_LANG", "zh-Hant-TW")
+    # Per page; a page takes 1-3 s plus about 1 s to start.
+    OCR_WINDOWS_TIMEOUT_SEC: float = float(os.getenv("OCR_WINDOWS_TIMEOUT_SEC", "40"))
 
     # AI Engine prompt introspection (Compat Refactor 1)
     # When false, GET /v1/prompts and GET /v1/prompts/{intent} return 404 so
@@ -494,6 +545,36 @@ class Settings:
         "yes",
     )
 
+    # Red-team demo switches. When True:
+    #   (a) an analyze request may set demo_ghost_citation=true — the AI Engine
+    #       appends a sentence with FABRICATED citations to the draft AFTER
+    #       generation and BEFORE the Q14 wall, so the wall's strip is shown
+    #       live on real machinery (nothing about the wall itself changes);
+    #   (b) the Mock LLM simulates a JAILBROKEN model on the draft intent when
+    #       the prompt carries a known override phrase, so the Q11 output
+    #       filter's fail-closed path can be demonstrated end to end.
+    # Default OFF: production/anthropic/dify deployments are unaffected unless
+    # an operator explicitly opts in. Honest-labelling contract: the SPA marks
+    # every result produced under these switches as a red-team demo.
+    DEMO_INJECTION_ENABLED: bool = os.getenv("DEMO_INJECTION_ENABLED", "false").lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+
+    # Guests (個人申請人, no account): POST /v1/auth/guest hands out an APPLICANT
+    # session that can only read a notice in plain language. Default OFF — a
+    # firm's private deployment has no public side; the demo launcher and a
+    # public deployment switch it on.
+    GUEST_ACCESS_ENABLED: bool = os.getenv("GUEST_ACCESS_ENABLED", "false").lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+    # A long notice (18 claims, 7 objections) took 32,000 tokens on 2026-12-31: every
+    # question carries the instructions again.
+    GUEST_DAILY_TOKEN_QUOTA: int = int(os.getenv("GUEST_DAILY_TOKEN_QUOTA", "400000"))
+
     # Mapping-table at-rest encryption (Q3/Q10 crown jewel). Master key for
     # the per-tenant HKDF derivation that encrypts the reversible un-redaction
     # map. Empty = POC derives a deterministic dev key (logs a WARNING).
@@ -544,6 +625,15 @@ class Settings:
     # streams WAL + keeps 7yr offsite (see ops/DR_RUNBOOK.md). Pruning is opt-in
     # so a bare `snapshot` never deletes anything by surprise.
     BACKUP_RETENTION_KEEP: int = int(os.getenv("BACKUP_RETENTION_KEEP", "168"))
+    # The caretaker (backend/gateway/caretaker.py): backs up every night at this hour
+    # (Taipei) and writes to these addresses, comma-separated, when something is wrong.
+    BACKUP_HOUR: int = int(os.getenv("BACKUP_HOUR", "2"))
+    ALERT_EMAIL: str = os.getenv("ALERT_EMAIL", "")
+    # Where the readers' browsers arrive, for the caretaker to try. Empty = only the gateway.
+    SITE_URL: str = os.getenv("SITE_URL", "")
+    # host:port of the encrypted entrance, tried as well: it can be down alone, and its
+    # certificate runs out one day.
+    TLS_SITE: str = os.getenv("TLS_SITE", "")
     # Opt-in to the official prometheus_client lib instead of the hand-rolled
     # registry (multiprocess / pushgateway features). Mirrored here for
     # discoverability; metrics.py reads the env var directly at import time.
@@ -721,6 +811,9 @@ class Settings:
     # argument still governs *truncation-with-warning* for normal large docs;
     # this is the absolute upper bound that no caller may exceed.
     MAX_PDF_PAGES: int = int(os.getenv("MAX_PDF_PAGES", "2000"))
+    # Files from outside are opened by a process of their own (backend/reader). Empty = a
+    # child of the AI Engine; the address of the reader's container = there.
+    READER_URL: str = os.getenv("READER_URL", "")
     # A page that fell back to OCR but came back with fewer than this many
     # characters is flagged as a probable bad/blank scan via a per-page quality
     # warning, so a downstream caller can prompt the attorney to re-scan. This
@@ -757,6 +850,14 @@ class Settings:
         None
         if not os.getenv("DEMO_PASSWORDS_ENABLED")  # unset or empty => mode default
         else os.getenv("DEMO_PASSWORDS_ENABLED", "").lower() in ("1", "true", "yes")
+    )
+    # The published demo accounts (alice, bob, …). Unset => they exist only where demo
+    # sign-in was asked for: mock mode, DEMO_PASSWORDS_ENABLED or DEMO_LOGIN_SECRET. Without
+    # them nobody can become alice through an identity provider either.
+    DEMO_ACCOUNTS_ENABLED: bool | None = (
+        None
+        if not os.getenv("DEMO_ACCOUNTS_ENABLED")
+        else os.getenv("DEMO_ACCOUNTS_ENABLED", "").lower() in ("1", "true", "yes")
     )
     # Q26 — HMAC key for the audit hash chain (v2 rows). REQUIRED outside
     # mock/test; in mock/test a dev key is derived from JWT_SECRET (warned).
@@ -826,6 +927,19 @@ if (
         "then set JWT_SECRET in your .env. See scripts/start_demo.sh for "
         "the auto-generation path."
     )
+
+
+# --- Boot-time guardrail: a misspelt LLM_MODE ("Local", "ollama") would fall through to the
+# stand-in of the tests, and its canned sentences would be read as an answer about the notice.
+LLM_MODES = ("mock", "local", "anthropic", "dify")
+
+
+def _validate_llm_mode() -> None:
+    if settings.LLM_MODE not in LLM_MODES:
+        raise RuntimeError(f"LLM_MODE={settings.LLM_MODE!r} is not one of {', '.join(LLM_MODES)}.")
+
+
+_validate_llm_mode()
 
 
 # --- Boot-time guardrail: non-loopback upstream trust requires a secret ---

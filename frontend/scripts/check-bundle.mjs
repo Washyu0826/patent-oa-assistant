@@ -51,6 +51,14 @@ for (const [name, kb] of Object.entries(measured)) {
   failed ||= !ok;
   console.log(`${ok ? 'ok  ' : 'OVER'} ${name.padEnd(17)} ${kb.toFixed(1).padStart(6)} KB gzip (budget ${limit} KB)`);
 }
+// The web trial (src/trial) is a build of its own; the product carries none of it.
+const foreign = readdirSync(join(dist, 'assets')).filter(
+  (f) => f.endsWith('.js') && /pyodide|two sample letters|播放錄好/.test(readFileSync(join(dist, 'assets', f), 'utf8'))
+);
+if (foreign.length) {
+  console.log(`OVER the web trial is in the product build: ${foreign.join(', ')}`);
+  failed = true;
+}
 console.log(`initial JS: ${initialJs.join(', ')}`);
 console.log(`lazy chunks: ${lazy.map((c) => `${c.file} ${c.kb.toFixed(1)} KB`).join(', ')}`);
 // A parser that finds nothing would pass vacuously.

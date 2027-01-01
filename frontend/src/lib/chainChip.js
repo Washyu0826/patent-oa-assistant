@@ -4,10 +4,13 @@
 // that cannot call verify get a neutral label, never a green trust signal;
 // audit-capable roles show "checking" until the first result arrives.
 
+// The chip lives on the dark glass nav (both themes). Solid fills pair with
+// text-fg-inverted: white on the deep light-mode status colors, ink on the
+// bright dark-mode ones — Apple's own pairing, ≥ 4.5:1 both ways.
 export const CHAIN_CHIP_TONE = {
-  fail: 'bg-rose-600/90 hover:bg-rose-600 text-white ring-rose-300/40',
-  ok: 'bg-emerald-600/90 hover:bg-emerald-600 text-white ring-emerald-300/40',
-  neutral: 'bg-white/10 hover:bg-white/15 text-navy-50 ring-white/15',
+  fail: 'bg-danger text-fg-inverted hover:opacity-90 ring-white/20',
+  ok: 'bg-success text-fg-inverted hover:opacity-90 ring-white/20',
+  neutral: 'bg-white/10 hover:bg-white/15 text-white/80 ring-white/15',
 };
 
 /**

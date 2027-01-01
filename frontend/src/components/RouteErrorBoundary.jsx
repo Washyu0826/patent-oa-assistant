@@ -27,7 +27,7 @@ function RouteError({ error, onRetry }) {
   const chunk = isChunkLoadError(error);
   return (
     <Page>
-      <div role="alert" className="max-w-2xl border-l-4 border-warning bg-warning-soft px-5 py-4">
+      <div role="alert" className="max-w-2xl rounded-brand bg-warning-soft px-5 py-4">
         <div className="flex items-start gap-3">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
           <div>
@@ -36,7 +36,7 @@ function RouteError({ error, onRetry }) {
             <button
               type="button"
               onClick={chunk ? () => window.location.reload() : onRetry}
-              className="mt-3 rounded-brand bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+              className="mt-3 rounded-brand bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover active:opacity-85"
             >
               {chunk ? t('page.reload') : t('page.retry')}
             </button>

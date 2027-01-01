@@ -57,7 +57,7 @@ def test_prev_business_day_rolls_backward_over_holiday_block():
     "patent_no,expected",
     [
         ("US7654321", "US"),
-        ("TW202617461", "TW"),
+        ("TW209900000", "TW"),
         ("EP3210987", "EP"),
         ("JP2020123456", "JP"),
         ("CN123456789", "CN"),
@@ -108,7 +108,7 @@ def test_parse_oa_forwards_security_level(monkeypatch):
         return _fake_response()
 
     monkeypatch.setattr(oa_analyzer.llm_client, "chat", _fake_chat)
-    oa_analyzer.parse_oa("some OA text", "TW202617461", security_level="confidential")
+    oa_analyzer.parse_oa("some OA text", "TW209900000", security_level="confidential")
     assert captured == {"intent": "parse_oa", "security_level": "confidential"}
 
 

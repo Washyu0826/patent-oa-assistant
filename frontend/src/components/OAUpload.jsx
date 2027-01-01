@@ -269,24 +269,24 @@ function ElementTable({ table, t }) {
   });
   return (
     <div
-      className="rounded border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900"
+      className="rounded-lg border border-line-subtle p-2.5"
       data-testid="element-table"
     >
-      <div className="mb-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+      <div className="mb-1 text-xs font-semibold text-fg-secondary">
         {t('upload.element_table_title')}
       </div>
       <table className="w-full text-xs">
         <thead>
-          <tr className="text-left text-slate-400 dark:text-slate-500">
+          <tr className="text-left text-fg-muted">
             <th className="w-16 font-normal">{t('upload.element_table_numeral')}</th>
             <th className="font-normal">{t('upload.element_table_desc')}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(([numeral, desc]) => (
-            <tr key={numeral} className="border-t border-slate-100 dark:border-slate-800">
-              <td className="py-1 pr-2 font-mono text-slate-700 dark:text-slate-200">{numeral}</td>
-              <td className="py-1 text-slate-700 dark:text-slate-200">{String(desc)}</td>
+            <tr key={numeral} className="border-t border-line-subtle">
+              <td className="py-1 pr-2 font-mono text-fg-secondary">{numeral}</td>
+              <td className="py-1 text-fg-secondary">{String(desc)}</td>
             </tr>
           ))}
         </tbody>
@@ -296,12 +296,12 @@ function ElementTable({ table, t }) {
 }
 
 function DropZone({ dragOver, onDragOver, onDragLeave, onDrop, onBrowseClick, t }) {
-  // Two border-color states: idle (slate), dragging-over (navy + bg).
+  // Two border-color states: idle (quiet gray), dragging-over (system blue).
   const base =
-    'h-48 border-2 border-dashed rounded-lg flex flex-col items-center justify-center transition-colors cursor-pointer select-none';
+    'h-48 border-2 border-dashed rounded-brand flex flex-col items-center justify-center transition-colors cursor-pointer select-none';
   const tone = dragOver
-    ? 'border-navy-400 bg-navy-50 text-navy-700 dark:bg-navy-950/40 dark:text-navy-300'
-    : 'border-slate-300 text-slate-500 hover:border-slate-400 dark:border-slate-600 dark:text-slate-400';
+    ? 'border-accent bg-brand-soft text-brand-fg'
+    : 'border-line-strong/60 text-fg-muted hover:border-line-strong';
   return (
     <div
       className={`${base} ${tone}`}
@@ -317,15 +317,15 @@ function DropZone({ dragOver, onDragOver, onDragLeave, onDrop, onBrowseClick, t 
       }}
     >
       <UploadCloud
-        className="mx-auto mb-2 h-10 w-10 text-slate-400 dark:text-slate-500"
+        className="mx-auto mb-2 h-10 w-10 text-fg-muted"
         strokeWidth={1.5}
         aria-hidden="true"
       />
       <div className="text-sm">
         {t('upload.drop_zone')}{' '}
-        <span className="text-navy-700 underline dark:text-navy-200">{t('upload.browse')}</span>
+        <span className="font-medium text-fg-link">{t('upload.browse')}</span>
       </div>
-      <div className="mt-2 text-xs text-slate-400 dark:text-slate-500">PDF / DOCX · ≤ 30MB</div>
+      <div className="mt-2 text-xs text-fg-muted">PDF / DOCX · ≤ 30MB</div>
     </div>
   );
 }
@@ -341,28 +341,28 @@ function PreviewPane({ file, blobUrl, t }) {
       <object
         type="application/pdf"
         data={blobUrl}
-        className="h-96 w-full rounded border dark:border-slate-700"
+        className="h-96 w-full rounded-lg border border-line"
         aria-label={file.name}
         data-testid="pdf-preview"
       >
         <iframe
           src={blobUrl}
           title={file.name}
-          className="h-96 w-full rounded border dark:border-slate-700"
+          className="h-96 w-full rounded-lg border border-line"
         />
-        <div className="flex h-96 w-full flex-col items-center justify-center rounded border bg-slate-50 px-6 text-center dark:border-slate-700 dark:bg-slate-800/50">
+        <div className="flex h-96 w-full flex-col items-center justify-center rounded-lg border border-line bg-surface-sunken/60 px-6 text-center">
           <FileText
-            className="mb-2 h-10 w-10 text-slate-400 dark:text-slate-500"
+            className="mb-2 h-10 w-10 text-fg-muted"
             strokeWidth={1.5}
             aria-hidden="true"
           />
-          <div className="text-sm text-slate-600 dark:text-slate-300">
+          <div className="text-sm text-fg-secondary">
             {t('upload.pdf_no_inline')}
           </div>
           <a
             href={blobUrl}
             download={file.name}
-            className="mt-2 inline-flex items-center gap-1 rounded text-sm text-navy-700 underline hover:text-navy-800 dark:text-navy-200"
+            className="mt-2 inline-flex items-center gap-1 rounded text-sm text-fg-link hover:underline"
           >
             <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             {file.name}
@@ -372,16 +372,16 @@ function PreviewPane({ file, blobUrl, t }) {
     );
   }
   return (
-    <div className="flex h-96 w-full flex-col items-center justify-center rounded border bg-slate-50 px-6 text-center dark:border-slate-700 dark:bg-slate-800/50">
+    <div className="flex h-96 w-full flex-col items-center justify-center rounded-lg border border-line bg-surface-sunken/60 px-6 text-center">
       <FileText
-        className="mb-2 h-10 w-10 text-slate-400 dark:text-slate-500"
+        className="mb-2 h-10 w-10 text-fg-muted"
         strokeWidth={1.5}
         aria-hidden="true"
       />
-      <div className="text-sm text-slate-600 dark:text-slate-300">
+      <div className="text-sm text-fg-secondary">
         {t('upload.docx_no_preview')}
       </div>
-      <div className="mt-2 break-all font-mono text-xs text-slate-400 dark:text-slate-500">
+      <div className="mt-2 break-all font-mono text-xs text-fg-muted">
         {file.name}
       </div>
     </div>
@@ -408,7 +408,7 @@ function ExtractedTextPreview({ result, t }) {
 
   return (
     <div
-      className="rounded border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900"
+      className="rounded-lg border border-line-subtle p-2.5"
       data-testid="extracted-text-preview"
     >
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
@@ -430,7 +430,7 @@ function ExtractedTextPreview({ result, t }) {
           {warnings.map((w, i) => (
             <div
               key={i}
-              className="rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+              className="rounded-lg bg-warning-soft px-2 py-1 text-xs text-warning"
             >
               {w}
             </div>
@@ -441,11 +441,11 @@ function ExtractedTextPreview({ result, t }) {
       {pages.length > 0 && (
         <div className="space-y-2" data-testid="extracted-text-pages">
           {pages.map((pageText, i) => (
-            <div key={i} className="rounded border border-slate-100 dark:border-slate-800">
-              <div className="border-b border-slate-100 bg-slate-50 px-2 py-1 text-3xs uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-500">
+            <div key={i} className="overflow-hidden rounded-lg border border-line-subtle">
+              <div className="border-b border-line-subtle bg-surface-sunken/60 px-2 py-1 text-3xs uppercase tracking-wider text-fg-muted">
                 {t('upload.preview_page_n', { n: i + 1 })}
               </div>
-              <pre className="max-h-40 overflow-auto whitespace-pre-wrap wrap-break-word px-2 py-1.5 font-mono text-xs text-slate-700 dark:text-slate-200">
+              <pre className="max-h-40 overflow-auto whitespace-pre-wrap wrap-break-word px-2 py-1.5 font-mono text-xs text-fg-secondary">
                 {pageText}
               </pre>
             </div>
@@ -470,13 +470,13 @@ function StatusPane({
   t,
 }) {
   return (
-    <div className="space-y-3 rounded border bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+    <div className="space-y-3 rounded-brand bg-surface-raised p-4 shadow-elev-1">
       <div>
-        <div className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div className="text-xs uppercase tracking-wider text-fg-muted">
           {t('upload.file_selected')}
         </div>
         <div className="mt-0.5 break-all font-mono text-sm">{file?.name}</div>
-        <div className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="text-xs text-fg-muted">
           {file ? fmtSize(file.size) : ''}
         </div>
       </div>
@@ -494,12 +494,12 @@ function StatusPane({
 
       {status === 'uploading' && (
         <div>
-          <div className="mb-1 text-xs text-slate-500 dark:text-slate-400">
+          <div className="mb-1 text-xs text-fg-muted">
             {t('upload.uploading')} {Math.round(progress * 100)}%
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+          <div className="h-2 overflow-hidden rounded-full bg-surface-sunken">
             <div
-              className="h-full bg-navy-500 transition-[width] duration-150"
+              className="h-full rounded-full bg-accent transition-[width] duration-150"
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           </div>
@@ -517,17 +517,17 @@ function StatusPane({
       {status === 'server-extracting' && (
         <div className="flex items-start gap-2">
           <Loader2
-            className="h-5 w-5 shrink-0 animate-spin text-navy-600 dark:text-navy-300"
+            className="h-5 w-5 shrink-0 animate-spin text-accent"
             strokeWidth={1.75}
             aria-hidden="true"
           />
-          <div className="text-sm text-slate-700 dark:text-slate-200">{t('upload.extracting')}</div>
+          <div className="text-sm text-fg-secondary">{t('upload.extracting')}</div>
         </div>
       )}
 
       {status === 'success' && extractResult && (
         <div className="space-y-2">
-          <div className="rounded border border-emerald-200 bg-emerald-50 p-2 text-sm text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+          <div className="rounded-lg bg-success-soft p-2.5 text-sm text-success">
             <div>
               {t('upload.success', {
                 pages: extractResult.page_count ?? 0,
@@ -535,7 +535,7 @@ function StatusPane({
               })}
             </div>
             {extractResult.ocr_pages_used > 0 && (
-              <div className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+              <div className="mt-1 text-xs text-warning">
                 {t('upload.ocr_used', {
                   count: extractResult.ocr_pages_used,
                   cost: Number(extractResult.cost_meta?.estimated_cost_usd ?? 0).toFixed(2),

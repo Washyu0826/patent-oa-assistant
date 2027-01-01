@@ -492,11 +492,12 @@ class _BaseAuditWriter:
         return audit_id
 
     # -- reads -------------------------------------------------------------
-    def list_for_tenant(self, tenant_id: str, limit: int = 100) -> list[dict]:
+    def list_for_tenant(self, tenant_id: str | None, limit: int = 100) -> list[dict]:
+        """The newest rows of one tenant, or of the whole host (None)."""
+        where, whose = ("WHERE tenant_id = ? ", (tenant_id,)) if tenant_id else ("", ())
         raw = self._fetchall(
-            f"SELECT {_LIST_COLS} FROM audit "  # noqa: S608
-            f"WHERE tenant_id = ? ORDER BY {self._ORDER_COL} DESC LIMIT ?",
-            (tenant_id, limit),
+            f"SELECT {_LIST_COLS} FROM audit {where}ORDER BY {self._ORDER_COL} DESC LIMIT ?",  # noqa: S608
+            (*whose, limit),
         )
         cols = [c.strip() for c in _LIST_COLS.split(",")]
         rows = []

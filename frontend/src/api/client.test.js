@@ -113,3 +113,68 @@ describe('api.login — the public mock-mode demo (phase 5)', () => {
     expect(sentBody()).toEqual({ user_id: 'alice', password: 'demo-alice' });
   });
 });
+
+describe('api.explain(): an answer that comes line by line', () => {
+  const NOTICE = { oa_text: '…', case_id: 'CASE-MY-001' };
+  const FACTS = {
+    deadline_summary: { statutory_deadline: '2027-02-11' },
+    plain_explanation: { objections: [{}, {}], asked: 0, issues: [] },
+  };
+  const STEP = { plain_explanation: { asked: 1, issues: [{ plain: '白話' }] } };
+
+  /** A reply whose bytes arrive in the given pieces, wherever they happen to be cut. */
+  function mockStream(pieces, { cut = false } = {}) {
+    globalThis.fetch = vi.fn(
+      async () =>
+        new Response(
+          new ReadableStream({
+            start(c) {
+              for (const piece of pieces) c.enqueue(piece);
+              if (cut) c.error(new TypeError('connection lost'));
+              else c.close();
+            },
+          })
+        )
+    );
+  }
+  const bytes = (...objects) =>
+    new TextEncoder().encode(objects.map((o) => JSON.stringify(o) + '\n').join(''));
+
+  it('hands on the whole answer after every line', async () => {
+    mockStream([bytes(FACTS), bytes(STEP), bytes({ done: true })]);
+    const seen = [];
+    const answer = await api.explain('t', NOTICE, { onStep: (a) => seen.push(a) });
+    expect(seen.map((a) => a.plain_explanation.asked)).toEqual([0, 1]);
+    // A later line repeats neither the date nor the objections; they stay.
+    expect(answer.deadline_summary.statutory_deadline).toBe('2027-02-11');
+    expect(answer.plain_explanation).toMatchObject({ objections: [{}, {}], issues: [{ plain: '白話' }] });
+  });
+
+  it('is not disturbed by where the network cuts the bytes', async () => {
+    const all = bytes(FACTS, STEP, { done: true });
+    mockStream([...all].map((b) => Uint8Array.of(b))); // every Chinese character in three pieces
+    const seen = [];
+    await api.explain('t', NOTICE, { onStep: (a) => seen.push(a) });
+    expect(seen).toHaveLength(2);
+    expect(seen[1].plain_explanation.issues[0].plain).toBe('白話');
+  });
+
+  it.each([
+    ['the engine stops', [bytes(FACTS, STEP), bytes({ error: 'broke off' })], {}],
+    ['the reply just ends', [bytes(FACTS, STEP)], {}],
+    ['the connection is lost', [bytes(FACTS, STEP)], { cut: true }],
+  ])('rejects when it ends early: %s', async (_name, pieces, how) => {
+    mockStream(pieces, how);
+    const err = await api.explain('t', NOTICE, { onStep: () => {} }).catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.cancelled).toBeUndefined();
+  });
+
+  it('gives a refusal its status, like every other call', async () => {
+    mockFetch(429, { detail: 'slow down' });
+    const onStep = vi.fn();
+    const err = await api.explain('t', NOTICE, { onStep }).catch((e) => e);
+    expect(err.status).toBe(429);
+    expect(onStep).not.toHaveBeenCalled();
+  });
+});

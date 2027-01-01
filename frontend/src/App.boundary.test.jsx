@@ -51,7 +51,7 @@ describe('App page boundaries', () => {
         <I18nextProvider i18n={i18n}>
           <QueryClientProvider client={queryClient}>
             <ThemeProvider>
-              <MemoryRouter initialEntries={['/login']}>
+              <MemoryRouter initialEntries={['/login?demo']}>
                 <App />
               </MemoryRouter>
             </ThemeProvider>

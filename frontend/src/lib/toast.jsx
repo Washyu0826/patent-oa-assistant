@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
 // Minimal toast system: no deps, no provider. Subscribers (one — ToastViewport)
 // listen for items; toast.success/.error/.info push; auto-dismiss after `duration`.
@@ -44,13 +45,13 @@ export const toast = {
   },
 };
 
-const KIND_CLASSES = {
-  success: 'bg-emerald-600 text-white border-emerald-700',
-  error: 'bg-rose-600 text-white border-rose-700',
-  info: 'bg-slate-800 text-white border-slate-900',
+// Apple-style glass toasts: one translucent surface, the status lives in the
+// icon color only (semantic tokens → correct in dark mode for free).
+const KIND_ICON = {
+  success: { Icon: CheckCircle2, cls: 'text-success' },
+  error: { Icon: AlertCircle, cls: 'text-danger' },
+  info: { Icon: Info, cls: 'text-info' },
 };
-
-const KIND_ICON = { success: '✓', error: '✗', info: 'i' };
 
 export function ToastViewport() {
   const [list, setList] = useState(items);
@@ -97,31 +98,28 @@ function ToastItem({ item, onDismiss }) {
     return () => cancelAnimationFrame(id);
   }, []);
 
-  const klass = KIND_CLASSES[item.kind] || KIND_CLASSES.info;
-  const icon = KIND_ICON[item.kind] || KIND_ICON.info;
+  const { Icon, cls } = KIND_ICON[item.kind] || KIND_ICON.info;
 
   return (
     // No per-item role: the surrounding aria-live region (assertive/polite)
     // owns the announcement. A nested role=alert here would double-announce.
     <div
-      className={`${klass} pointer-events-auto flex items-start gap-2 rounded-md border px-3 py-2 text-sm shadow-lg`}
+      className="liquid-glass pointer-events-auto flex items-start gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm text-fg"
       style={{
         opacity: shown ? 1 : 0,
-        transform: shown ? 'translateX(0)' : 'translateX(0.5rem)',
-        transition: 'opacity 200ms ease-out, transform 200ms ease-out',
+        transform: shown ? 'translateY(0) scale(1)' : 'translateY(-0.375rem) scale(0.97)',
+        transition: 'opacity 220ms ease-out, transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
       }}
     >
-      <span aria-hidden="true" className="select-none font-bold leading-5">
-        {icon}
-      </span>
+      <Icon aria-hidden="true" className={`mt-px h-[1.125rem] w-[1.125rem] shrink-0 ${cls}`} strokeWidth={2} />
       <span className="flex-1 wrap-break-word leading-5">{item.message}</span>
       <button
         type="button"
         onClick={onDismiss}
         aria-label={t('errors.dismiss')}
-        className="px-1 leading-5 opacity-80 hover:opacity-100"
+        className="-mr-1 rounded-full p-0.5 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
       >
-        ×
+        <X className="h-4 w-4" aria-hidden="true" />
       </button>
     </div>
   );

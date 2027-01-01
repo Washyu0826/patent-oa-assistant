@@ -236,6 +236,18 @@ def test_split_sentences_matches_spa_rules():
         "本案具進步性。",
         "另見圖2！",
     ]
+    text = "Reference 2 teaches away (col. 4, ll. 12-18). Applicant agrees."
+    assert [text[a:b] for a, b in alignment.split_sentences(text)] == [
+        "Reference 2 teaches away (col. 4, ll. 12-18).",
+        "Applicant agrees.",
+    ]
+    # A closing quote stays with the sentence it closes.
+    text = "修正前：「以暫停充電。」 修正後：「其中充電。」【三】見說明書。"
+    assert [text[a:b] for a, b in alignment.split_sentences(text)] == [
+        "修正前：「以暫停充電。」",
+        "修正後：「其中充電。」",
+        "【三】見說明書。",
+    ]
 
 
 @pytest.mark.parametrize(

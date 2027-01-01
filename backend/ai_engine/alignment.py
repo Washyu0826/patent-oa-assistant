@@ -140,9 +140,9 @@ _ZH_FUNCTION_CHARS = "一其未已惟示設有為於在係將所該此揭教即�
 # Grammatical particles that never carry technical content (coverage scoring).
 _ZH_PARTICLES = "之的及與或和並一其於在係將所該此即亦則而但且故乃為"
 
-_SENTENCE_RE = re.compile(r"([。！？]|[.!?](?=\s))\s*")
+_SENTENCE_RE = re.compile(r"([。！？][」』）】》〕”’]*|[.!?](?=\s))\s*")
 _NON_TERMINAL_ABBREV = re.compile(
-    r"(?:\b(?:U\.S\.C|U\.S|C\.F\.R|No|Nos|Fig|Figs|e\.g|i\.e|al|cf|Art|Sec|para|Ser|Pat|Appl)\.)$",
+    r"(?:\b(?:U\.S\.C|U\.S|C\.F\.R|No|Nos|Fig|Figs|e\.g|i\.e|al|cf|Art|Sec|paras?|Ser|Pat|Appl|cols?|ll|pp?|vol|v)\.)$",
     re.IGNORECASE,
 )
 
@@ -307,8 +307,8 @@ def semantic_embedder() -> Callable[[str], list[float]] | None:
 
 def split_sentences(text: str) -> list[tuple[int, int]]:
     """(start, end) spans of sentences in ``text`` — same rules as the SPA's
-    ``splitIntoLines`` (CJK terminators with or without a following space;
-    western . ! ? only before whitespace and not after a known abbreviation).
+    ``splitIntoLines`` (CJK terminators with or without a following space,
+    together with a closing quote or bracket; western . ! ? only before whitespace and not after a known abbreviation).
     Spans cover the original text exactly, so edits can be spliced back."""
     spans: list[tuple[int, int]] = []
     start = 0

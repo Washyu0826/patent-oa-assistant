@@ -9,16 +9,16 @@ export default function CrashFallback() {
     <div className="flex min-h-screen items-center justify-center p-6 text-center">
       <div className="max-w-md">
         <AlertTriangle
-          className="mx-auto mb-3 h-12 w-12 text-amber-500"
+          className="mx-auto mb-3 h-12 w-12 text-warning"
           strokeWidth={1.5}
           aria-hidden="true"
         />
         <h1 className="mb-1 text-lg font-semibold">{i18n.t('crash.title')}</h1>
-        <p className="mb-4 text-sm text-slate-500">{i18n.t('crash.body')}</p>
+        <p className="mb-4 text-sm text-fg-muted">{i18n.t('crash.body')}</p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="rounded-md bg-navy-900 px-4 py-2 text-sm font-medium text-white hover:bg-navy-700"
+          className="rounded-brand bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover active:opacity-85"
         >
           {i18n.t('crash.reload')}
         </button>

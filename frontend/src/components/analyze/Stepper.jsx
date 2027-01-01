@@ -30,7 +30,7 @@ export default function Stepper({ current }) {
                 className={cn(
                   'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
                   done && 'bg-primary text-white',
-                  active && 'bg-accent text-slate-950',
+                  active && 'bg-accent text-white',
                   !done && !active && 'border border-line-strong text-fg-muted'
                 )}
                 aria-hidden="true"

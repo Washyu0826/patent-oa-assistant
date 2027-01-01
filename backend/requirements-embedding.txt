@@ -1,0 +1,5 @@
+# Real embeddings and the reranker (EMBEDDING_BACKEND=bge-m3 | qwen3), which only the frozen
+# professional side uses. They bring torch: gigabytes, so they are not in requirements.txt.
+# Without a graphics card, take the small torch first:
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch
+sentence-transformers==5.1.2

@@ -1,0 +1,30 @@
+{
+ "measured_at": "2027-01-01T19:13:53+08:00",
+ "what": "the unpacked package read one notice as text and one as a photo; connections of the package and of the model server, sampled with netstat",
+ "proxy_configured": "http://127.0.0.1:9",
+ "samples": 195,
+ "connections_seen_on_this_computer": 2827,
+ "connections_to_other_computers": [],
+ "started_in_seconds": 3.4,
+ "readings": {
+  "photo_to_text_seconds": 3.0,
+  "text": {
+   "seconds": 63.8,
+   "seconds_to_the_date_and_the_objections": 0.1,
+   "model": "gemma4:12b-it-qat",
+   "sentences": [
+    "審查委員認為，把第一份舊文件跟第二份舊文件結合起來，會做這個領域的人很容易就能想到你的發明，差別不夠大。",
+    "第 4 項寫了「該定位銷」，但前面的第 1 項從來沒提過定位銷，所以看不出是指哪一個。"
+   ]
+  },
+  "photo": {
+   "seconds": 13.7,
+   "seconds_to_the_date_and_the_objections": 0.1,
+   "model": "gemma4:12b-it-qat",
+   "sentences": [
+    "審查委員認為，把第一份舊文件跟第二份舊文件結合起來，會做這個領域的人很容易就能想到你的發明，差別不夠大。",
+    "第 4 項寫了「該定位銷」，但前面的第 1 項從來沒提過定位銷，所以看不出是指哪一個。"
+   ]
+  }
+ }
+}

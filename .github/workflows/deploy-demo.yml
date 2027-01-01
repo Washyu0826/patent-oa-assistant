@@ -50,13 +50,13 @@ jobs:
             echo "HF_TOKEN secret or HF_SPACE_ID variable not set; skipping the deploy."
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.cfg.outputs.ready == 'true'
         with:
           # The commit CI just passed, not whatever main points at by now.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.cfg.outputs.ready == 'true'
         with:
           python-version: "3.13"

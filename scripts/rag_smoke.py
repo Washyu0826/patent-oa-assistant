@@ -80,7 +80,7 @@ def _preflight() -> None:
             print(
                 "ERROR: EMBEDDING_BACKEND=bge-m3 but sentence-transformers / "
                 f"torch is not importable ({type(exc).__name__}: {exc}).\n"
-                "  pip install 'sentence-transformers>=2.7' torch\n"
+                "  pip install -r backend/requirements-embedding.txt\n"
                 "Then prefetch the model:\n"
                 "    python scripts/prefetch_bge_m3.py",
                 file=sys.stderr,

@@ -26,7 +26,7 @@ ENV GATEWAY_UPSTREAM=http://gateway:8010
 COPY --from=build /src/dist /usr/share/nginx/html
 COPY --from=build /tmp/security-headers.conf /etc/nginx/snippets/security-headers.conf
 # Rendered to /etc/nginx/conf.d/default.conf by the image's envsubst step.
-COPY docker/default.conf.template /etc/nginx/templates/default.conf.template
-EXPOSE 8080
+COPY docker/default.conf.template docker/to-https.conf.template /etc/nginx/templates/
+EXPOSE 8080 8081 8443
 HEALTHCHECK --interval=15s --timeout=4s --start-period=10s --retries=5 \
   CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1

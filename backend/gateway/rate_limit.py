@@ -208,8 +208,12 @@ _MODEL_PRICING_USD_PER_M: dict[str, dict[str, float]] = {
     },
 }
 
-# Fallback used when (a) LLM_MODE=mock so model strings are "claude-sonnet-mock"
-# style synthetic IDs, or (b) LLM_MODE=local (Ollama, on-prem, marginal cost ≈ 0).
+# A model on our own computer has no list price. "none": no model answered.
+_FREE: dict[str, float] = {}
+_NO_MODEL = frozenset({"none", "blocked"})
+
+# Fallback used when LLM_MODE=mock, so model strings are "claude-sonnet-mock"
+# style synthetic IDs, and for a name nobody has priced.
 # Values picked to roughly match the OLD `(p*3 + c*15)/1M` rule of thumb so
 # pre-Anthropic dashboards don't suddenly jump to $0.
 _FALLBACK_PRICING: dict[str, float] = {
@@ -228,6 +232,7 @@ def _pricing_for(model: str) -> tuple[dict[str, float], str]:
     * ``"mock"``     — model string is a mock identifier (``*-mock`` or
       starts with ``mock``). Cost numbers are synthetic and MUST NOT be
       trusted by billing dashboards.
+    * ``"local"``    — runs on our own hardware (or no model ran): $0.
     * ``"exact"``    — model matched an entry in
       ``_MODEL_PRICING_USD_PER_M`` directly or via prefix sweep. Numbers
       are the published Anthropic list price as of the dict's last update;
@@ -246,6 +251,8 @@ def _pricing_for(model: str) -> tuple[dict[str, float], str]:
     """
     if model.endswith("-mock") or model.startswith("mock"):
         return _FALLBACK_PRICING, "mock"
+    if model in {*_NO_MODEL, settings.LLM_MODEL_LOCAL, settings.LOCAL_VERIFIER_MODEL}:
+        return _FREE, "local"
     if model in _MODEL_PRICING_USD_PER_M:
         return _MODEL_PRICING_USD_PER_M[model], "exact"
     for known, prices in _MODEL_PRICING_USD_PER_M.items():

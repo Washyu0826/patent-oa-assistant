@@ -1,0 +1,199 @@
+# The whole product on one computer of an organisation. How to: ops/README.md.
+#
+#   cp onehost.env.example .env     # and fill it in
+#   docker compose up -d --build    # .env names this file
+#
+# Whatever sees a notice (gateway, engine, reader, model) sits on networks without a way out.
+# Only the web server, where visitors come in, and the caretaker, who writes e-mail, have one.
+# Docker 26 or newer: before that, names could be looked up from inside (CVE-2024-29018).
+name: patentmind-onehost
+
+x-locked: &locked
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  web: &web
+    <<: *locked
+    build: ./frontend
+    image: patentmind/frontend:local
+    environment:
+      GATEWAY_UPSTREAM: http://gateway:8010
+    # In memory: the server's own settings, and uploads on their way through.
+    tmpfs: ["/tmp:uid=101,mode=0700", "/etc/nginx/conf.d:uid=101,mode=0700"]
+    # Without a certificate only this computer itself gets in.
+    ports: ["127.0.0.1:${LOCAL_PORT:-8080}:8080"]
+    networks: [door, outside]
+    mem_limit: 256m
+    pids_limit: 100
+    depends_on:
+      gateway: { condition: service_healthy }
+
+  # Everybody else comes in here, encrypted: COMPOSE_PROFILES=tls and CERT_DIR in .env.
+  web-tls:
+    <<: *web
+    profiles: [tls]
+    ports: ["${HTTPS_PORT:-443}:8443", "${HTTP_PORT:-80}:8081"]
+    volumes:
+      - ./frontend/docker/tls.conf:/etc/nginx/tls/tls.conf:ro
+      - ${CERT_DIR:-./certs}:/certs:ro    # fullchain.pem and privkey.pem, readable for uid 101
+
+  gateway:
+    <<: *locked
+    build: { context: ., dockerfile: docker/gateway.Dockerfile }
+    image: &gateway-image patentmind/gateway:local
+    environment: &gateway-settings
+      JWT_SECRET: ${JWT_SECRET:?see onehost.env.example}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?see onehost.env.example}
+      MAPPING_ENCRYPTION_KEY: ${MAPPING_ENCRYPTION_KEY:?see onehost.env.example}
+      AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:?see onehost.env.example}
+      AUDIT_HMAC_KEYS: ${AUDIT_HMAC_KEYS:-}
+      AUDIT_HMAC_ACTIVE_KID: ${AUDIT_HMAC_ACTIVE_KID:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:?see onehost.env.example}
+      LLM_MODE: local
+      LLM_MODEL_LOCAL: &model ${LLM_MODEL_LOCAL:-gemma4:12b-it-qat}
+      AI_ENGINE_URL: http://ai_engine:8011
+      BACKUP_DIR: /backups
+      GUEST_ACCESS_ENABLED: ${GUEST_ACCESS_ENABLED:-false}
+      # Nobody is let in on somebody else's word, and nobody who is printed in the repository.
+      DEMO_ACCOUNTS_ENABLED: "false"
+      DEMO_PASSWORDS_ENABLED: "false"
+      OIDC_ENABLED: "false"
+      SAML_ENABLED: "false"
+      TRUSTED_UPSTREAM_IPS: ""
+      CORS_ALLOWED_ORIGINS: ""
+      BEHIND_OWN_PROXY: "true"
+    tmpfs: ["/tmp:uid=10001,mode=0700"]
+    volumes:
+      - data:/app/data
+      - ${BACKUP_HOST_DIR:-./backups}:/backups    # erasing somebody reaches the backups too
+    networks: [door, work]
+    mem_limit: 2g
+    pids_limit: 200
+    depends_on:
+      ai_engine: { condition: service_healthy }
+
+  # Reads the masked text. No disk: whatever it writes is gone with the container.
+  ai_engine:
+    <<: *locked
+    build:
+      context: .
+      dockerfile: docker/ai_engine.Dockerfile
+      args: { INSTALL_ML: "false" }
+    image: &engine-image patentmind/ai_engine:slim
+    environment:
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?see onehost.env.example}
+      METRICS_TOKEN: ${METRICS_TOKEN:?see onehost.env.example}
+      LLM_MODE: local
+      LLM_MODEL_LOCAL: *model
+      OLLAMA_BASE_URL: http://ollama:11434/v1
+      OLLAMA_KEEP_ALIVE: "-1m"    # for ever: the card has nothing else to do
+      LLM_SLOTS: "3"              # as many as OLLAMA_NUM_PARALLEL
+      READER_URL: http://reader:8012
+      OIDC_ENABLED: "false"
+      SAML_ENABLED: "false"
+      # The settings insist on these two; this service has no use for them and gets neither.
+      JWT_SECRET: not-given-to-the-engine
+      AUDIT_HMAC_KEY: not-given-to-the-engine
+    tmpfs: ["/tmp:uid=10001,mode=0700", "/app/data:uid=10001,mode=0700"]
+    networks: [work, files]
+    mem_limit: 2g
+    pids_limit: 200
+    depends_on:
+      reader: { condition: service_healthy }
+      ollama: { condition: service_started }
+
+  # Opens uploaded files. It holds no key, no disk, and speaks to the engine only.
+  reader:
+    <<: *locked
+    image: *engine-image
+    entrypoint: ["uvicorn", "backend.reader.main:app", "--host", "0.0.0.0", "--port", "8012"]
+    command: []
+    tmpfs: ["/tmp:uid=10001,mode=0700"]
+    networks: [files]
+    mem_limit: 3g    # two files at once, a gigabyte each at most (backend/reader/opener.py)
+    pids_limit: 60
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8012/livez', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+
+  ollama:
+    image: &ollama-image ollama/ollama:0.40.25    # the version everything was measured with
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      # A place for each kind of question (explain, read again, compare): each finds its
+      # instructions still read, and they are answered side by side. 9.4 GB of graphics
+      # memory instead of 8.3; with eight readers 850 short notices an hour instead of 531
+      # (docs/evaluation/side_by_side_2027-01-01.json).
+      OLLAMA_NUM_PARALLEL: "3"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      # As measured. Nor does anything of one notice stay in memory for the next one.
+      LLAMA_ARG_CACHE_RAM: "0"
+      LLAMA_ARG_CTX_CHECKPOINTS: "0"
+    volumes: ["models:/root/.ollama"]
+    networks: [work]
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+
+  # Once, and again for another model:  docker compose run --rm fetch-model
+  fetch-model:
+    image: *ollama-image
+    profiles: [setup]
+    entrypoint: ["sh", "-c", "ollama serve & until ollama list; do sleep 1; done; exec ollama pull \"$$MODEL\""]
+    environment:
+      MODEL: *model
+    volumes: ["models:/root/.ollama"]
+    networks: [outside]
+
+  # Backs up every night, reads the backup back, and writes an e-mail when something is wrong.
+  caretaker:
+    <<: *locked
+    image: *gateway-image
+    entrypoint: ["python", "-m", "backend.gateway.caretaker"]
+    command: []
+    hostname: patentmind    # how its e-mails are signed; without this, a container's number
+    init: true    # as the first program of a container it would not hear "stop"
+    environment:
+      <<: *gateway-settings
+      GATEWAY_URL: http://gateway:8010
+      SITE_URL: http://web:8080
+      TLS_SITE: ${COMPOSE_PROFILES:+web-tls:8443}
+      ALERT_EMAIL: ${ALERT_EMAIL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      BACKUP_HOUR: ${BACKUP_HOUR:-2}
+      BACKUP_RETENTION_KEEP: ${BACKUP_RETENTION_KEEP:-168}
+    tmpfs: ["/tmp:uid=10001,mode=0700"]
+    volumes:
+      - data:/app/data
+      - ${BACKUP_HOST_DIR:-./backups}:/backups    # a folder on ANOTHER disk, writable for uid 10001
+    networks: [door, work, outside]
+    mem_limit: 1g
+    pids_limit: 60
+    healthcheck: { disable: true }    # it has no port; the Monday e-mail is its sign of life
+    depends_on:
+      gateway: { condition: service_healthy }
+
+networks:
+  door: { internal: true }     # web server, gateway
+  work: { internal: true }     # gateway, engine, model
+  files: { internal: true }    # engine, reader
+  outside: {}
+
+volumes:
+  data:      # accounts, audit trail; back this up (the caretaker does)
+  models:    # can be downloaded again

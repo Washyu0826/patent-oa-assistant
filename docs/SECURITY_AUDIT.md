@@ -1,5 +1,7 @@
 # Security + Permission Audit — patentmind-poc (2026-06-01)
 
+> 歷史文件：2026-06 當時的狀況，不是現在的。現在防什麼、怎麼測，看 [THREAT_MODEL.md](THREAT_MODEL.md)。
+
 Auditor: Senior application security reviewer (Claude)
 Scope: `feature/patentmind-poc` HEAD `6529538` (Day 7B) + peek at compat-refactor branches in `.claude/worktrees/`.
 Method: read-only static analysis, file:line evidence for every finding.

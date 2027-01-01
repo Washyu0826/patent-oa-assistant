@@ -15,18 +15,21 @@ FROM python:3.13-slim AS build
 ARG INSTALL_ML
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PYTHONUTF8=1
 WORKDIR /build
-COPY backend/requirements.txt .
+COPY backend/requirements.txt backend/requirements-embedding.txt ./
 RUN python -m venv /opt/venv \
  && if [ "$INSTALL_ML" = "true" ]; then \
       /opt/venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch \
-      && grep -viE '^pytest' requirements.txt > runtime.txt ; \
+      && /opt/venv/bin/pip install -r requirements.txt -r requirements-embedding.txt ; \
     else \
-      grep -viE '^(pytest|sentence-transformers)' requirements.txt > runtime.txt ; \
-    fi \
- && /opt/venv/bin/pip install -r runtime.txt
+      /opt/venv/bin/pip install -r requirements.txt ; \
+    fi
 
 # ---- runtime ------------------------------------------------------------------
 FROM python:3.13-slim
+# Photos and scans of a notice are read here and nowhere else (APPLICANT_OCR).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-chi-tra \
+ && rm -rf /var/lib/apt/lists/*
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUTF8=1 \
     PYTHONDONTWRITEBYTECODE=1 \

@@ -742,11 +742,12 @@ _LABELLED_ADDR_RE = re.compile(
 # ---- PERSON (role-anchored only) ----
 _ZH_ROLE = (
     "(?:專利代理人|發明人|創作人|設計人|申請人|代理人|專利師|聯絡人|承辦人|"
-    "審查委員|審查官|審查人員|負責人|代表人|收件人|寄件人)"
+    # 受文者 / 正本: a TIPO letter to an individual ("受文者：王大明 君").
+    "審查委員|審查官|審查人員|負責人|代表人|收件人|寄件人|受文者|正本)"
 )
 _ZH_NAME = (
     rf"[{_CJK}]{{2,4}}?"
-    r"(?=先生|小姐|女士|博士|教授|律師|專利師|[\s、，,。；;:：()（）\[\]/]|$)"
+    r"(?=先生|小姐|女士|博士|教授|律師|專利師|君|[\s、，,。；;:：()（）\[\]/]|$)"
 )
 _ZH_PERSON_RE = re.compile(
     rf"{_ZH_ROLE}\s*[:：]\s*((?:{_ZH_NAME})(?:\s*[、，,及和與]\s*{_ZH_NAME})*)",
@@ -1225,10 +1226,17 @@ def detection_length(text: str, limit: int | None = None) -> int:
     return max(len(text), total)
 
 
-def redact(text: str, tenant_id: str) -> tuple[str, list[str]]:
+def redact(
+    text: str, tenant_id: str, *, vault: dict[str, str] | None = None
+) -> tuple[str, list[str]]:
     """Replace all matches with reversible placeholders.
 
     Returns (redacted_text, list_of_rule_ids_triggered).
+
+    ``vault``: keep the placeholder -> original pairs in this dict and nowhere
+    else. An applicant's letter is read once and forgotten, so its names and
+    addresses never reach the mapping store, not even encrypted; the dict lives
+    as long as the request that made it. Hand the same dict to ``unmask``.
 
     Q11 spotlight handling is in oa_analyzer; this layer is purely pattern-based.
 
@@ -1335,19 +1343,26 @@ def redact(text: str, tenant_id: str) -> tuple[str, list[str]]:
         pieces.append(redacted[cursor:])
         redacted = "".join(pieces)
 
-    _store.remember_many(
-        tenant_id, [(placeholder, original, rule_id) for placeholder, (original, rule_id) in pending.items()]
-    )
+    if vault is not None:
+        vault.update({placeholder: original for placeholder, (original, _rule) in pending.items()})
+    else:
+        _store.remember_many(
+            tenant_id, [(placeholder, original, rule_id) for placeholder, (original, rule_id) in pending.items()]
+        )
     return redacted, triggered
 
 
-def unmask(text: str, tenant_id: str) -> str:
-    """Reverse redaction for inbound responses.  Server-side only."""
+def unmask(text: str, tenant_id: str, *, vault: dict[str, str] | None = None) -> str:
+    """Reverse redaction for inbound responses.  Server-side only.
+
+    ``vault``: the pairs this request kept to itself (see ``redact``)."""
     placeholder_pattern = re.compile(r"\[([A-Z_]+)_([0-9A-F]{8})\]")
 
     def _sub(match: re.Match) -> str:
         placeholder = match.group(0)
-        original = _store.get_original(tenant_id, placeholder)
+        original = (
+            vault.get(placeholder) if vault is not None else _store.get_original(tenant_id, placeholder)
+        )
         return original if original is not None else placeholder
 
     return placeholder_pattern.sub(_sub, text)

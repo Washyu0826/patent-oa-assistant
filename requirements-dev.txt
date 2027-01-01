@@ -1,0 +1,8 @@
+# What the tests and the checks need. CI installs this file.
+-r backend/requirements.txt
+pytest>=9.0
+pytest-asyncio>=1.0
+# Draws the PDFs and pictures the tests read. It is AGPL, so the product itself must not use it.
+pymupdf==1.24.14
+# Pinned: a new ruff brings new rules. Keep in step with .pre-commit-config.yaml.
+ruff==0.15.15

@@ -67,7 +67,7 @@ if (await caseInput.isVisible().catch(() => false)) {
 }
 const patentInput = page.getByPlaceholder(/US\d|TW\d|專利/).first();
 if (await patentInput.isVisible().catch(() => false)) {
-  await patentInput.fill('TW202617461');
+  await patentInput.fill('TW209900000');
 }
 await page.waitForTimeout(500);
 mark('pdf_dropping');

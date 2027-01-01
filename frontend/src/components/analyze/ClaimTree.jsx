@@ -110,13 +110,13 @@ export default function ClaimTree({
   //     [#11] dep. 10   ───────────                  ...                   (cascade)
   return (
     <div
-      className="rounded-lg border bg-white p-4 dark:border-slate-700 dark:bg-slate-900"
+      className="rounded-brand bg-surface-raised p-4 shadow-elev-1"
       data-testid="claim-tree"
     >
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold">
           {t('analyze.claim_tree.title', { defaultValue: '請求項依賴樹 / Claim tree' })}{' '}
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="text-xs text-fg-muted">
             ({claimTree.length} {t('analyze.claim_tree.claims', { defaultValue: 'claims' })})
           </span>
         </h3>
@@ -154,26 +154,23 @@ function ClaimRow({ node, rejection, cascade, active, onClaimClick }) {
   // `badgeTone` maps to the shared STATUS_TONE keys (Badge component); the
   // row container keeps its own bg+hover classes because a Badge can't carry
   // the full-row hover affordance.
-  let toneClasses =
-    'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40';
+  let toneClasses = 'bg-success-soft text-success hover:bg-success/15';
   let badgeTone = 'success';
   let toneLabel = 'clean';
   if (rejection) {
-    toneClasses =
-      'bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40 cursor-pointer';
+    toneClasses = 'bg-danger-soft text-danger hover:bg-danger/15 cursor-pointer';
     badgeTone = 'error';
     toneLabel = 'rejected';
   } else if (cascade) {
-    toneClasses =
-      'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40';
+    toneClasses = 'bg-warning-soft text-warning hover:bg-warning/15';
     badgeTone = 'warning';
     toneLabel = 'cascade';
   }
 
   const independentBorder = node.is_independent
-    ? 'border-l-4 border-l-navy-500'
+    ? 'border-l-4 border-l-accent'
     : 'border-l-4 border-l-transparent';
-  const activeRing = active ? 'ring-2 ring-navy-300 ring-offset-0' : '';
+  const activeRing = active ? 'ring-2 ring-accent/40 ring-offset-0' : '';
 
   const handleClick = () => {
     if (rejection && onClaimClick) {
@@ -187,7 +184,7 @@ function ClaimRow({ node, rejection, cascade, active, onClaimClick }) {
   return (
     <li>
       <div
-        className={`flex items-center gap-2 rounded ${independentBorder} ${activeRing} ${toneClasses} px-2 py-1.5 text-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy-500`}
+        className={`flex items-center gap-2 rounded-lg ${independentBorder} ${activeRing} ${toneClasses} px-2 py-1.5 text-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}
         style={{ marginLeft: indentPx }}
         onClick={handleClick}
         role={rejection ? 'button' : undefined}

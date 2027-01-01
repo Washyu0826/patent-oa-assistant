@@ -1,0 +1,695 @@
+{
+ "measured_on": "2027-01-01",
+ "what": "How many questions the model should be asked at the same time. The whole product (gateway, AI engine, Ollama) on one PC, through POST /v1/oa/explain, as the reader sees it. 8 fictitious notices a level, 700 to 900 characters, one or two objections; the long one has 18 claims and 7 objections.",
+ "computer": "RTX 3060 12 GB, 16 GB RAM, Windows 11, Ollama 0.40.25, gemma4:12b-it-qat, context 16,384 a place, thinking off, prompt cache and checkpoints off; prompts: explain 12, second reading 6, comparison 2",
+ "unit": "seconds; per_hour is notices an hour",
+ "note": "8 notices a level: read the sizes, not the decimals.",
+ "before_and_after": {
+  "what": "The version of 31 December (its code, its prompts, one place, one question at a time) and the version that ships, with the same 24 short notices a level, the same client and the same model server. With 8 readers, each starts the next notice as soon as one is finished, so 8 are there all the time.",
+  "rows": [
+   {
+    "setting": "the version of 31 December, measured the same way",
+    "OLLAMA_NUM_PARALLEL": 1,
+    "LLM_SLOTS": 1,
+    "long_notice_twice": [
+     {
+      "first_line": 0.1,
+      "first_sentence": 6.7,
+      "explained": 77.8,
+      "finished": 99.2
+     },
+     {
+      "first_line": 0.1,
+      "first_sentence": 6.4,
+      "explained": 78.0,
+      "finished": 99.3
+     }
+    ],
+    "readers_at_once": [
+     {
+      "at_once": 1,
+      "notices": 24,
+      "answered": 24,
+      "per_hour": 414,
+      "first_line": {
+       "p50": 0.08,
+       "p95": 0.12
+      },
+      "first_sentence": {
+       "p50": 5.47,
+       "p95": 8.03
+      },
+      "explained": {
+       "p50": 6.26,
+       "p95": 11.98
+      },
+      "finished": {
+       "p50": 7.59,
+       "p95": 14.71
+      }
+     },
+     {
+      "at_once": 8,
+      "notices": 24,
+      "answered": 24,
+      "per_hour": 447,
+      "first_line": {
+       "p50": 0.11,
+       "p95": 0.66
+      },
+      "first_sentence": {
+       "p50": 40.41,
+       "p95": 47.11
+      },
+      "explained": {
+       "p50": 41.9,
+       "p95": 72.97
+      },
+      "finished": {
+       "p50": 61.52,
+       "p95": 95.61
+      }
+     }
+    ]
+   },
+   {
+    "setting": "what ships, measured the same way",
+    "OLLAMA_NUM_PARALLEL": 3,
+    "LLM_SLOTS": 3,
+    "long_notice_twice": [
+     {
+      "first_line": 0.2,
+      "first_sentence": 5.6,
+      "explained": 35.9,
+      "finished": 52.9
+     },
+     {
+      "first_line": 0.2,
+      "first_sentence": 4.8,
+      "explained": 37.5,
+      "finished": 54.6
+     }
+    ],
+    "readers_at_once": [
+     {
+      "at_once": 1,
+      "notices": 24,
+      "answered": 24,
+      "per_hour": 644,
+      "first_line": {
+       "p50": 0.09,
+       "p95": 0.12
+      },
+      "first_sentence": {
+       "p50": 3.25,
+       "p95": 4.29
+      },
+      "explained": {
+       "p50": 3.31,
+       "p95": 8.88
+      },
+      "finished": {
+       "p50": 5.53,
+       "p95": 8.88
+      }
+     },
+     {
+      "at_once": 8,
+      "notices": 24,
+      "answered": 24,
+      "per_hour": 904,
+      "first_line": {
+       "p50": 0.09,
+       "p95": 0.55
+      },
+      "first_sentence": {
+       "p50": 25.23,
+       "p95": 32.18
+      },
+      "explained": {
+       "p50": 25.91,
+       "p95": 32.52
+      },
+      "finished": {
+       "p50": 29.07,
+       "p95": 34.89
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "rows": [
+  {
+   "setting": "before",
+   "OLLAMA_NUM_PARALLEL": 2,
+   "LLM_SLOTS": 1,
+   "how": "one question at a time; a place for explaining, one for reading again, and the comparison pushes one of them out",
+   "graphics_memory_mib": 9165,
+   "long_notice_twice": [
+    {
+     "first_line": 0.2,
+     "first_sentence": 4.6,
+     "explained": 43.9,
+     "finished": 65.4
+    },
+    {
+     "first_line": 0.2,
+     "first_sentence": 5.4,
+     "explained": 43.9,
+     "finished": 65.5
+    }
+   ],
+   "readers_at_once": [
+    {
+     "at_once": 1,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 503,
+     "first_line": {
+      "p50": 0.1,
+      "p95": 0.12
+     },
+     "first_sentence": {
+      "p50": 4.95,
+      "p95": 5.64
+     },
+     "explained": {
+      "p50": 5.25,
+      "p95": 8.13
+     },
+     "finished": {
+      "p50": 7.17,
+      "p95": 10.92
+     }
+    },
+    {
+     "at_once": 2,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 529,
+     "first_line": {
+      "p50": 0.14,
+      "p95": 0.17
+     },
+     "first_sentence": {
+      "p50": 8.01,
+      "p95": 9.12
+     },
+     "explained": {
+      "p50": 8.1,
+      "p95": 14.21
+     },
+     "finished": {
+      "p50": 14.21,
+      "p95": 21.3
+     }
+    },
+    {
+     "at_once": 4,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 530,
+     "first_line": {
+      "p50": 0.36,
+      "p95": 0.37
+     },
+     "first_sentence": {
+      "p50": 19.37,
+      "p95": 29.08
+     },
+     "explained": {
+      "p50": 19.37,
+      "p95": 29.08
+     },
+     "finished": {
+      "p50": 25.76,
+      "p95": 35.3
+     }
+    },
+    {
+     "at_once": 8,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 531,
+     "first_line": {
+      "p50": 0.59,
+      "p95": 0.59
+     },
+     "first_sentence": {
+      "p50": 28.06,
+      "p95": 51.81
+     },
+     "explained": {
+      "p50": 28.06,
+      "p95": 51.81
+     },
+     "finished": {
+      "p50": 34.32,
+      "p95": 54.27
+     }
+    }
+   ]
+  },
+  {
+   "setting": "two side by side",
+   "OLLAMA_NUM_PARALLEL": 2,
+   "LLM_SLOTS": 2,
+   "how": "never two of a kind at once",
+   "graphics_memory_mib": 9165,
+   "long_notice_twice": [
+    {
+     "first_line": 0.3,
+     "first_sentence": 6.2,
+     "explained": 35.7,
+     "finished": 49.4
+    },
+    {
+     "first_line": 0.1,
+     "first_sentence": 5.7,
+     "explained": 37.0,
+     "finished": 50.6
+    }
+   ],
+   "readers_at_once": [
+    {
+     "at_once": 1,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 600,
+     "first_line": {
+      "p50": 0.11,
+      "p95": 0.15
+     },
+     "first_sentence": {
+      "p50": 5.56,
+      "p95": 6.82
+     },
+     "explained": {
+      "p50": 5.69,
+      "p95": 8.1
+     },
+     "finished": {
+      "p50": 5.72,
+      "p95": 8.66
+     }
+    },
+    {
+     "at_once": 2,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 664,
+     "first_line": {
+      "p50": 0.11,
+      "p95": 0.23
+     },
+     "first_sentence": {
+      "p50": 9.21,
+      "p95": 14.94
+     },
+     "explained": {
+      "p50": 9.59,
+      "p95": 14.94
+     },
+     "finished": {
+      "p50": 9.95,
+      "p95": 14.94
+     }
+    },
+    {
+     "at_once": 4,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 676,
+     "first_line": {
+      "p50": 0.3,
+      "p95": 0.31
+     },
+     "first_sentence": {
+      "p50": 17.7,
+      "p95": 24.29
+     },
+     "explained": {
+      "p50": 17.7,
+      "p95": 24.29
+     },
+     "finished": {
+      "p50": 20.47,
+      "p95": 24.29
+     }
+    },
+    {
+     "at_once": 8,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 660,
+     "first_line": {
+      "p50": 0.48,
+      "p95": 0.48
+     },
+     "first_sentence": {
+      "p50": 30.73,
+      "p95": 42.91
+     },
+     "explained": {
+      "p50": 30.73,
+      "p95": 42.91
+     },
+     "finished": {
+      "p50": 30.74,
+      "p95": 43.62
+     }
+    }
+   ]
+  },
+  {
+   "setting": "three side by side",
+   "OLLAMA_NUM_PARALLEL": 3,
+   "LLM_SLOTS": 3,
+   "how": "a place for each of the three kinds of question",
+   "graphics_memory_mib": 9449,
+   "long_notice_twice": [
+    {
+     "first_line": 0.2,
+     "first_sentence": 7.4,
+     "explained": 35.9,
+     "finished": 53.1
+    },
+    {
+     "first_line": 0.2,
+     "first_sentence": 4.2,
+     "explained": 34.1,
+     "finished": 51.5
+    }
+   ],
+   "readers_at_once": [
+    {
+     "at_once": 1,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 607,
+     "first_line": {
+      "p50": 0.11,
+      "p95": 0.13
+     },
+     "first_sentence": {
+      "p50": 5.96,
+      "p95": 7.49
+     },
+     "explained": {
+      "p50": 5.96,
+      "p95": 8.59
+     },
+     "finished": {
+      "p50": 5.96,
+      "p95": 8.59
+     }
+    },
+    {
+     "at_once": 2,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 898,
+     "first_line": {
+      "p50": 0.09,
+      "p95": 0.17
+     },
+     "first_sentence": {
+      "p50": 6.92,
+      "p95": 10.86
+     },
+     "explained": {
+      "p50": 8.31,
+      "p95": 10.86
+     },
+     "finished": {
+      "p50": 8.32,
+      "p95": 10.86
+     }
+    },
+    {
+     "at_once": 8,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 888,
+     "first_line": {
+      "p50": 0.68,
+      "p95": 0.69
+     },
+     "first_sentence": {
+      "p50": 20.23,
+      "p95": 32.41
+     },
+     "explained": {
+      "p50": 23.45,
+      "p95": 32.41
+     },
+     "finished": {
+      "p50": 23.45,
+      "p95": 32.41
+     }
+    }
+   ]
+  },
+  {
+   "setting": "three side by side, the first sentence first",
+   "OLLAMA_NUM_PARALLEL": 3,
+   "LLM_SLOTS": 3,
+   "how": "nothing of a notice is asked beside its first question",
+   "ships": true,
+   "graphics_memory_mib": 9449,
+   "long_notice_twice": [
+    {
+     "first_line": 0.2,
+     "first_sentence": 4.3,
+     "explained": 35.1,
+     "finished": 52.5
+    },
+    {
+     "first_line": 0.2,
+     "first_sentence": 4.8,
+     "explained": 37.4,
+     "finished": 54.8
+    }
+   ],
+   "readers_at_once": [
+    {
+     "at_once": 1,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 602,
+     "first_line": {
+      "p50": 0.1,
+      "p95": 0.11
+     },
+     "first_sentence": {
+      "p50": 3.44,
+      "p95": 4.3
+     },
+     "explained": {
+      "p50": 3.93,
+      "p95": 9.16
+     },
+     "finished": {
+      "p50": 5.91,
+      "p95": 9.16
+     }
+    },
+    {
+     "at_once": 2,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 780,
+     "first_line": {
+      "p50": 0.1,
+      "p95": 0.15
+     },
+     "first_sentence": {
+      "p50": 5.23,
+      "p95": 8.4
+     },
+     "explained": {
+      "p50": 5.85,
+      "p95": 11.22
+     },
+     "finished": {
+      "p50": 9.39,
+      "p95": 11.69
+     }
+    },
+    {
+     "at_once": 8,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 850,
+     "first_line": {
+      "p50": 0.66,
+      "p95": 0.66
+     },
+     "first_sentence": {
+      "p50": 20.71,
+      "p95": 29.02
+     },
+     "explained": {
+      "p50": 20.71,
+      "p95": 29.02
+     },
+     "finished": {
+      "p50": 20.71,
+      "p95": 33.87
+     }
+    }
+   ]
+  },
+  {
+   "setting": "four side by side",
+   "OLLAMA_NUM_PARALLEL": 4,
+   "LLM_SLOTS": 4,
+   "how": "two places for explaining",
+   "graphics_memory_mib": 10185,
+   "long_notice_twice": [
+    {
+     "first_line": 0.2,
+     "first_sentence": 5.6,
+     "explained": 44.1,
+     "finished": 60.5
+    },
+    {
+     "first_line": 0.3,
+     "first_sentence": 4.3,
+     "explained": 40.0,
+     "finished": 56.3
+    }
+   ],
+   "readers_at_once": [
+    {
+     "at_once": 1,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 583,
+     "first_line": {
+      "p50": 0.09,
+      "p95": 0.13
+     },
+     "first_sentence": {
+      "p50": 3.72,
+      "p95": 4.28
+     },
+     "explained": {
+      "p50": 3.72,
+      "p95": 10.83
+     },
+     "finished": {
+      "p50": 6.15,
+      "p95": 10.83
+     }
+    },
+    {
+     "at_once": 2,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 665,
+     "first_line": {
+      "p50": 0.13,
+      "p95": 0.15
+     },
+     "first_sentence": {
+      "p50": 7.09,
+      "p95": 8.74
+     },
+     "explained": {
+      "p50": 7.16,
+      "p95": 13.65
+     },
+     "finished": {
+      "p50": 12.15,
+      "p95": 13.89
+     }
+    },
+    {
+     "at_once": 8,
+     "notices": 8,
+     "answered": 8,
+     "per_hour": 695,
+     "first_line": {
+      "p50": 0.69,
+      "p95": 0.7
+     },
+     "first_sentence": {
+      "p50": 18.65,
+      "p95": 37.7
+     },
+     "explained": {
+      "p50": 23.4,
+      "p95": 37.7
+     },
+     "finished": {
+      "p50": 30.75,
+      "p95": 41.42
+     }
+    }
+   ]
+  }
+ ],
+ "writing_speed": {
+  "what": "Tokens a second the card writes in all when it is asked one to four questions at a time over and over, for 40 s. The time it reads the questions is counted in.",
+  "places_of_the_server": "3 for one to three questions; 4 for the last two rows",
+  "rows": [
+   {
+    "at_once": 1,
+    "answers": 18,
+    "tokens_a_second_each": [
+     27.6
+    ],
+    "tokens_a_second_in_all": 27.6,
+    "seconds": 40.4
+   },
+   {
+    "at_once": 2,
+    "answers": 27,
+    "tokens_a_second_each": [
+     18.5,
+     18.6
+    ],
+    "tokens_a_second_in_all": 37.1,
+    "seconds": 41.5
+   },
+   {
+    "at_once": 3,
+    "answers": 30,
+    "tokens_a_second_each": [
+     14.3,
+     14.2,
+     14.8
+    ],
+    "tokens_a_second_in_all": 43.3,
+    "seconds": 41.5
+   },
+   {
+    "at_once": 4,
+    "answers": 35,
+    "tokens_a_second_each": [
+     11.5,
+     12.5,
+     11.9,
+     11.9
+    ],
+    "tokens_a_second_in_all": 47.8,
+    "seconds": 41.1
+   },
+   {
+    "at_once": 3,
+    "answers": 32,
+    "tokens_a_second_each": [
+     15.0,
+     15.1,
+     14.7
+    ],
+    "tokens_a_second_in_all": 44.8,
+    "seconds": 42.4
+   }
+  ]
+ },
+ "decision": "Three (compose.onehost.yml). Four are slower: the card writes hardly more in all, and two questions of one kind push out the instructions of another.",
+ "same_words": "Questions side by side change how the numbers are rounded, and now and then a close second word wins; from there on the sentence goes another way. Asked once one at a time and once side by side, 352 of 679 explanations came out word for word the same, and the second reading gave another verdict in 20 of 1513. The quality was the same: see asked_twice_2027-01-01.json."
+}

@@ -23,7 +23,7 @@ async function loginAs(page, user) {
   await mockAuditVerify(page);
   await mockStackProbes(page);
   await mockCases(page);
-  await page.goto('/');
+  await page.goto('/login?demo');
   await page
     .getByRole('button', { name: new RegExp(user === 'carol' ? 'Carol' : 'Alice') })
     .click();

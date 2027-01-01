@@ -10,7 +10,7 @@ import types
 
 import pytest
 
-from backend.ai_engine import ocr_local, pdf_parser
+from backend.ai_engine import figure_regions, ocr_local, pdf_parser
 from backend.shared.config import settings
 
 
@@ -163,4 +163,4 @@ def test_figure_regions_confidential_ok_on_paddle(monkeypatch):
     doc.new_page().insert_text((72, 72), "x")
     pdf = doc.tobytes()
     monkeypatch.setattr(settings, "OCR_BACKEND", "paddleocr-vl")
-    assert _run(pdf_parser.extract_figure_regions(pdf, 0, security_level="confidential")) == []
+    assert _run(figure_regions.extract_figure_regions(pdf, 0, security_level="confidential")) == []

@@ -26,7 +26,8 @@ import io
 
 import pytest
 
-from backend.ai_engine import pdf_parser
+from backend import reader
+from backend.ai_engine import figure_regions, pdf_parser
 from backend.shared.config import settings
 
 # ---------------------------------------------------------------------------
@@ -204,45 +205,29 @@ def test_mixed_document_text_and_scan(monkeypatch):
 
 
 def test_parallel_ocr_preserves_page_order(monkeypatch):
-    """Five scanned pages whose OCR completes out of order must still land in
-    page order. We make later pages resolve FIRST (longer sleep for earlier
-    pages) and assert the output is still ordered 0..4."""
+    """Five scanned pages whose OCR completes out of order must still land in page order."""
+    import fitz
+
     monkeypatch.setattr(settings, "OCR_PARALLELISM", 5)
-
-    # Encode the page identity in the rendered PNG so the stub knows which page
-    # it is. We round-trip via a side channel: distinct page sizes per index.
-    # Simpler: stub _ocr_page to label by call order is not deterministic, so
-    # instead we vary by png length which differs per page render. Because that
-    # is fragile, we patch the lower-level _ocr_one inputs by using a counter
-    # keyed on the png bytes object identity is unavailable; use a delay scheme.
-    order_seen: list[int] = []
-
-    # Build a scanned PDF whose pages carry tiny embedded numeral images so the
-    # OCR stub can map png→index by size. Easiest robust approach: monkeypatch
-    # the gather to feed indices. Instead we exploit that _ocr_page receives the
-    # png for a specific page and we return text derived from a per-call latency
-    # that inverts ordering.
-    call_idx = {"n": 0}
+    doc = fitz.open()
+    for number in range(5):
+        doc.new_page(width=72 * (number + 1), height=300)  # its width tells which page it is
+    scanned = doc.tobytes()
+    doc.close()
+    finished: list[int] = []
 
     async def _ocr(png, *, security_level):
-        i = call_idx["n"]
-        call_idx["n"] += 1
-        # Earlier-dispatched pages sleep longer so they finish LAST — this
-        # guarantees completion order != dispatch order.
-        await asyncio.sleep((5 - i) * 0.002)
-        order_seen.append(i)
-        return f"PAGE-{i}", pdf_parser._zero_usage()
+        number = round(int.from_bytes(png[16:20], "big") / 200) - 1
+        await asyncio.sleep((5 - number) * 0.05)  # the first page takes longest
+        finished.append(number)
+        return f"PAGE-{number}", pdf_parser._zero_usage()
 
     monkeypatch.setattr(pdf_parser, "_ocr_page", _ocr)
+    res = _run(pdf_parser.extract_pdf_text(scanned))
 
-    res = _run(pdf_parser.extract_pdf_text(_scanned_pdf(5)))
-
-    # Dispatch order is 0..4 (sequential gather construction), so call_idx maps
-    # 1:1 to page index. Completion order is reversed by the sleeps...
-    assert order_seen == sorted(order_seen, reverse=True), order_seen
-    # ...yet the assembled pages are still in correct page order.
+    assert finished != sorted(finished)
     assert res["ocr_pages"] == [0, 1, 2, 3, 4]
-    assert [p for p in res["pages"]] == [f"PAGE-{i}" for i in range(5)]
+    assert res["pages"] == [f"PAGE-{i}" for i in range(5)]
 
 
 def test_ocr_parallelism_respects_bounded_workers(monkeypatch):
@@ -294,22 +279,15 @@ def test_encrypted_pdf_rejected_with_permission_error():
     assert "password" in str(ei.value).lower() or "decrypt" in str(ei.value).lower()
 
 
+def _declares(monkeypatch, pages: int) -> None:
+    """No library saves a document without pages, or one with ten thousand in a test."""
+    monkeypatch.setattr(pdf_parser.reader, "open_file", lambda *_a, **_k: reader.Opened(pages, []))
+
+
 def test_zero_page_pdf_rejected(monkeypatch):
     """A structurally-openable but zero-page document must raise ValueError —
-    never return a silent empty extraction. PyMuPDF won't *save* a zero-page
-    PDF, so we simulate one by stubbing fitz.open to yield a 0-page doc."""
-
-    class _FakeDoc:
-        needs_pass = False
-        page_count = 0
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *a):
-            return False
-
-    monkeypatch.setattr(pdf_parser.fitz, "open", lambda *a, **k: _FakeDoc())
+    never return a silent empty extraction."""
+    _declares(monkeypatch, 0)
 
     with pytest.raises(ValueError) as ei:
         _run(pdf_parser.extract_pdf_text(b"%PDF-1.4 anything"))
@@ -319,19 +297,8 @@ def test_zero_page_pdf_rejected(monkeypatch):
 def test_over_hard_page_cap_rejected(monkeypatch):
     """A document declaring more than MAX_PDF_PAGES pages is refused outright
     (malformed/hostile), independent of the per-call max_pages truncation."""
-
-    class _FakeDoc:
-        needs_pass = False
-        page_count = 10_000
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *a):
-            return False
-
     monkeypatch.setattr(settings, "MAX_PDF_PAGES", 2000)
-    monkeypatch.setattr(pdf_parser.fitz, "open", lambda *a, **k: _FakeDoc())
+    _declares(monkeypatch, 10_000)
 
     with pytest.raises(ValueError) as ei:
         _run(pdf_parser.extract_pdf_text(b"%PDF-1.4 anything", max_pages=100000))
@@ -345,6 +312,36 @@ def test_max_pages_truncation_warns_not_errors():
     res = _run(pdf_parser.extract_pdf_text(pdf, max_pages=2))
     assert res["page_count"] == 2
     assert any("truncated" in w for w in res["warnings"])
+
+
+# ---------------------------------------------------------------------------
+# A small file must not ask for a large part of the memory
+# ---------------------------------------------------------------------------
+
+
+def _blank_pdf(width: int, height: int, pages: int = 1) -> bytes:
+    import fitz
+
+    doc = fitz.open()
+    for _ in range(pages):
+        doc.new_page(width=width, height=height)
+    out = doc.tobytes()
+    doc.close()
+    return out
+
+
+def test_only_the_scans_that_will_be_read_are_drawn(monkeypatch):
+    drawn = []
+
+    def _read_pages(grays):
+        drawn.extend(grays)
+        return ["讀到的字"] * len(grays), "test"
+
+    monkeypatch.setattr(pdf_parser.ocr_letter, "read_pages", _read_pages)
+    res = _run(pdf_parser.extract_pdf_text(_blank_pdf(595, 842, pages=30), local_only=True))
+    assert len(drawn) == 12 and res["page_count"] == 30
+    assert res["ocr_pages"] == list(range(12))
+    assert "only the first 12 scanned pages were read" in res["warnings"]
 
 
 # ---------------------------------------------------------------------------
@@ -452,7 +449,7 @@ def test_docx_empty_bytes_rejected():
 
 
 def test_figure_regions_stub_returns_empty():
-    res = _run(pdf_parser.extract_figure_regions(_text_pdf("anything"), 0, security_level="public"))
+    res = _run(figure_regions.extract_figure_regions(_text_pdf("anything"), 0, security_level="public"))
     assert res == []
 
 
@@ -460,11 +457,54 @@ def test_figure_regions_stub_returns_empty():
 def test_figure_regions_confidential_refuses_cloud(monkeypatch, level):
     monkeypatch.setattr(settings, "OCR_BACKEND", "vision")
     with pytest.raises(RuntimeError) as ei:
-        _run(pdf_parser.extract_figure_regions(_text_pdf("x"), 0, security_level=level))
+        _run(figure_regions.extract_figure_regions(_text_pdf("x"), 0, security_level=level))
     assert "invariant #7" in str(ei.value) or "forbidden" in str(ei.value)
 
 
 def test_figure_regions_confidential_ok_on_tesseract(monkeypatch):
     monkeypatch.setattr(settings, "OCR_BACKEND", "tesseract")
-    res = _run(pdf_parser.extract_figure_regions(_text_pdf("x"), 0, security_level="confidential"))
+    res = _run(figure_regions.extract_figure_regions(_text_pdf("x"), 0, security_level="confidential"))
     assert res == []
+
+
+# ---------------------------------------------------------------------------
+# Characters pulled apart by a full-width font
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("raw", "want"),
+    [
+        (
+            "發文日期：中華民國 1 1 4  年 5  月 2 9  日\n主旨：第 1 1 3 9 9 9 0 1 7  號\n聯絡電話：( 0 2 ) 2 7 0 0 0 0 0 1",
+            "發文日期：中華民國 114 年 5 月 29 日\n主旨：第 113999017 號\n聯絡電話：(02)27000001",
+        ),
+        (
+            "第 T W2 0 9 9 0 0 0 0 2  號（1 1 4 ）請求項 1 0 、1 1  依第 4 6  條，1 1 4  年",
+            "第 TW209900002 號（114）請求項 10、11 依第 46 條，114 年",
+        ),
+        (
+            "    ( 二)  本案請求項 1 、2  有不符，第 1 1 4 號、第 1 1 5 號、第 1 1 6 號",
+            "    (二) 本案請求項 1、2 有不符，第 114 號、第 115 號、第 116 號",
+        ),
+        (
+            "Ma i l i n g  D a t e :  2 0 2 5 - 0 4 - 1 5\n3 5  U . S . C .  1 0 3  a n d  1 0 2  o r  1 1 2",
+            "Mailing Date: 2025-04-15\n35 U.S.C. 103 and 102 or 112",
+        ),
+    ],
+)
+def test_spaced_characters_are_joined(raw, want):
+    assert pdf_parser.join_spaced_characters([raw]) == [want]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Claims 1 2 3 are rejected under 35 U.S.C. 103 over US7654321 and US6543210.",
+        "發文日期：中華民國 114 年 5 月 29 日，請求項 1 2 3 及第 113999017 號",
+        "as it is in a b c",
+        "",
+    ],
+)
+def test_ordinary_text_is_left_alone(text):
+    assert pdf_parser.join_spaced_characters([text]) == [text]

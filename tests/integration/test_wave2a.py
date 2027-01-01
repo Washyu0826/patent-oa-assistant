@@ -255,7 +255,7 @@ def _in_context(fn):
 
 
 def _ollama_reply(url):
-    body = {"choices": [{"message": {"content": "{}"}}], "usage": {}}
+    body = {"message": {"content": "{}"}, "done_reason": "stop"}
     return httpx.Response(200, json=body, request=httpx.Request("POST", url))
 
 
@@ -1156,7 +1156,8 @@ def test_the_quota_redis_client_has_timeouts(monkeypatch):
 # ---------------------------------------------------------------------------
 def _fake_get(status_code: int):
     def get(url, **kwargs):
-        return httpx.Response(status_code, request=httpx.Request("GET", url))
+        models = {"data": [{"id": settings.LLM_MODEL_LOCAL}]}
+        return httpx.Response(status_code, json=models, request=httpx.Request("GET", url))
 
     return get
 
@@ -1408,7 +1409,12 @@ def test_local_mode_warm_up_preloads_the_model(monkeypatch):
     assert warmup.is_done()
     url, body = posted[0]
     assert url == "http://ollama.test:11434/api/generate"
-    assert body == {"model": settings.LLM_MODEL_LOCAL, "keep_alive": settings.OLLAMA_KEEP_ALIVE}
+    assert body == {
+        "model": settings.LLM_MODEL_LOCAL,
+        "keep_alive": settings.OLLAMA_KEEP_ALIVE,
+        # The same as every later call: another length makes Ollama load the model again.
+        "options": {"num_ctx": settings.LOCAL_NUM_CTX},
+    }
 
 
 def test_a_failed_warm_up_step_never_blocks_readiness_for_good(monkeypatch):

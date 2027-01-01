@@ -12,7 +12,7 @@ echo "▶ PatentMind minimal MVP backend"
 
 # MVP: 預設啟用地端 Ollama
 export LLM_MODE="${LLM_MODE:-local}"
-export OLLAMA_BASE_URL="${OLLAMA_BASE_URL:-http://localhost:11434/v1}"
+export OLLAMA_BASE_URL="${OLLAMA_BASE_URL:-http://127.0.0.1:11434/v1}"
 
 echo "  LLM_MODE=$LLM_MODE"
 if [ "$LLM_MODE" = "local" ]; then
@@ -31,10 +31,8 @@ if [ "$LLM_MODE" = "local" ]; then
 fi
 
 echo "  ROOT=$ROOT"
-if ! python -c "import fastapi, uvicorn, jwt, numpy" 2>/dev/null; then
-  echo "  installing python deps…"
-  pip install --break-system-packages -q -r backend/requirements.txt
-fi
+. scripts/_python.sh
+need_python
 
 echo "  starting minimal backend on :8010"
 python -m uvicorn backend.minimal.main:app --host 127.0.0.1 --port 8010

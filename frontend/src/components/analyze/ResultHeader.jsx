@@ -128,6 +128,11 @@ export default function ResultHeader({ result, caseId, targetPatent, securityLev
           data-testid="deadline-notice"
           className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line-subtle bg-warning-soft px-4 py-2 text-sm text-warning"
         >
+          {!ds.statutory_deadline && result.deadline_summary && (
+            <span data-testid="deadline-none" className="font-semibold">
+              {t('deadline_notice.no_start_date')}
+            </span>
+          )}
           {showNotReviewedNote(ds) && <span>{t('deadline_notice.not_reviewed')}</span>}
           {isTW && <span data-testid="deadline-tw-foreign-hint">{t('deadline_notice.tw_foreign_hint')}</span>}
         </div>

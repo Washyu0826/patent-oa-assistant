@@ -17,7 +17,8 @@ Never commit real/unpublished/PII patent data — fixtures must be synthetic.
 ## How tested
 
 - [ ] `ruff check .`
-- [ ] `pytest tests/unit tests/integration -v` (env: `LLM_MODE=mock VECTOR_BACKEND=memory EMBEDDING_BACKEND=mock CACHE_BACKEND=memory`)
+- [ ] `python -m pytest`
+- [ ] `python scripts/quality_gate.py` (if a prompt, a rule or a check changed)
 - [ ] `bash scripts/verify.sh` prints **ALL CHECKS PASSED**
 - [ ] Frontend: `npm run build` + `npx playwright test` (if frontend changed)
 - [ ] Added/updated tests for the change

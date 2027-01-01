@@ -1,4 +1,4 @@
-"""Q8 P1 — figure-region extraction (pdf_parser.extract_figure_regions).
+"""Q8 P1 — figure-region extraction (figure_regions.extract_figure_regions).
 
 Synthetic PDFs are generated programmatically with PyMuPDF so the suite stays
 offline and deterministic: vector drawings via page.draw_*, raster figures via
@@ -12,7 +12,7 @@ import asyncio
 import fitz
 import pytest
 
-from backend.ai_engine import pdf_parser
+from backend.ai_engine import figure_regions
 
 
 def _run(coro):
@@ -102,7 +102,7 @@ def _text_only_pdf() -> bytes:
 
 
 def test_vector_drawing_detected_and_labelled():
-    regions = _run(pdf_parser.extract_figure_regions(_drawing_pdf_with_caption("FIG. 1"), 0))
+    regions = _run(figure_regions.extract_figure_regions(_drawing_pdf_with_caption("FIG. 1"), 0))
     assert len(regions) == 1
     region = regions[0]
     assert region["figure"] == "1"
@@ -115,7 +115,7 @@ def test_vector_drawing_detected_and_labelled():
 
 
 def test_raster_image_detected_with_cjk_caption():
-    regions = _run(pdf_parser.extract_figure_regions(_image_pdf_with_caption("第 2 圖"), 0))
+    regions = _run(figure_regions.extract_figure_regions(_image_pdf_with_caption("第 2 圖"), 0))
     assert len(regions) == 1
     region = regions[0]
     assert region["figure"] == "2"
@@ -125,16 +125,16 @@ def test_raster_image_detected_with_cjk_caption():
 
 
 def test_simplified_cjk_and_numeral_captions_normalise():
-    regions = _run(pdf_parser.extract_figure_regions(_drawing_pdf_with_caption("第三图"), 0))
+    regions = _run(figure_regions.extract_figure_regions(_drawing_pdf_with_caption("第三图"), 0))
     assert regions[0]["figure"] == "3"
-    regions = _run(pdf_parser.extract_figure_regions(_drawing_pdf_with_caption("第１０圖"), 0))
+    regions = _run(figure_regions.extract_figure_regions(_drawing_pdf_with_caption("第１０圖"), 0))
     assert regions[0]["figure"] == "10"
-    regions = _run(pdf_parser.extract_figure_regions(_drawing_pdf_with_caption("FIGURE 2A"), 0))
+    regions = _run(figure_regions.extract_figure_regions(_drawing_pdf_with_caption("FIGURE 2A"), 0))
     assert regions[0]["figure"] == "2A"
 
 
 def test_two_figures_map_to_their_own_captions():
-    regions = _run(pdf_parser.extract_figure_regions(_two_figure_pdf(), 0))
+    regions = _run(figure_regions.extract_figure_regions(_two_figure_pdf(), 0))
     assert len(regions) == 2
     # Sorted top-to-bottom: FIG. 1 first, FIG. 2 second.
     assert regions[0]["figure"] == "1"
@@ -148,7 +148,7 @@ def test_drawing_without_caption_returns_unlabelled_region():
     page.draw_rect(fitz.Rect(100, 100, 300, 260), color=(0, 0, 0), width=1.5)
     pdf = doc.tobytes()
     doc.close()
-    regions = _run(pdf_parser.extract_figure_regions(pdf, 0))
+    regions = _run(figure_regions.extract_figure_regions(pdf, 0))
     assert len(regions) == 1
     assert regions[0]["figure"] is None
     assert regions[0]["caption"] is None
@@ -157,7 +157,7 @@ def test_drawing_without_caption_returns_unlabelled_region():
 def test_text_only_page_returns_empty():
     # The historical stub contract: no drawings/images → [] (an inline textual
     # "FIG. 9" mention is NOT a figure region).
-    assert _run(pdf_parser.extract_figure_regions(_text_only_pdf(), 0)) == []
+    assert _run(figure_regions.extract_figure_regions(_text_only_pdf(), 0)) == []
 
 
 def test_tiny_stray_strokes_filtered_out():
@@ -167,7 +167,7 @@ def test_tiny_stray_strokes_filtered_out():
     page.draw_line(fitz.Point(100, 100), fitz.Point(110, 100), color=(0, 0, 0))
     pdf = doc.tobytes()
     doc.close()
-    assert _run(pdf_parser.extract_figure_regions(pdf, 0)) == []
+    assert _run(figure_regions.extract_figure_regions(pdf, 0)) == []
 
 
 # ---------------------------------------------------------------------------
@@ -177,20 +177,20 @@ def test_tiny_stray_strokes_filtered_out():
 
 def test_empty_bytes_rejected():
     with pytest.raises(ValueError):
-        _run(pdf_parser.extract_figure_regions(b"", 0))
+        _run(figure_regions.extract_figure_regions(b"", 0))
 
 
 def test_non_pdf_bytes_rejected():
     with pytest.raises(ValueError):
-        _run(pdf_parser.extract_figure_regions(b"definitely not a pdf", 0))
+        _run(figure_regions.extract_figure_regions(b"definitely not a pdf", 0))
 
 
 def test_page_index_out_of_range_rejected():
     pdf = _text_only_pdf()
     with pytest.raises(ValueError, match="out of range"):
-        _run(pdf_parser.extract_figure_regions(pdf, 5))
+        _run(figure_regions.extract_figure_regions(pdf, 5))
     with pytest.raises(ValueError, match="out of range"):
-        _run(pdf_parser.extract_figure_regions(pdf, -1))
+        _run(figure_regions.extract_figure_regions(pdf, -1))
 
 
 # ---------------------------------------------------------------------------
@@ -212,6 +212,6 @@ def test_page_index_out_of_range_rejected():
     ],
 )
 def test_caption_label_normalisation(text, expected):
-    m = pdf_parser._FIG_CAPTION_RE.search(text)
+    m = figure_regions._FIG_CAPTION_RE.search(text)
     assert m is not None, text
-    assert pdf_parser._normalise_fig_label(m) == expected
+    assert figure_regions._normalise_fig_label(m) == expected

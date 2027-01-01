@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Loader2, RefreshCw, ShieldAlert, ShieldCheck, X } from 'lucide-react';
+import { Check, Loader2, RefreshCw, ScrollText, ShieldAlert, ShieldCheck, X } from 'lucide-react';
 
 import { useAuditRecent, useAuditVerify } from '../api/queries.js';
 import { cn } from '../lib/utils';
 import { Button } from './ui/button.jsx';
-import { KeyFigures, Page, PageHeader, Section } from './ui/page.jsx';
+import { EmptyState, KeyFigures, Page, PageHeader, Section } from './ui/page.jsx';
 import ErrorBanner from './ErrorBanner.jsx';
 import { Skeleton } from './Skeleton.jsx';
 
@@ -111,14 +111,14 @@ export default function AuditView({ session, onLogout }) {
       {verify && (
         <div
           className={cn(
-            'mb-8 flex items-start gap-2 border-l-4 py-2 pl-4 text-base',
-            summary.allPass ? 'border-success text-success' : 'border-danger font-semibold text-danger'
+            'mb-8 flex items-start gap-2.5 rounded-brand px-5 py-3.5 text-base font-medium',
+            summary.allPass ? 'bg-success-soft text-success' : 'bg-danger-soft font-semibold text-danger'
           )}
         >
           {summary.allPass ? (
-            <ShieldCheck className="mt-1 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           ) : (
-            <ShieldAlert className="mt-1 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           )}
           <span>
             {summary.allPass
@@ -136,16 +136,13 @@ export default function AuditView({ session, onLogout }) {
 
       <Section id="audit-records" title={t('audit_page.records')}>
         {recentQ.isPending ? (
-          <div className="space-y-3 border-t-2 border-fg pt-4">
+          <div className="space-y-3">
             {[0, 1, 2].map((i) => (
               <Skeleton key={i} className="h-8 w-full" />
             ))}
           </div>
         ) : rows.length === 0 ? (
-          <div className="border-t-2 border-fg py-6">
-            <p className="font-medium text-fg">{t('empty.no_audit_title')}</p>
-            <p className="mt-1 text-sm text-fg-muted">{t('empty.no_audit_desc')}</p>
-          </div>
+          <EmptyState icon={ScrollText} title={t('empty.no_audit_title')} description={t('empty.no_audit_desc')} />
         ) : (
           <div className="overflow-x-auto">
             <table className="doc-table" aria-label={t('audit_page.title')}>

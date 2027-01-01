@@ -28,8 +28,10 @@ pinned to a per-test ``tmp_path`` via ``config.AUDIT_OUTBOX_PATH`` so the real
 from __future__ import annotations
 
 import json
+import time
 
 import pytest
+from starlette.testclient import TestClient
 
 _ALICE_CASE = "CASE-2025-001"  # alice has ACL
 
@@ -242,3 +244,46 @@ def test_replay_keeps_rows_that_fail_again(
     assert summary == {"replayed": 0, "remaining": 1}, summary
     assert audit_outbox.outbox_depth() == 1
     assert outbox_path.exists()
+
+
+# ---------------------------------------------------------------------------
+# 5. Nobody has to remember to replay: the gateway does it while it runs.
+# ---------------------------------------------------------------------------
+def _late_row(endpoint: str) -> None:
+    from backend.gateway import audit_outbox, auth
+
+    audit_outbox.enqueue(
+        user=auth._USERS["alice"],
+        case_id=None,
+        endpoint=endpoint,
+        request_payload={},
+        response_payload=None,
+        masked_rules=[],
+        model_used=None,
+        prompt_tokens=0,
+        completion_tokens=0,
+        latency_ms=0,
+        policy_decisions={"outcome": "ok"},
+    )
+
+
+def test_the_gateway_writes_late_rows_by_itself(gateway_app, outbox_path):
+    from backend.gateway import audit, audit_outbox
+
+    _late_row("/v1/late")
+    due = json.loads(outbox_path.read_text(encoding="utf-8"))["at"]
+    with TestClient(gateway_app):
+        until = time.monotonic() + 10
+        while audit_outbox.outbox_depth() and time.monotonic() < until:
+            time.sleep(0.05)
+    [row] = [r for r in audit.writer.list_for_tenant(None, limit=20) if r["endpoint"] == "/v1/late"]
+    assert row["policy_decisions"] == {"outcome": "ok", "late_since": due}
+
+
+def test_a_store_that_is_down_is_not_asked_for_every_single_row(outbox_path, failing_audit_writer):
+    from backend.gateway import audit_outbox
+
+    for n in range(20):
+        _late_row(f"/v1/late/{n}")
+    assert audit_outbox.replay_outbox() == {"replayed": 0, "remaining": 20}
+    assert failing_audit_writer["n"] == 3

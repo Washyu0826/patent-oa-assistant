@@ -36,6 +36,17 @@ def test_make_canary_shape_and_prefix():
     assert c[len("CANARY-") :].isalnum()
 
 
+def test_a_canary_made_from_the_prompt_is_steady_and_keyed(monkeypatch):
+    """The same document is read with the same prompt; its author cannot work the marker out."""
+    from backend.shared.config import settings
+
+    one = make_canary("notice one")
+    assert one == make_canary("notice one") != make_canary("notice two")
+    assert len(one) == len(make_canary())
+    monkeypatch.setattr(settings, "JWT_SECRET", "another installation's secret, long enough")
+    assert make_canary("notice one") != one
+
+
 def test_make_canary_is_unique_per_call():
     canaries = {make_canary() for _ in range(1000)}
     assert len(canaries) == 1000, "canary collision — uuid4 should be unique"

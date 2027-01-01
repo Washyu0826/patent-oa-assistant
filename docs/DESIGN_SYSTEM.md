@@ -12,6 +12,115 @@
 
 ---
 
+## 0a. Apple HIG re-skin addendum (2026-12-21) — current
+
+Two re-skins superseded the indigo palette below: 2026-12-20 moved to graphite
++ blue (`#2563eb`), and 2026-12-21 moved again to **Apple system colors and
+HIG patterns**. Architecture is still unchanged (primitives → `--cw-*` →
+components; all values in `frontend/src/index.css`), but this round also
+changed the **design language**, not just hex values:
+
+| knob | was (official-document style) | now (Apple HIG) |
+|---|---|---|
+| `navy-*` ramp | blue-50…950 (Tailwind blue) | Apple systemBlue family — 600 `#007aff`, 500 `#0a84ff` (dark), 700 `#0066cc` (links) |
+| `--cw-primary` | `#2563eb` | `#0071e3` light (apple.com button, white 4.7:1) / `#0a84ff` dark (HIG as-shipped) |
+| surfaces | zinc `#fafafa` / dark `#09090b` | light `#f2f2f7` grouped canvas + white cards / dark pure `#000000` + `#1c1c1e` cards |
+| `--radius-brand` | 3px (near-square) | **12px** |
+| elevation | borders carry edges, elev-1 = none | **borderless cards** + soft resting shadow; `Card`/`Stat` dropped `border-line` |
+| chrome | solid navy service bar | **frosted glass**: `.glass-nav` (ink, apple.com style) + `.glass-bar`, sticky in `AppShell` |
+| overlays | bordered raised panels | **Liquid Glass**: `.liquid-glass` / `.liquid-glass-modal` (blur 28–32px + inner highlight edge) in `ui/overlay.jsx` |
+| status (light) | Tailwind 700-grade | Apple *accessible* variants — green `#248a3d`, orange `#c93400`, red `#d70015`, teal `#008299`, purple `#8944ab` (confidential) |
+| headings | `text-3xl` H1 | Large Title — `sm:text-4xl`, tracking −0.02em (`ui/page.jsx`) |
+
+Known deviation: dark-mode primary `#0a84ff` carries white text at 3.7:1 —
+that is Apple's own shipped combination; light mode stays ≥ 4.5:1 everywhere.
+
+Refinement pass (same day): `.doc-table` became an inset-grouped card (the
+table IS the card — rounded, raised, 12px-header, hairline rows, soft row
+hover); `KeyFigures` became one summary card; badges are pills (soft tints
+ring-free); nav links are quiet gray, not blue; `Button link` underlines on
+hover only; filled buttons dim on press; dialogs 16px radius vs 12px menus;
+thin rounded scrollbars and systemBlue `::selection`. NOTE for visual tests:
+the 5% anti-alias threshold means `--update-snapshots` alone may skip subtle
+re-skins — use `--update-snapshots=all` to force baselines to rewrite.
+
+Production-polish pass (2026-12-23): the last raw-Tailwind-color survivors
+(toast, ErrorBanner, OAUpload, ElementTable, ClaimTree, StackStatus, Stepper,
+CrashFallback, chainChip, Badge solid variants) now consume semantic tokens
+only — `grep -r 'emerald\|rose-\|slate-\|amber'` over product components
+should stay empty except `/design` specimens and lib tone-key strings. New
+conventions: solid status fills pair with `text-fg-inverted` (white on the
+deep light-mode "accessible" colors, ink on the bright HIG dark colors —
+Apple's own pairing, ≥ 4.5:1 both ways); toasts are `.liquid-glass` with the
+status carried by the icon color only; skeletons shimmer (`.skeleton-shimmer`);
+pages rise in with `.page-enter` (≤ 400ms, reduced-motion-safe,
+Playwright-safe); empty lists use `EmptyState` (ui/page.jsx) — icon in a
+circle on a card; `PageHeader` sets `document.title`; sign-in is a hero
+(`.hero-glow` halo + Large Title + avatar contact list); `color-scheme` and
+split `theme-color` metas keep native widgets and the browser chrome in theme.
+Every `border-t-2 border-fg` heavy rule is gone (hairlines or cards instead).
+
+## 0b. Two voices, and a front page (2026-12-23) — current
+
+**The office's words are set in 標楷體; ours never are.** `.font-kai` is the
+typeface of Taiwanese government letters, so a reader can tell who is speaking
+before reading a word. It is used for the letter (front page, paste box, result
+page) and for every quotation from it, and for nothing else. This is the
+visual form of the product's one promise: a sentence of ours must be traceable
+to a sentence of theirs.
+
+| Rule | Where |
+|---|---|
+| Highlighter = "this is the source of what we just said" | `.sweep` (front page), `mark[data-passage]` (`pages/Letter.jsx`) |
+| Provenance highlight (`.ai-line` / `.attorney-line`) goes on an **inline** element, never on a block: on a block the band covers the lower half of the whole paragraph instead of each line | `DraftEditor.jsx` |
+| "Show in letter" scrolls the letter, not the page — the reader keeps their place | `showInLetter`, asserted in `letter.spec.js` |
+| An undecided sentence carries a straight 3px bar (`before:`), not `border-l` on a rounded box, which bends at the corners | `DraftEditor.jsx` |
+
+**What the applicant's page must never leave to the reader's guess** (all
+asserted in `letter.spec.js`):
+
+| Situation | What the page does |
+|---|---|
+| The text was read from a photo | Picture and text side by side (picture first on a phone), and the three things a misread character would change — issue date, period, objected claims — repeated as they stand in the box, live while the reader corrects it (`CompareNote`) |
+| Unsure when it was served | One quiet line under the date: counted from the letter's own issue date it is X; send it by then and it is not late (`ds.safe_deadline`) |
+| No period we know | No date, plus 「沒有列出日期，不代表沒有期限」. Never a default period |
+| A refusal | 「這件申請沒有核准」 as the headline, professional advice first, then the one formal step open: 再審查 (2 months) or, after re-examination, 訴願 (30 days) |
+| Which model wrote it | Small line by the check report; the demonstration model says it uses fixed sentences |
+
+Wording: the product runs on the reader's own computer, so say 「只在這台電腦上處理，不交給雲端 AI 業者，看完不留」. The document is a 通知函 (審定書 for a refusal, 來函 when unknown), never a 信: that is the word printed on the paper. Say that AI wrote the plain sentences, and that a second reading was done by AI, so nobody takes it for a person.
+Never 「不上雲」 (it says nothing about where the letter is) and never a promise that the date is guaranteed.
+
+`/` is a public front page (`Landing.jsx`) for a person who filed on their own;
+firms sign in at `/login` with an e-mail link. The demo identities are folded
+away there (`/login?demo` opens them) — an identity picker is not a front door.
+
+## 0. Brand re-skin addendum (2026-10-26) — deck-brand indigo (superseded)
+
+The product palette was re-pinned to the presentation brand (GDGoC deck:
+indigo `#0e0b53` / periwinkle `#b2b7ff` / violet `#4b3fca`). **Architecture
+is unchanged** — primitives → `--cw-*` semantic vars → components — only the
+values in `frontend/src/index.css` moved. Hex values quoted in the sections
+below are the v1.0 historical rationale; current values live in `index.css`
+(single source) and in the living style guide (`DesignSystem.jsx`, `/design`).
+
+| primitive | v1.0 (navy/amber) | v2 (deck indigo) | role |
+|---|---|---|---|
+| `navy.950` | `#172554` | `#0e0b53` | **pinned brand** — header band, dark canvas |
+| `navy.900` | `#1e3a8a` | `#090b64` | hero text on light |
+| `navy.600` | `#2563eb` | `#4b3fca` | primary CTA fill, links, brand-fg |
+| `navy.400` | `#60a5fa` | `#8c8aff` | light-mode accent, dark focus ring |
+| `navy.300` | `#93c5fd` | `#b2b7ff` | periwinkle — dark accent stripe / brand-fg |
+| `accent` | amber `#d97706` | periwinkle `#8c8aff` / `#b2b7ff` | header underline, active tab, pending |
+| `success` | emerald `#047857` | deck green `#1f7a4d` | unchanged semantics |
+| `confidential` | purple `#7e22ce` | **fuchsia `#a21caf`** | brand is violet now, so the reserved-hue rule (§2.1) moves confidentiality to fuchsia — still the only magenta-family surface in the product |
+| neutrals | slate ramp | lavender-tinted (`#f8f7fd` canvas, `#dedcf2` hairline) | dark canvas is the deck indigo itself |
+
+Contrast spot-checks (light): fg `#16143e` 15.9:1, fg-secondary `#55537a`
+7.2:1, fg-muted `#6e6b94` 5.0:1, white-on-primary `#4b3fca` 7.3:1.
+Dark (on `#0e0b53`): fg-muted `#8c8aff` 6.0:1, fg-secondary `#c9ccff` > 10:1.
+
+---
+
 ## 1. Design principles
 
 Six principles. They are not aspirational; each one is enforceable in code review.

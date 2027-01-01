@@ -3,6 +3,12 @@
 
 const BASE = '/api'; // proxied by vite to the gateway (:8010 — see vite.config.js)
 
+// The web trial has no gateway: a script in the page answers from recordings.
+const send =
+  import.meta.env?.MODE === 'trial'
+    ? async (url, init) => (await import('../trial/server.js')).answer(url, init)
+    : (url, init) => fetch(url, init);
+
 // Generous default: most calls answer in ms, but a hung gateway should not
 // spin forever. Analyze/export ride the full LLM chain (Dify → local model can
 // take minutes on CPU), so they pass their own much larger budget.
@@ -36,7 +42,9 @@ export function errorDetailText(body, fallback = '') {
         if (!d || typeof d !== 'object' || typeof d.msg !== 'string' || !d.msg) return null;
         // Name the field (last `loc` segment) — "String should have at most
         // 64 characters" alone does not say which input (review V-F6).
-        const field = Array.isArray(d.loc) ? d.loc.filter((s) => typeof s === 'string').pop() : null;
+        const field = Array.isArray(d.loc)
+          ? d.loc.filter((s) => typeof s === 'string').pop()
+          : null;
         return field && field !== 'body' ? `${field}: ${d.msg}` : d.msg;
       })
       .filter((m) => typeof m === 'string' && m);
@@ -59,9 +67,15 @@ function cancelledError() {
   return err;
 }
 
-export async function call(
+/**
+ * One request. `read(res, inTime)` consumes the body of a good reply and decides
+ * what the caller gets; `inTime()` stops the clock, for a reply that shows its own
+ * progress. Everything that goes wrong becomes an ApiError.
+ */
+async function request(
   path,
-  { method = 'GET', body, token, headers = {}, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = {}
+  { method = 'GET', body, token, headers = {}, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = {},
+  read
 ) {
   const fullHeaders = { 'Content-Type': 'application/json', ...headers };
   if (token) fullHeaders.Authorization = `Bearer ${token}`;
@@ -83,7 +97,7 @@ export async function call(
   let res;
   let text;
   try {
-    res = await fetch(BASE + path, {
+    res = await send(BASE + path, {
       method,
       headers: fullHeaders,
       body: body ? JSON.stringify(body) : undefined,
@@ -91,6 +105,7 @@ export async function call(
     });
     // Inside the try: an abort (timeout or caller) can land while the body is
     // still arriving, and must be reported the same way.
+    if (res.ok) return await read(res, () => clearTimeout(timer));
     text = await res.text();
   } catch (e) {
     // Normalise transport-level failures to ApiError(0/408) so every caller's
@@ -109,40 +124,53 @@ export async function call(
     clearTimeout(timer);
     signal?.removeEventListener('abort', onCallerAbort);
   }
-  let data = null;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = { raw: text };
+  if (res.status === 401 && token) {
+    window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
   }
-  if (!res.ok) {
-    if (res.status === 401 && token) {
-      window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
-    }
-    throw new ApiError(
-      res.status,
-      errorDetailText(data, res.statusText),
-      data,
-      res.headers?.get?.('X-Request-ID') || null
-    );
-  }
-  return data;
+  const data = parsed(text);
+  throw new ApiError(
+    res.status,
+    errorDetailText(data, res.statusText),
+    data,
+    res.headers?.get?.('X-Request-ID') || null
+  );
 }
 
-// Security Chunk A — the backend's /v1/auth/login now requires either a
-// password or a matching X-Demo-Secret header. The SPA's "click Alice" UX
-// uses the header path so attendees never type. The operator sets
-// `VITE_DEMO_LOGIN_SECRET` at build time to the same string they set as
-// `DEMO_LOGIN_SECRET` on the gateway. Leave both unset for the password
-// path (frontend would need a password field — out of scope for this chunk).
+function parsed(text) {
+  try {
+    return text ? JSON.parse(text) : null;
+  } catch {
+    return { raw: text };
+  }
+}
+
+export const call = (path, options) =>
+  request(path, options, async (res) => parsed(await res.text()));
+
+/** A reply of one JSON object a line, handed on as the lines arrive. */
+async function readLines(res, onLine) {
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = '';
+  for (;;) {
+    const { value = '', done } = await reader.read();
+    const lines = (rest + value).split('\n');
+    rest = done ? '' : lines.pop();
+    for (const line of lines) if (line) onLine(JSON.parse(line));
+    if (done) return;
+  }
+}
+
+// The demo accounts ("click Alice") sign in with an X-Demo-Secret header, so nobody
+// types a password in front of an audience. The operator sets `VITE_DEMO_LOGIN_SECRET`
+// at build time to the same string as `DEMO_LOGIN_SECRET` on the gateway.
 //
 // ⚠ WARNING — DEV BUILDS ONLY ⚠
 // Vite STATICALLY INLINES `import.meta.env.VITE_*` values into every
 // build artefact, including `npm run build` for production. Never set
 // `VITE_DEMO_LOGIN_SECRET` for a build whose JS will be served to
 // untrusted browsers — the secret would be visible in DevTools to any
-// visitor. For a real prod deployment, ship a password input form and
-// drop both DEMO_LOGIN_SECRET / VITE_DEMO_LOGIN_SECRET entirely.
+// visitor. A real installation sets neither: its people have accounts of their
+// own (`signIn`), and the demo accounts do not exist there.
 // (Day 8 post-review Important #2.)
 const DEMO_LOGIN_SECRET = import.meta.env?.VITE_DEMO_LOGIN_SECRET || '';
 
@@ -153,14 +181,26 @@ const DEMO_LOGIN_SECRET = import.meta.env?.VITE_DEMO_LOGIN_SECRET || '';
 // Read per call (not at import) so tests can flip it.
 const demoPasswords = () => import.meta.env?.VITE_DEMO_PUBLIC_PASSWORDS === 'true';
 
+/** Can this build sign in as a demo identity at all? A real deployment sets
+ *  none of these, and the demo accounts then do not exist in its UI. */
+export const demoAccountsAvailable = () =>
+  Boolean(import.meta.env?.DEV || DEMO_LOGIN_SECRET || demoPasswords());
+
 export const api = {
   health: () => call('/v1/health'),
+  // Somebody with an account: its name or its e-mail address.
+  signIn: (user_id, password) =>
+    call('/v1/auth/login', { method: 'POST', body: { user_id, password } }),
+  // A demo account.
   login: (user_id) =>
     call('/v1/auth/login', {
       method: 'POST',
       body: demoPasswords() ? { user_id, password: `demo-${user_id}` } : { user_id },
       headers: DEMO_LOGIN_SECRET ? { 'X-Demo-Secret': DEMO_LOGIN_SECRET } : {},
     }),
+  // Someone who files on their own: a session without an account, limited by
+  // the server to the plain-language view.
+  guest: () => call('/v1/auth/guest', { method: 'POST' }),
   // Q12 magic-link login. `magicRequest` returns { message, magic_token? }
   // (the token is a DEMO-ONLY escape hatch — production emails the link and
   // returns no token). `magicConsume` exchanges that token for the SAME
@@ -184,6 +224,40 @@ export const api = {
       timeoutMs: LLM_TIMEOUT_MS,
       signal,
     }),
+  /**
+   * The applicant's explanation, while it is written. `onStep` gets the whole answer
+   * as it stands: at once with everything that needs no model (the date, the
+   * objections in the notice's own words), then again after every objection.
+   * Rejects when it ends early; what was handed on by then stays true.
+   */
+  explain: async (token, payload, { onStep, signal } = {}) => {
+    let answer = null;
+    let complete = false;
+    await request(
+      '/v1/oa/explain',
+      {
+        method: 'POST',
+        token,
+        body: payload,
+        headers: { 'X-Case-Id': payload.case_id },
+        timeoutMs: LLM_TIMEOUT_MS,
+        signal,
+      },
+      (res, inTime) =>
+        readLines(res, (line) => {
+          inTime(); // from here on the gateway's own deadline ends the reply
+          if (signal?.aborted) return;
+          complete = line.done === true;
+          if (complete || line.error) return;
+          // Later lines carry only what has grown.
+          const plain_explanation = { ...answer?.plain_explanation, ...line.plain_explanation };
+          answer = { ...answer, ...line, plain_explanation };
+          onStep(answer);
+        })
+    );
+    if (!complete) throw new ApiError(502, 'the explanation ended early');
+    return answer;
+  },
   // Q16 sign-off export. Mirrors `analyze`: POST with the X-Case-Id header.
   // payload = { case_id, rejection_id?, segments:[{segment_id, text, source,
   // accepted}], attorney_signoff }. Backend 409s if attorney_signoff !== true

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import fitz
+import pypdfium2 as pdfium
 from PIL import Image
 
 from .models import PageText
@@ -33,11 +33,9 @@ def _ocr_image(path: Path, page: int, ocr=None) -> PageText:
     return PageText(file_name=path.name, page=page, text="\n".join(lines).strip(), source_path=str(path))
 
 
-def _ocr_pdf_page(doc: fitz.Document, path: Path, page_index: int, ocr) -> PageText:
-    page = doc[page_index]
-    pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
+def _ocr_pdf_page(doc: pdfium.PdfDocument, path: Path, page_index: int, ocr) -> PageText:
     tmp = path.with_suffix(f".page-{page_index + 1}.png")
-    pix.save(tmp)
+    doc[page_index].render(scale=2).to_pil().save(tmp)
     try:
         page_text = _ocr_image(tmp, page_index + 1, ocr=ocr)
         return PageText(path.name, page_index + 1, page_text.text, str(path))
@@ -53,10 +51,10 @@ def load_document(path: str | Path, force_ocr: bool = False) -> list[PageText]:
     suffix = source.suffix.lower()
     if suffix == ".pdf":
         pages: list[PageText] = []
-        doc = fitz.open(source)
+        doc = pdfium.PdfDocument(source)
         ocr = None
         for index, page in enumerate(doc):
-            text = "" if force_ocr else page.get_text("text").strip()
+            text = "" if force_ocr else page.get_textpage().get_text_bounded().replace("\r\n", "\n").strip()
             if text:
                 pages.append(PageText(source.name, index + 1, text, str(source)))
             else:

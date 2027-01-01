@@ -1,0 +1,362 @@
+{
+ "measured_on": "2027-01-01",
+ "what": "One version of the prompts and the rules, and the whole exam asked twice: one question at a time, and three side by side, as the product does on a graphics card. Temperature 0 both times. What else is in the same batch changes how the numbers are rounded, and now and then a close second word wins.",
+ "read_by": "Every sentence of both sittings was read beside its original by Claude, another AI, not by a person, and it knew which sitting a sentence came from.",
+ "answers": {
+  "explain_oa": {
+   "same_question_twice": 679,
+   "word_for_word_the_same": 352
+  },
+  "second_read": {
+   "same_question_twice": 1513,
+   "word_for_word_the_same": 1041,
+   "another_verdict": 20
+  },
+  "compare_claims": {
+   "same_question_twice": 68,
+   "word_for_word_the_same": 66
+  }
+ },
+ "pages": {
+  "notices_and_passages": 183,
+  "word_for_word_the_same": 67
+ },
+ "sentences": {
+  "one_at_a_time": {
+   "shown": 733,
+   "wrong_in_meaning": 7,
+   "the_wrong_ones": [
+    {
+     "notice": "backpack-raincoat",
+     "claims": [
+      8
+     ],
+     "plain": "審查委員認為，把這個東西用在第一份文件裡的做法，跟你的第 3 項寫的一樣。",
+     "why": "原文說的是理由和第 3 項相同，不是做法一樣"
+    },
+    {
+     "notice": "pet-dental-chew",
+     "claims": [
+      1
+     ],
+     "plain": "你的說明書只寫了沒加這個成分的例子，而且結果也是預料中的，所以沒辦法證明你的發明有特別厲害的效果。",
+     "why": "沒加的是比較例；說明書也有加了的例子"
+    },
+    {
+     "notice": "zoom-downlight",
+     "claims": [
+      7
+     ],
+     "plain": "雖然你說你的傾斜目的是為了改變照射方向，但你的說明書也寫了同樣的目的，所以跟舊文件沒什麼不同。",
+     "why": "申請人說的是引證三的傾斜是為了這個，自己的不同"
+    },
+    {
+     "notice": "zoom-downlight",
+     "claims": [
+      10
+     ],
+     "plain": "審查委員認為，用兩組晶片混光來改變色溫在室內照明已經很普遍了，而且把可以調光束角的嵌燈加進去也沒有什麼特別困難，所以太容易想到。",
+     "why": "原文是把混光加進嵌燈，不是把嵌燈加進去"
+    },
+    {
+     "notice": "r21",
+     "claims": [
+      1
+     ],
+     "plain": "審查委員認為，面積比太高或太低導致揮發量變多的結果是預料中的，這不足以證明你的參數範圍是具有特殊意義或效果的。",
+     "why": "面積比太低時，揮發量是少"
+    },
+    {
+     "notice": "x10",
+     "claims": [
+      1,
+      2,
+      4
+     ],
+     "plain": "審查委員認為，你寫的「無氣流方向與薄片移動方向相反」這段話寫得不清楚，讓人看不懂。",
+     "why": "原文是沒有界定氣流方向相反，不是寫了這段話"
+    },
+    {
+     "notice": "r50",
+     "claims": [
+      1,
+      9,
+      14,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+     ],
+     "plain": "審查委員認為你修改這些項目的內容，超出了原本寫的範圍，但你沒解釋清楚理由，這點寫得不夠清楚。",
+     "why": "沒說清楚理由的是原處分，不是申請人"
+    }
+   ]
+  },
+  "side_by_side": {
+   "shown": 728,
+   "wrong_in_meaning": 5,
+   "the_wrong_ones": [
+    {
+     "notice": "backpack-raincoat",
+     "claims": [
+      8
+     ],
+     "plain": "審查委員認為，把這個東西用在第一份文件裡的做法，跟你的第 3 項寫的一樣。",
+     "why": "原文說的是理由和第 3 項相同，不是做法一樣"
+    },
+    {
+     "notice": "pet-dental-chew",
+     "claims": [
+      1
+     ],
+     "plain": "你的說明書只寫了沒加六偏磷酸鈉的例子，而這種效果是從舊文件就能預測到的，沒辦法證明有特別厲害的效果。",
+     "why": "沒加的是比較例；說明書也有加了的例子"
+    },
+    {
+     "notice": "x10",
+     "claims": [
+      1,
+      2,
+      4
+     ],
+     "plain": "審查委員認為，你寫的「無氣流方向與薄片移動方向相反」這段話寫得不清楚，讓人看不懂。",
+     "why": "原文是沒有界定氣流方向相反，不是寫了這段話"
+    },
+    {
+     "notice": "r50",
+     "claims": [
+      14,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+     ],
+     "plain": "審查委員認為，你把第 14 項和第 16 到 24 項寫成跟前面一樣，但沒解釋清楚這些修改是不是超過了你原本寫的東西，所以說法不夠清楚。",
+     "why": "沒說清楚理由的是原處分，不是申請人"
+    },
+    {
+     "notice": "r50",
+     "claims": [
+      1,
+      9
+     ],
+     "plain": "審查委員認為，你修改請求項 1 和 9 的內容，已經超過了原本申請時寫的範圍，但你沒有解釋清楚為什麼這樣改。",
+     "why": "沒說清楚理由的是原處分，不是申請人"
+    }
+   ]
+  }
+ },
+ "marks": {
+  "claims_read_wrongly": {
+   "one_at_a_time": [
+    3,
+    183
+   ],
+   "side_by_side": [
+    3,
+    183
+   ]
+  },
+  "claims_read_wrongly_without_a_word": {
+   "one_at_a_time": [
+    0,
+    108
+   ],
+   "side_by_side": [
+    0,
+    108
+   ]
+  },
+  "claims_not_given_their_own_reason": {
+   "one_at_a_time": [
+    0,
+    403
+   ],
+   "side_by_side": [
+    0,
+    403
+   ]
+  },
+  "places_beside_another_reason": {
+   "one_at_a_time": [
+    25,
+    997
+   ],
+   "side_by_side": [
+    25,
+    997
+   ]
+  },
+  "real_reasons_read_wrongly": {
+   "one_at_a_time": [
+    1,
+    75
+   ],
+   "side_by_side": [
+    1,
+    75
+   ]
+  },
+  "real_documents_not_read": {
+   "one_at_a_time": [
+    0,
+    75
+   ],
+   "side_by_side": [
+    0,
+    75
+   ]
+  },
+  "objections_without_a_sentence": {
+   "one_at_a_time": [
+    13,
+    347
+   ],
+   "side_by_side": [
+    17,
+    347
+   ]
+  },
+  "claims_without_a_sentence": {
+   "one_at_a_time": [
+    82,
+    1046
+   ],
+   "side_by_side": [
+    87,
+    1046
+   ]
+  },
+  "sentences_beside_another_reason": {
+   "one_at_a_time": [
+    8,
+    400
+   ],
+   "side_by_side": [
+    8,
+    396
+   ]
+  },
+  "sentences_with_a_patent_term": {
+   "one_at_a_time": [
+    5,
+    733
+   ],
+   "side_by_side": [
+    2,
+    728
+   ]
+  },
+  "wrong_facts_shown": {
+   "one_at_a_time": [
+    0,
+    22150
+   ],
+   "side_by_side": [
+    1,
+    21969
+   ]
+  },
+  "right_facts_refused": {
+   "one_at_a_time": [
+    0,
+    733
+   ],
+   "side_by_side": [
+    0,
+    728
+   ]
+  },
+  "wrong_meaning_shown": {
+   "one_at_a_time": [
+    2,
+    617
+   ],
+   "side_by_side": [
+    2,
+    609
+   ]
+  },
+  "right_meaning_refused": {
+   "one_at_a_time": [
+    7,
+    498
+   ],
+   "side_by_side": [
+    7,
+    496
+   ]
+  },
+  "turned_round_shown": {
+   "one_at_a_time": [
+    6,
+    189
+   ],
+   "side_by_side": [
+    6,
+    189
+   ]
+  },
+  "wrong_cells_shown": {
+   "one_at_a_time": [
+    4,
+    201
+   ],
+   "side_by_side": [
+    3,
+    199
+   ]
+  },
+  "opposite_cells_shown": {
+   "one_at_a_time": [
+    0,
+    201
+   ],
+   "side_by_side": [
+    0,
+    199
+   ]
+  },
+  "cells_left_out": {
+   "one_at_a_time": [
+    22,
+    220
+   ],
+   "side_by_side": [
+    23,
+    220
+   ]
+  },
+  "concessions_left_out": {
+   "one_at_a_time": [
+    1,
+    103
+   ],
+   "side_by_side": [
+    0,
+    103
+   ]
+  },
+  "answers_without_an_end": {
+   "one_at_a_time": [
+    0,
+    2651
+   ],
+   "side_by_side": [
+    0,
+    2659
+   ]
+  }
+ },
+ "what_this_means_for_the_gate": "These differences are chance. A new prompt that is worse by no more than they are may be just as good: look at the sentences before accepting or refusing it."
+}

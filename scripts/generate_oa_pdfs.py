@@ -28,13 +28,15 @@ Usage
   python scripts/generate_oa_pdfs.py --cases 96      # all CASE-DEMO dirs
   python scripts/generate_oa_pdfs.py --force         # overwrite existing
 
-Dependencies: PyMuPDF (fitz) — already required by the PDF upload tests.
+Dependencies: PyMuPDF (fitz), a tool of the developers (tests, this script). The
+product reads PDFs with PDFium.
 Exit code 0 on success, non-zero if any PDF failed to write.
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -53,6 +55,9 @@ _LINE_H = 16  # point height per rendered line
 _MARGIN = 56  # ~2cm margins
 _PAGE = fitz.paper_rect("a4")
 _WRAP = 46  # max display-width units per line (CJK counts as 2)
+# On every sheet: a printout must never pass for a letter of the office.
+_FICTION = "〔虛構範例，不是智慧財產局的文件〕 Fictitious sample, not an official document"
+_PHONE = re.compile(r"\(02\)\s*2700000\d")
 
 
 def _disp_width(s: str) -> int:
@@ -101,8 +106,9 @@ def text_to_pdf(text: str, dest: Path, *, force: bool) -> bool:
         print(f"  · skip (exists): {dest.relative_to(ROOT)}")
         return False
     doc = fitz.open()
-    for page_lines in _paginate(text):
+    for page_lines in _paginate(_PHONE.sub("(02)0000-0000", text)):
         page = doc.new_page(width=_PAGE.width, height=_PAGE.height)
+        page.insert_text((_MARGIN, 34), _FICTION, fontname=_FONT, fontsize=9, color=(0.7, 0.16, 0.1))
         y = _MARGIN
         for line in page_lines:
             if line:

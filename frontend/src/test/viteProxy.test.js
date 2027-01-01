@@ -20,7 +20,7 @@ describe('dev proxy never forwards a browser-supplied identity', () => {
   it('is wired into the /api proxy', () => {
     const handlers = [];
     const proxy = { on: (event, fn) => handlers.push([event, fn]) };
-    viteConfig.server.proxy['/api'].configure(proxy);
+    viteConfig({ mode: 'development' }).server.proxy['/api'].configure(proxy);
     expect(handlers).toEqual([['proxyReq', stripIdentityHeaders]]);
   });
 

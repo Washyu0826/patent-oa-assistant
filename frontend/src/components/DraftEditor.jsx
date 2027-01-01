@@ -3,11 +3,21 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Check, CheckCheck, ExternalLink, Pencil, ShieldX, Undo2, X } from 'lucide-react';
 import { api, ApiError } from '../api/client.js';
 import { toast } from '../lib/toast.jsx';
-import { cn } from '../lib/utils';
+import { cn, scrollBehavior } from '../lib/utils';
 import { Button } from './ui/button.jsx';
 import { Kbd } from './ui/page.jsx';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/overlay.jsx';
-import { CITATION_REMOVED, applyEdit, isAcceptBlocked, splitIntoLines } from '../lib/draftText.js';
+import { Popover, PopoverContent, PopoverTrigger, Tooltip } from './ui/overlay.jsx';
+import {
+  CITATION_REMOVED,
+  RISK_CITATION,
+  RISK_LEGAL,
+  RISK_TRANSITIONAL,
+  applyEdit,
+  classifyRisk,
+  isAcceptBlocked,
+  splitIntoLines,
+} from '../lib/draftText.js';
+import { useLineViewed } from '../lib/useLineViewed.js';
 
 /**
  * Sentence-level review + sign-off export (responsibility boundary).
@@ -43,6 +53,8 @@ export default function DraftEditor({
   canExport = false,
   role,
   onCitationClick,
+  alignmentByRef,
+  groundedCitations = [],
   degraded = false,
   onProgress,
   saved,
@@ -68,6 +80,46 @@ export default function DraftEditor({
   // a new array, so the workspace can tell exported work from unsaved work.
   const [exportedLines, setExportedLines] = useState(() => restored?.exportedLines ?? null);
   const [showOriginalIdx, setShowOriginalIdx] = useState(null);
+  // --- Risk-tiered sign-off (item 3) ---
+  // Per-line risk: citation markers are server-generated (authoritative);
+  // statutes and direct patent cites come from grounded_citations + regex.
+  const risks = useMemo(() => lines.map((l) => classifyRisk(l.text, groundedCitations)), [lines, groundedCitations]);
+  // "Viewed" tracking for citation-bearing lines: dwell in viewport or any
+  // explicit interaction. Restores with the saved review; old saves without
+  // the field seed from already-decided lines (an individual decision WAS a
+  // view — only accept-all must not count).
+  const { viewed, markViewed, register, resetViewed } = useLineViewed({
+    initial:
+      restored?.viewed ??
+      (restored ? restored.lines.filter((l) => l.status !== 'pending').map((l) => l.segment_id) : []),
+  });
+  const [showUnviewedWarning, setShowUnviewedWarning] = useState(false);
+  const [groupPreview, setGroupPreview] = useState(false);
+  // 2.2s ring on the line a jump landed on: programmatic focus() does not
+  // match :focus-visible after a mouse click, so without this a mouse user
+  // sees the scroll but cannot tell which line was the target.
+  const [jumpFlashId, setJumpFlashId] = useState(null);
+  const lineRefs = useRef({});
+  const reviewedRef = useRef(null);
+  // Stable per-line ref callbacks. An inline arrow would be a NEW callback
+  // every render, so React would call old(null) + new(el) on each commit —
+  // and register(null) clears the pending dwell timer, meaning any re-render
+  // under 700ms (every keystroke, hover preview, markViewed itself) would
+  // silently reset the viewed tracking.
+  const lineRefCbs = useRef(new Map());
+  function lineRef(id, isCitation) {
+    const key = `${id}:${isCitation ? 1 : 0}`;
+    let cb = lineRefCbs.current.get(key);
+    if (!cb) {
+      cb = (el) => {
+        if (el) lineRefs.current[id] = el;
+        else delete lineRefs.current[id];
+        if (isCitation) register(el, id);
+      };
+      lineRefCbs.current.set(key, cb);
+    }
+    return cb;
+  }
   // An export started by an EARLIER mount of this editor (the attorney left
   // and came back) reports through the workspace: the receipt and the
   // in-flight flag live there, and `exportInFlight` keeps the button disabled
@@ -98,7 +150,14 @@ export default function DraftEditor({
     setEditingIdx(null);
     setAddingValue('');
     setShowOriginalIdx(null);
-  }, [initialDraft]);
+    // The reset effect only clears the states it names — the viewed set and
+    // the accept-all warning must not survive an in-place re-analysis.
+    resetViewed();
+    setShowUnviewedWarning(false);
+    setGroupPreview(false);
+    setJumpFlashId(null);
+    lineRefCbs.current.clear();
+  }, [initialDraft, resetViewed]);
 
   const acceptedCount = lines.filter((l) => l.status === 'accepted').length;
   const excludedCount = lines.filter((l) => l.status === 'excluded').length;
@@ -106,10 +165,35 @@ export default function DraftEditor({
   const pendingCount = lines.length - decidedCount;
   const acceptBlocked = isAcceptBlocked;
   const acceptablePending = lines.filter((l) => l.status === 'pending' && !acceptBlocked(l)).length;
+  const riskCounts = useMemo(() => {
+    const c = { [RISK_CITATION]: 0, [RISK_LEGAL]: 0, [RISK_TRANSITIONAL]: 0 };
+    for (const r of risks) c[r] += 1;
+    return c;
+  }, [risks]);
+  const unviewedCitationIds = useMemo(
+    () => lines.filter((l, i) => risks[i] === RISK_CITATION && !viewed.has(l.segment_id)).map((l) => l.segment_id),
+    [lines, risks, viewed]
+  );
+  const pendingTransitionalIds = useMemo(
+    () =>
+      lines
+        .filter((l, i) => risks[i] === RISK_TRANSITIONAL && l.status === 'pending' && !acceptBlocked(l))
+        .map((l) => l.segment_id),
+    [lines, risks, acceptBlocked]
+  );
+  // Group-accept only earns its place when it is NOT just accept-all renamed:
+  // at least two transitional sentences pending, plus some other pending line.
+  const showGroupAccept = pendingTransitionalIds.length >= 2 && pendingCount > pendingTransitionalIds.length;
 
   useEffect(() => {
-    onSave?.({ draft: initialDraft, lines, reviewed, exportResult, exportedLines });
-  }, [onSave, initialDraft, lines, reviewed, exportResult, exportedLines]);
+    onSave?.({ draft: initialDraft, lines, reviewed, exportResult, exportedLines, viewed: [...viewed] });
+  }, [onSave, initialDraft, lines, reviewed, exportResult, exportedLines, viewed]);
+
+  useEffect(() => {
+    if (!jumpFlashId) return undefined;
+    const t = window.setTimeout(() => setJumpFlashId(null), 2200);
+    return () => window.clearTimeout(t);
+  }, [jumpFlashId]);
 
   // Also hands the per-sentence decisions up, so the workspace can export the
   // whole response in one document. Fires only when `lines` / export change.
@@ -131,15 +215,35 @@ export default function DraftEditor({
   }, [onProgress, lines, exportResult]);
 
   function setStatus(i, status) {
+    // An individual decision counts as having viewed the sentence.
+    markViewed(lines[i]?.segment_id);
     setLines((ls) => ls.map((l, idx) => (idx === i ? { ...l, status, ts: new Date().toISOString() } : l)));
   }
   function acceptAllPending() {
+    // Deliberately does NOT mark lines viewed — this is the bypass path. If
+    // citation sentences were skipped, say so (warn, never block: a hard
+    // block gets worked around or abandoned; Buçinca CHI 2021).
+    if (unviewedCitationIds.length > 0) setShowUnviewedWarning(true);
     const ts = new Date().toISOString();
     setLines((ls) =>
       ls.map((l) => (l.status === 'pending' && !acceptBlocked(l) ? { ...l, status: 'accepted', ts } : l))
     );
   }
+  function acceptTransitionalPending() {
+    const ids = new Set(pendingTransitionalIds);
+    const ts = new Date().toISOString();
+    setGroupPreview(false);
+    setLines((ls) => ls.map((l) => (ids.has(l.segment_id) ? { ...l, status: 'accepted', ts } : l)));
+  }
+  function jumpToUnviewed() {
+    const id = unviewedCitationIds[0];
+    const el = lineRefs.current[id];
+    el?.scrollIntoView?.({ behavior: scrollBehavior(), block: 'center' });
+    el?.focus?.({ preventScroll: true });
+    setJumpFlashId(id);
+  }
   function startEdit(i) {
+    markViewed(lines[i]?.segment_id);
     setEditingIdx(i);
     setEditValue(lines[i].text);
   }
@@ -272,35 +376,172 @@ export default function DraftEditor({
         >
           <div className="h-full rounded-full bg-brand-fg transition-all" style={{ width: `${progressPct}%` }} />
         </div>
+        {(riskCounts[RISK_CITATION] > 0 || riskCounts[RISK_LEGAL] > 0) && (
+          <div
+            data-testid="signoff-risk-summary"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted"
+          >
+            <span>
+              {t('signoff.risk_summary', {
+                citation: riskCounts[RISK_CITATION],
+                legal: riskCounts[RISK_LEGAL],
+                transitional: riskCounts[RISK_TRANSITIONAL],
+              })}
+            </span>
+            {riskCounts[RISK_CITATION] > 0 && (
+              <span>
+                {t('signoff.citation_viewed', {
+                  viewed: riskCounts[RISK_CITATION] - unviewedCitationIds.length,
+                  total: riskCounts[RISK_CITATION],
+                })}
+              </span>
+            )}
+            {unviewedCitationIds.length > 0 && (
+              <button
+                type="button"
+                data-testid="signoff-next-unviewed"
+                onClick={jumpToUnviewed}
+                className="font-medium text-fg-link hover:underline"
+              >
+                {t('signoff.next_unviewed')} ↓
+              </button>
+            )}
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
           <span className="flex flex-wrap items-center gap-1.5">
             <Kbd>A</Kbd> {t('signoff.accept')} <Kbd>E</Kbd> {t('signoff.edit')} <Kbd>X</Kbd> {t('signoff.exclude')}{' '}
             <Kbd>U</Kbd> {t('signoff.undo')}
           </span>
-          {acceptablePending > 1 && (
-            <Button size="xs" variant="outline" onClick={acceptAllPending} data-testid="signoff-accept-all">
-              <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('signoff.accept_all_rest', { count: acceptablePending })}
-            </Button>
-          )}
+          <span className="flex flex-wrap items-center gap-1.5">
+            {showGroupAccept && (
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={acceptTransitionalPending}
+                onMouseEnter={() => setGroupPreview(true)}
+                onMouseLeave={() => setGroupPreview(false)}
+                onFocus={() => setGroupPreview(true)}
+                onBlur={() => setGroupPreview(false)}
+                data-testid="signoff-accept-group"
+                title={t('signoff.accept_group_hint')}
+                aria-label={`${t('signoff.accept_group', { count: pendingTransitionalIds.length })} — ${t('signoff.accept_group_hint')}`}
+              >
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('signoff.accept_group', { count: pendingTransitionalIds.length })}
+              </Button>
+            )}
+            {acceptablePending > 1 && (
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={acceptAllPending}
+                data-testid="signoff-accept-all"
+                className={cn(unviewedCitationIds.length > 0 && 'border-warning/60 text-warning')}
+                title={
+                  unviewedCitationIds.length > 0
+                    ? t('signoff.accept_all_unviewed', { count: unviewedCitationIds.length })
+                    : undefined
+                }
+              >
+                {unviewedCitationIds.length > 0 ? (
+                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {t('signoff.accept_all_rest', { count: acceptablePending })}
+              </Button>
+            )}
+          </span>
         </div>
       </div>
+
+      {/* role=alert, not status: the element is inserted together with its
+          content, and a polite live region must pre-exist in the DOM to be
+          announced — this is the sole feedback on the accept-all bypass. */}
+      {showUnviewedWarning && unviewedCitationIds.length > 0 && (
+        <div
+          role="alert"
+          data-testid="signoff-unviewed-warning"
+          className="flex flex-col gap-2 rounded-brand border border-warning/50 bg-warning-soft px-3 py-2.5 text-sm text-warning"
+        >
+          <p className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            {t('signoff.unviewed_warning', { count: unviewedCitationIds.length })}
+          </p>
+          <span className="flex flex-wrap gap-2 pl-6">
+            <Button size="xs" variant="outline" onClick={jumpToUnviewed} data-testid="signoff-unviewed-review">
+              {t('signoff.unviewed_review')}
+            </Button>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => {
+                // The banner (and this button) unmounts: hand focus to the
+                // next step instead of dropping it to <body>.
+                setShowUnviewedWarning(false);
+                const next = reviewedRef.current ?? document.getElementById(`add-line-${rejectionId}`);
+                requestAnimationFrame(() => next?.focus?.());
+              }}
+              data-testid="signoff-unviewed-dismiss"
+            >
+              {t('signoff.unviewed_dismiss')}
+            </Button>
+          </span>
+        </div>
+      )}
 
       <ol className="space-y-1">
         {lines.map((l, i) => (
           <li
             key={l.segment_id}
+            ref={lineRef(l.segment_id, risks[i] === RISK_CITATION)}
             data-testid="draft-line"
             data-status={l.status}
+            data-risk={risks[i]}
+            data-viewed={risks[i] === RISK_CITATION ? String(viewed.has(l.segment_id)) : undefined}
             tabIndex={0}
             onKeyDown={(e) => lineKeyDown(e, i)}
+            onFocus={(e) => {
+              if (e.target === e.currentTarget) markViewed(l.segment_id);
+            }}
             aria-label={`${i + 1}. ${l.text}`}
             className={cn(
-              'group flex items-start gap-2 rounded-brand border-l-2 py-1 pl-2 pr-1 transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover',
-              l.status === 'pending' ? 'border-accent' : 'border-transparent'
+              'group relative flex items-start gap-2 rounded-brand py-1 pl-2.5 pr-1 transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover',
+              // Still undecided: a short bar at the left edge.
+              l.status === 'pending' &&
+                'before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-accent',
+              groupPreview &&
+                risks[i] === RISK_TRANSITIONAL &&
+                l.status === 'pending' &&
+                !acceptBlocked(l) &&
+                'bg-warning-soft/40',
+              jumpFlashId === l.segment_id && 'ring-2 ring-warning/60'
             )}
           >
             <span className="w-6 shrink-0 pt-1 text-right font-mono text-xs text-fg-muted">{i + 1}</span>
+            {risks[i] !== RISK_TRANSITIONAL && (
+              <span
+                data-testid="line-risk-tag"
+                data-risk={risks[i]}
+                className={cn(
+                  'mt-1.5 inline-flex shrink-0 items-center gap-1 rounded border px-1 text-[10px] leading-4',
+                  risks[i] === RISK_CITATION
+                    ? 'border-brand-fg/30 bg-brand-soft text-brand-fg'
+                    : 'border-info/30 bg-info-soft text-info'
+                )}
+              >
+                {risks[i] === RISK_CITATION ? t('signoff.risk_citation') : t('signoff.risk_legal')}
+                {risks[i] === RISK_CITATION && !viewed.has(l.segment_id) && (
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-warning"
+                    role="img"
+                    aria-label={t('signoff.unviewed_dot')}
+                    title={t('signoff.unviewed_dot')}
+                  />
+                )}
+              </span>
+            )}
             {editingIdx === i ? (
               <div className="flex-1">
                 <textarea
@@ -317,7 +558,7 @@ export default function DraftEditor({
                   rows={3}
                 />
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                  <Button size="xs" onClick={commitEdit} className="bg-emerald-700 hover:bg-emerald-800">
+                  <Button size="xs" onClick={commitEdit} className="bg-success text-fg-inverted hover:bg-success/90">
                     {t('signoff.save')}
                   </Button>
                   <Button size="xs" variant="ghost" onClick={() => setEditingIdx(null)}>
@@ -332,11 +573,19 @@ export default function DraftEditor({
                   <p
                     className={cn(
                       'px-1 font-serif text-base leading-8 text-fg',
-                      l.source === 'ai_generated' ? 'ai-line' : 'attorney-line',
-                      l.status === 'excluded' && 'text-fg-muted line-through decoration-rose-400/60'
+                      l.status === 'excluded' && 'text-fg-muted line-through decoration-danger/50'
                     )}
                   >
-                    <CitationText text={l.text} citationLookup={citationLookup} onCitationClick={onCitationClick} />
+                    {/* Inline, so the highlighter follows the words on every line. */}
+                    <span className={l.source === 'ai_generated' ? 'ai-line' : 'attorney-line'}>
+                      <CitationText
+                        text={l.text}
+                        citationLookup={citationLookup}
+                        onCitationClick={onCitationClick}
+                        alignmentByRef={alignmentByRef}
+                        onPillOpen={() => markViewed(l.segment_id)}
+                      />
+                    </span>
                     {l.status === 'accepted' && (
                       <span className="ml-2 inline-flex items-center gap-1 align-middle text-xs font-medium text-success">
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -361,7 +610,7 @@ export default function DraftEditor({
                         {showOriginalIdx === i ? t('signoff.hide_original') : t('signoff.view_original')}
                       </button>
                       {showOriginalIdx === i && (
-                        <p className="mt-1 rounded border border-line bg-surface-sunken px-2 py-1 text-sm text-fg-muted line-through decoration-slate-400/60">
+                        <p className="mt-1 rounded border border-line bg-surface-sunken px-2 py-1 text-sm text-fg-muted line-through decoration-fg-muted/60">
                           {l.edited_from}
                         </p>
                       )}
@@ -431,10 +680,11 @@ export default function DraftEditor({
         <div className="space-y-3 rounded-brand border border-line bg-surface-sunken p-3">
           <label className="flex items-start gap-2 text-sm text-fg">
             <input
+              ref={reviewedRef}
               type="checkbox"
               checked={reviewed}
               onChange={(e) => setReviewed(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-line-strong accent-navy-900"
+              className="mt-0.5 h-4 w-4 rounded border-line-strong accent-navy-900 dark:accent-navy-400"
               data-testid="signoff-checkbox"
             />
             <span>{t('signoff.review_each')}</span>
@@ -515,7 +765,7 @@ function ExportResultPanel({ result, onDownload, onClose, t }) {
       <p className="break-all font-mono text-xs text-fg-muted">
         {t('signoff.content_hash')}: {result.content_sha256}
       </p>
-      <Button type="button" size="xs" onClick={onDownload} className="bg-emerald-700 hover:bg-emerald-800">
+      <Button type="button" size="xs" onClick={onDownload} className="bg-success text-fg-inverted hover:bg-success/90">
         {t('signoff.download')}
       </Button>
     </div>
@@ -540,7 +790,7 @@ function blockedReason(text, t) {
  * the source passage and a jump to the references panel. Also used for the
  * rejection's strategy paragraph, so no raw [GROUNDED_REF_n] marker is shown.
  */
-export function CitationText({ text, citationLookup, onCitationClick }) {
+export function CitationText({ text, citationLookup, onCitationClick, alignmentByRef, onPillOpen }) {
   const parts = useMemo(
     () => text.split(/(\[GROUNDED_REF_\d+\]|\[UNSUPPORTED_REF_\d+\]|\[CITATION_REMOVED\])/g),
     [text]
@@ -556,6 +806,9 @@ export function CitationText({ text, citationLookup, onCitationClick }) {
               n={grounded[1]}
               hit={citationLookup?.[p]}
               onCitationClick={onCitationClick}
+              checkMethod={alignmentByRef ? (alignmentByRef[p] ?? 'membership') : null}
+              sentenceText={text}
+              onOpen={onPillOpen}
             />
           );
         }
@@ -568,38 +821,60 @@ export function CitationText({ text, citationLookup, onCitationClick }) {
               hit={citationLookup?.[`[GROUNDED_REF_${unsupported[1]}]`]}
               onCitationClick={onCitationClick}
               unsupported
+              sentenceText={text}
+              onOpen={onPillOpen}
             />
           );
         }
-        if (p === CITATION_REMOVED) return <RemovedPill key={i} />;
+        if (p === CITATION_REMOVED)
+          return <RemovedPill key={i} onCitationClick={onCitationClick} onOpen={onPillOpen} />;
         return <span key={i}>{p}</span>;
       })}
     </>
   );
 }
 
-function CitationPill({ n, hit, onCitationClick, unsupported = false }) {
+function CitationPill({ n, hit, onCitationClick, unsupported = false, checkMethod = null, sentenceText = '', onOpen }) {
   const { t } = useTranslation();
   const label = unsupported ? `${t('alignment.unsupported_pill')} ${n}` : `${t('citation.pill')} ${n}`;
+  // Hover-only convenience layer (500ms delay so a demo cursor gliding past
+  // does not open it). Never the sole carrier: click/focus opens the popover
+  // with the same passage (UX_REVIEW T7).
+  const preview =
+    !unsupported && hit ? (
+      <span data-testid="citation-hover-preview">
+        <span className="font-mono">{hit.patent_no}</span> · {hit.section}
+        <br />
+        {String(hit.text || '').slice(0, 100)}
+        {(hit.text || '').length > 100 ? '…' : ''}
+      </span>
+    ) : null;
   return (
-    <Popover>
-      <PopoverTrigger
-        data-testid={unsupported ? 'unsupported-ref' : 'grounded-ref'}
-        className={cn(
-          'mx-0.5 inline-flex items-center gap-1 rounded border px-1.5 align-baseline font-mono text-xs leading-5 transition-colors',
-          unsupported
-            ? 'border-warning/50 bg-warning-soft text-warning hover:bg-warning-soft/70'
-            : 'border-brand-fg/30 bg-brand-soft text-brand-fg hover:border-brand-fg/60'
-        )}
-      >
-        {unsupported && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}
-        {label}
-      </PopoverTrigger>
+    <Popover onOpenChange={(open) => open && onOpen?.()}>
+      <Tooltip content={preview} delayDuration={500}>
+        <PopoverTrigger
+          data-testid={unsupported ? 'unsupported-ref' : 'grounded-ref'}
+          className={cn(
+            'mx-0.5 inline-flex items-center gap-1 rounded border px-1.5 align-baseline font-mono text-xs leading-5 transition-colors',
+            unsupported
+              ? 'border-warning/50 bg-warning-soft text-warning hover:bg-warning-soft/70'
+              : 'border-brand-fg/30 bg-brand-soft text-brand-fg hover:border-brand-fg/60'
+          )}
+        >
+          {unsupported && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}
+          {label}
+        </PopoverTrigger>
+      </Tooltip>
       <PopoverContent className="w-96">
         {unsupported && (
           <p className="mb-2 flex items-start gap-1.5 rounded bg-warning-soft px-2 py-1.5 text-sm text-warning">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             {t('alignment.no_accept')}
+          </p>
+        )}
+        {!unsupported && checkMethod && (
+          <p data-testid="citation-check-status" className="mb-2 text-sm text-fg-secondary">
+            {t(`citation.check.${checkMethod}`)}
           </p>
         )}
         {hit ? (
@@ -617,7 +892,14 @@ function CitationPill({ n, hit, onCitationClick, unsupported = false }) {
                 variant="outline"
                 size="xs"
                 className="mt-3"
-                onClick={() => onCitationClick({ patentNo: hit.patent_no, nonce: Date.now() })}
+                onClick={() =>
+                  onCitationClick({
+                    patentNo: hit.patent_no,
+                    ref: `[GROUNDED_REF_${n}]`,
+                    sentenceText,
+                    nonce: Date.now(),
+                  })
+                }
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('citation.open_in_panel')}
@@ -632,10 +914,10 @@ function CitationPill({ n, hit, onCitationClick, unsupported = false }) {
   );
 }
 
-function RemovedPill() {
+function RemovedPill({ onCitationClick, onOpen }) {
   const { t } = useTranslation();
   return (
-    <Popover>
+    <Popover onOpenChange={(open) => open && onOpen?.()}>
       <PopoverTrigger
         data-testid="citation-removed"
         className="mx-0.5 inline-flex items-center gap-1 rounded border border-danger/40 bg-danger-soft px-1.5 align-baseline font-mono text-xs leading-5 text-danger"
@@ -646,6 +928,18 @@ function RemovedPill() {
       <PopoverContent className="w-80">
         <p className="text-sm font-medium text-danger">{t('citation.removed_title')}</p>
         <p className="mt-1 text-sm text-fg-secondary">{t('citation.removed_body')}</p>
+        {onCitationClick && (
+          <Button
+            variant="outline"
+            size="xs"
+            className="mt-3"
+            data-testid="citation-removed-panel-link"
+            onClick={() => onCitationClick({ removed: true, nonce: Date.now() })}
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('citation.view_removed_in_panel')}
+          </Button>
+        )}
       </PopoverContent>
     </Popover>
   );

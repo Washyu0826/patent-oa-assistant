@@ -1,0 +1,2689 @@
+{
+  "summary": {
+    "measured_at": "2026-12-31T19:26:30+08:00",
+    "llm_mode": "local",
+    "model": "gemma4:12b-it-qat",
+    "notices": 74,
+    "objections_in_notices": 90,
+    "statements_from_model": 92,
+    "statements_shown": 90,
+    "statements_removed": 2,
+    "removed_by_reason": {
+      "wrong_reason": 2
+    },
+    "removed_and_replaced_by_a_second_answer": 0,
+    "shown_statements_with_verbatim_quote": 90,
+    "objections_left_for_the_reader": 1,
+    "claims_objected_to": 144,
+    "claims_without_a_sentence": 1,
+    "statements_with_patent_terms": 1,
+    "notices_read_twice": 72,
+    "notices_whose_claims_match_the_answer_key": 74,
+    "seconds_median": 6.1,
+    "seconds_max_after_load": 33.0,
+    "seconds_first_with_model_load": 7.3
+  },
+  "cases": [
+    {
+      "case_id": "CASE-DEMO-001",
+      "seconds": 7.3,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        5
+      ],
+      "manifest_claims": [
+        5
+      ],
+      "issues": [
+        {
+          "claims": [
+            5
+          ],
+          "plain": "第 5 項寫了「該備援車位」，但前面從來沒提過備援車位，所以看不出是指哪一個。",
+          "quote": "請求項5內容：「…停止對『該』備援車位供電…」，在所依附之請求項1及本項之技術內容中，並未見有「備援車位」之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項之規定。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-002",
+      "seconds": 5.5,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2,
+            3
+          ],
+          "plain": "審查委員認為，把第一份舊文件提到的電池外層結構，跟第二份舊文件提到的金屬泡沫填充技術結合起來，會做這項技術的人很容易就能想到你的發明。",
+          "quote": "所屬技術領域具通常知識者依引證一、二之組合即可輕易完成請求項1至3之發明，故不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-003",
+      "seconds": 10.9,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 2,
+      "shown": 2,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 2,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "plain": "審查委員認為，你的發明只是把兩份舊文件裡的東西組合起來，對這個領域的人來說太容易想到了。",
+          "quote": "請求項1至5僅為兩者之常規組合，所屬技術領域具通常知識者依其組合即可輕易完成，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        },
+        {
+          "claims": [
+            7
+          ],
+          "plain": "第 7 項寫了「該溫度感測值」，可是前面從來沒提過溫度感測值，看不出是指哪一個。",
+          "quote": "請求項7記載「該溫度感測值」，惟於所依附之請求項1及本項中並未見有「溫度感測值」之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項之規定。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 1
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-004",
+      "seconds": 6.2,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        4
+      ],
+      "manifest_claims": [
+        1,
+        4
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            4
+          ],
+          "plain": "審查委員認為，你的發明跟第一份舊文件裡寫的東西一模一樣，已經有人公開過了。",
+          "quote": "引證一（TW209950001）已揭示風力葉片於兩層玻璃纖維增強層之間夾設黏彈性阻尼層之結構，且其纖維方向呈正交配置，故請求項1及4之全部技術特徵已為引證一所揭示，不具新穎性。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-005",
+      "seconds": 5.2,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2,
+            3
+          ],
+          "plain": "審查委員認為，會做這項技術的人，只要把第一份舊文件跟第二份舊文件結合起來，就很容易想到你的發明，差別不夠大。",
+          "quote": "所屬技術領域具通常知識者依兩引證之組合即可輕易完成本案技術，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-006",
+      "seconds": 16.8,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        6,
+        7
+      ],
+      "manifest_claims": [
+        6,
+        7
+      ],
+      "issues": [
+        {
+          "claims": [
+            6,
+            7
+          ],
+          "plain": "你要求保護「聯邦學習預測模型」和「安全多方計算協定」，但說明書只寫了一句話，沒寫清楚具體的做法、角色或訊息內容，撐不起這些要求。",
+          "quote": "惟說明書僅以一句話提及聯邦學習，並未具體記載安全多方計算協定之實施內容、參與方角色或交換訊息類型，致該等請求項所載之發明未為說明書所支持，不符專利法第26條第4項之規定。",
+          "law": "專利法第26條第4項",
+          "ground": "support",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-007",
+      "seconds": 5.8,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        5
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        5
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2,
+            5
+          ],
+          "plain": "審查委員認為，你的發明只是把第一份文件提到的發射端跟第二份文件提到的判斷方式，兩者湊在一起而已，對懂這個技術的人來說太容易想到。",
+          "quote": "請求項1、2、5之技術特徵為引證一、二常規組合，所屬技術領域具通常知識者依其組合即可輕易完成，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-008",
+      "seconds": 4.7,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，你的發明只是把兩份舊文件裡的東西組合在一起，對懂這個技術的人來說太容易想到了。",
+          "quote": "請求項1之技術特徵僅為兩者之常規組合，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-009",
+      "seconds": 8.0,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        3,
+        4
+      ],
+      "manifest_claims": [
+        3,
+        4
+      ],
+      "issues": [
+        {
+          "claims": [
+            3,
+            4
+          ],
+          "plain": "你要求保護「奈米鑽石填料體積比5%至20%」以及「熱導率高於300 W/m·K」，但說明書只寫了一個10%和320 W/m·K的例子，沒說清楚在整個範圍內要怎麼達成這些數值。",
+          "quote": "惟說明書僅於實施例1記載單一比例10%與單一量測值320 W/m·K，對於整個請求範圍之填料比例如何達成上開熱導率、所需燒結條件等，並未充分揭露使該發明所屬技術領域中具有通常知識者，能瞭解其內容並可據以實現，不符專利法第26條第1項之規定。",
+          "law": "專利法第26條第1項",
+          "ground": "support",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-010",
+      "seconds": 5.3,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2
+      ],
+      "manifest_claims": [
+        1,
+        2
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2
+          ],
+          "plain": "審查委員認為，把第一份文件提到的分區校正概念，跟第二份文件提到的 4x4 子陣列 5G mmWave 配置結合起來，就很容易想到你的技術，差別不夠大。",
+          "quote": "兩引證之組合即可輕易完成請求項1、2之技術，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-011",
+      "seconds": 4.6,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，你的發明內容已經在第一份舊文件裡寫過了，所以沒有新的東西。",
+          "quote": "請求項1之全部技術特徵已為引證一所揭示，不具新穎性。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-012",
+      "seconds": 11.8,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 2,
+      "shown": 2,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 2,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        3,
+        8
+      ],
+      "manifest_claims": [
+        1,
+        3,
+        8
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            3,
+            8
+          ],
+          "plain": "審查委員認為，你的發明只是把兩份舊文件裡提到的技術組合在一起，對懂這個領域的人來說太容易想到，沒有特別的進步。",
+          "quote": "請求項1、3、8之技術特徵僅為兩引證之常規組合，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        },
+        {
+          "claims": [
+            8
+          ],
+          "plain": "第 8 項寫了「該影像之輸入解析度」，但前面的第 1 項從來沒提過這個東西，所以看不出是指哪一個。",
+          "quote": "請求項8記載「該影像之輸入解析度」，惟所依附之請求項1中並未先行記載「該影像之輸入解析度」之先行詞，致申請專利範圍不明確，不符專利法第26條第2項之規定。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 1
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-013",
+      "seconds": 6.8,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2,
+            3
+          ],
+          "plain": "審查委員認為，你的發明內容只是純粹的數學計算，沒有跟特定的硬體設備或實際的產業應用結合，所以不能申請專利。",
+          "quote": "請求項1至3所載之發明，全部技術特徵皆為純粹數學運算（資料分區、座標平均、輸出質心），未結合特定硬體裝置或產業應用之具體技術手段，屬專利法第24條第2款所定數學方法之範疇，為法定不予發明專利之標的。",
+          "law": "專利法第24條第2款",
+          "ground": "other",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-014",
+      "seconds": 5.2,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "plain": "審查委員認為，你的發明只是把兩份舊文件裡提到的技術組合在一起，對懂這個領域的人來說太容易想到，沒有特別的進步。",
+          "quote": "請求項1至4之技術特徵僅為兩引證之常規組合，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-015",
+      "seconds": 6.1,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        5
+      ],
+      "manifest_claims": [
+        5
+      ],
+      "issues": [
+        {
+          "claims": [
+            5
+          ],
+          "plain": "第 5 項寫了「該使用者裝置」，但前面從來沒提過使用者裝置，看不出是指哪一個。",
+          "quote": "請求項5記載「該使用者裝置」，惟所依附之請求項1及本項中均未見有「使用者裝置」之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項之規定。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-016",
+      "seconds": 5.1,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2,
+            3
+          ],
+          "plain": "審查委員認為，你的發明只是把兩份舊文件裡提到的技術組合在一起，對懂這個領域的人來說太容易想到，沒有足夠的進步。",
+          "quote": "請求項1至3僅為兩引證常規組合，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-017",
+      "seconds": 6.7,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        7
+      ],
+      "manifest_claims": [
+        7
+      ],
+      "issues": [
+        {
+          "claims": [
+            7
+          ],
+          "plain": "你要求保護用聯邦學習在醫院間訓練預測控制器的做法，但說明書沒寫清楚具體的架構、模型怎麼合併或是醫院端的訓練流程，撐不起這個範圍。",
+          "quote": "請求項7記載「以聯邦學習方式於多家醫院間共同訓練該預測控制器」，惟說明書中對於聯邦學習之具體架構、模型聚合機制、各醫院端之訓練流程等並無具體記載，致該請求項所載之發明未為說明書所支持，不符專利法第26條第4項之規定。",
+          "law": "專利法第26條第4項",
+          "ground": "support",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-018",
+      "seconds": 4.9,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，你的發明只是把第一份文件提到的聚合物微粒概念，跟第二份文件提到的藥物載體簡單湊在一起，這種做法對相關技術的人來說太容易想到。",
+          "quote": "請求項1僅為兩引證之常規組合，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-019",
+      "seconds": 6.2,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2
+      ],
+      "manifest_claims": [
+        1,
+        2
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2
+          ],
+          "plain": "審查委員認為，你的發明跟第一份舊文件裡寫的東西一模一樣，已經有人公開過一樣的東西了。",
+          "quote": "引證一（CN999500001）已揭示 PCL/PLA 共混重量比 5:5 並摻入 20wt% 氫氧基磷灰石粒子之骨支架，請求項1及2之全部技術特徵均落入引證一之揭示範圍，不具新穎性。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-020",
+      "seconds": 5.0,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2,
+            3
+          ],
+          "plain": "審查委員認為，把第一份文件提到的保鮮膜跟第二份文件提到的抗菌塗層結合起來，會做這類技術的人很容易就能想到你的發明。",
+          "quote": "兩引證之組合可輕易完成請求項1至3，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-021",
+      "seconds": 10.8,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 2,
+      "shown": 2,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 2,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        4,
+        5
+      ],
+      "manifest_claims": [
+        1,
+        4,
+        5
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            4
+          ],
+          "plain": "審查委員認為，把第一份文件提到的氟化碳酸丙烯酯跟第二份文件提到的磷酸三甲酯結合起來，很容易就能想到你的發明。",
+          "quote": "兩引證之組合可輕易完成請求項1及4，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        },
+        {
+          "claims": [
+            5
+          ],
+          "plain": "第 5 項寫了「該磷酸三甲酯之分子篩」，但前面從來沒提過「分子篩」，所以看不出是指哪一個。",
+          "quote": "請求項5記載「該磷酸三甲酯之分子篩」，惟所依附之請求項1及本項中均未先行記載「分子篩」之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項之規定。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 1
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-022",
+      "seconds": 6.6,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，你要求的化學式已經在第一份舊文件裡出現過了，跟那邊寫的一模一樣。",
+          "quote": "引證一（US20995000010）已揭示化學式 Li1.2Mn0.55Ni0.15Co0.1O2 之高鋰含量層狀氧化物，完全落入請求項1之 x、y、z 範圍內，請求項1之全部技術特徵已為引證一所揭示，不具新穎性。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-023",
+      "seconds": 5.1,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2,
+            3
+          ],
+          "plain": "審查委員認為，你的發明只是把兩份舊文件裡提到的技術組合在一起，對懂這個領域的人來說太容易想到，沒有特別的進步。",
+          "quote": "請求項1至3僅為兩引證常規組合，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-024",
+      "seconds": 5.1,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        5
+      ],
+      "manifest_claims": [
+        1,
+        5
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            5
+          ],
+          "plain": "審查委員認為，你的請求項 1 和 5 只是把兩份舊文件裡的東西簡單湊在一起，對懂這個技術的人來說太容易想到，沒有特別的進步。",
+          "quote": "請求項1及5僅為兩引證常規組合，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-025",
+      "seconds": 7.6,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        3
+      ],
+      "manifest_claims": [
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            3
+          ],
+          "plain": "你要求保護「能隙在 2.7 eV 到 3.0 eV 之間」，但說明書只寫了一個 2.9 eV 的例子，沒說清楚要怎麼調整材料才能做出這個範圍，別人沒辦法照著做。",
+          "quote": "請求項3記載「能隙介於 2.7 eV 至 3.0 eV」，惟說明書僅於單一實施例提及一筆 2.9 eV 量測值，對於如何透過摻雜量或合成條件之調整使能隙落於請求項所述範圍未充分說明，致該發明所屬技術領域中具有通常知識者無法瞭解其內容並據以實現，不符專利法第26條第1項之規定。",
+          "law": "專利法第26條第1項",
+          "ground": "support",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-026",
+      "seconds": 4.9,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，你的發明只是把兩份舊文件裡提到的氣體跟條件組合起來，對懂這個技術的人來說太容易想到，沒有特別的進步。",
+          "quote": "請求項1僅為兩引證之常規組合，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-027",
+      "seconds": 4.8,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2
+      ],
+      "manifest_claims": [
+        1,
+        2
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2
+          ],
+          "plain": "審查委員認為，你的發明內容跟第一份舊文件裡寫的東西一模一樣，已經被公開過了。",
+          "quote": "請求項1及2之全部技術特徵已為引證一所揭示，不具新穎性。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-028",
+      "seconds": 4.7,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2,
+            3
+          ],
+          "plain": "審查委員認為，你的發明只是把兩份舊文件裡的東西組合起來，對這個領域的人來說太容易想到了。",
+          "quote": "請求項1至3僅為兩引證之常規組合，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-029",
+      "seconds": 10.9,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 2,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 2,
+      "claims_match_manifest": true,
+      "challenged": [
+        4,
+        8
+      ],
+      "manifest_claims": [
+        4,
+        8
+      ],
+      "issues": [
+        {
+          "claims": [
+            4
+          ],
+          "plain": "第 4 項寫了「該第三支樞軸」，但前面的第 1 項只寫了第一支和第二支，沒說過第三支，所以看不出是指哪一個。",
+          "quote": "請求項4記載「該第三支樞軸」，惟所依附之請求項1僅記載「第一支樞軸」與「第二支樞軸」，並無「第三支樞軸」之先行詞；請求項8記載「該柔性顯示模組」，惟其所依附之請求項7及請求項1中亦均無「柔性顯示模組」之先行詞。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 0
+        },
+        {
+          "claims": [
+            8
+          ],
+          "plain": "第 8 項寫了「該柔性顯示模組」，但前面的第 7 項和第 1 項都沒提過這個東西，看不出是指哪一個。",
+          "quote": "請求項8記載「該柔性顯示模組」，惟其所依附之請求項7及請求項1中亦均無「柔性顯示模組」之先行詞。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-030",
+      "seconds": 11.3,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 2,
+      "shown": 2,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 2,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，你的發明只是把兩份舊文件裡的東西組合起來，對懂這個技術的人來說太容易想到，沒有特別的進步。",
+          "quote": "請求項1僅為兩引證常規組合，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        },
+        {
+          "claims": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "plain": "你今天同時申請了專利跟新型專利，但內容幾乎一樣，法律規定你只能選一個申請。",
+          "quote": "本案請求項1至4之技術內容，與申請人於同一日申請之新型專利申請案（案號 TW209950017）之申請專利範圍實質相同，屬專利法第32條第1項所稱之同一人於同日就相同技術重複申請發明專利與新型專利之情形，依法應擇一申請。",
+          "law": "專利法第32條第1項",
+          "ground": "other",
+          "objection": 1
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-031",
+      "seconds": 5.4,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2
+      ],
+      "manifest_claims": [
+        1,
+        2
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2
+          ],
+          "plain": "審查委員認為，會做電池的人看過這兩份舊文件，就能輕易想到你的雙層結構跟底層加碳黑的做法，跟以前的技術差別不夠大。",
+          "quote": "請求項1、2之組合所屬技術領域具通常知識者依該等引證之教示即可輕易完成，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-032",
+      "seconds": 5.1,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2,
+            3
+          ],
+          "plain": "審查委員認為，把第一份文件提到的追蹤架構跟第二份文件提到的預測方法結合起來，會做這個技術的人很容易就能想到你的做法。",
+          "quote": "兩引證之組合所屬技術領域具通常知識者即可輕易達成本案技術特徵，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-033",
+      "seconds": 6.1,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2
+      ],
+      "manifest_claims": [
+        1,
+        2
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2
+          ],
+          "plain": "審查委員認為，因為第一份舊文件已經寫出類似的結構，剩下的部分只是常見的參數選擇，做這個技術的人很容易就能想到，所以跟以前的內容差別不夠大。",
+          "quote": "引證一已揭示於 MZI 兩相位臂分別採用 PIN 與 PN 摻雜結構之矽光子調變器；其餘技術特徵屬常規參數選擇，所屬技術領域具通常知識者即可輕易完成，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-034",
+      "seconds": 5.0,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2
+      ],
+      "manifest_claims": [
+        1,
+        2
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2
+          ],
+          "plain": "審查委員認為，你的發明只是把兩份舊文件裡的東西組合起來，對這個領域的人來說太容易想到了。",
+          "quote": "請求項1、2僅為兩引證之常規組合，所屬技術領域具通常知識者即可輕易完成，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-035",
+      "seconds": 5.0,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        3
+      ],
+      "manifest_claims": [
+        1,
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            3
+          ],
+          "plain": "審查委員認為，因為兩份舊文件都跟心血管手術有關，做這個領域的人很容易就把它們結合起來，所以你的發明太容易想到。",
+          "quote": "兩引證所屬之心血管介入領域相同，所屬技術領域具通常知識者具動機加以組合，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-036",
+      "seconds": 14.3,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2
+      ],
+      "manifest_claims": [
+        1,
+        2
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2
+          ],
+          "plain": "審查委員認為，把第一份文件提到的乳酸交酯跟乙交酯比例，跟第二份文件提到的雙金屬鋅催化系統結合起來，會做這個技術的人很容易就能想到，差別不夠大。",
+          "quote": "兩引證之組合所屬技術領域具通常知識者即可輕易完成，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-037",
+      "seconds": 4.7,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2,
+            3
+          ],
+          "plain": "審查委員認為，你的發明只是把兩份舊文件裡的東西組合起來，對這個領域的人來說太容易想到了。",
+          "quote": "請求項1至3僅為兩引證之常規組合，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-038",
+      "seconds": 5.0,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，把第一份文件提到的雙極化微帶陣列天線，跟第二份文件提到的衛星終端天線設計結合起來，是這個領域很常見的設計，太容易想到。",
+          "quote": "兩引證之組合屬本領域常規設計，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-039",
+      "seconds": 5.3,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2
+      ],
+      "manifest_claims": [
+        1,
+        2
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2
+          ],
+          "plain": "審查委員認為，把第一份文件提到的海藻酸鈉塗膜跟第二份文件提到的急速冷凍溫度範圍結合起來，是平常的製程做法，做這個技術的人很容易就能想到。",
+          "quote": "兩引證之組合屬常規製程整合，所屬技術領域具通常知識者即可輕易完成。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-040",
+      "seconds": 5.1,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，因為第一份文件已經寫過這種塗層，第二份文件又寫了加入 V 元素可以變強，所以會做這個技術的人很容易就能想到你的做法。",
+          "quote": "兩引證之組合所屬技術領域具通常知識者即可輕易完成，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-041",
+      "seconds": 6.1,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2
+      ],
+      "manifest_claims": [
+        1,
+        2
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2
+          ],
+          "plain": "審查委員認為，你的發明內容跟第一份舊文件寫的一模一樣，已經有人公開過了。",
+          "quote": "引證一已完全揭示「40 對 Mo/Si 多層膜配 Ru 覆蓋層」之 EUV 遮罩基板結構，本案請求項1及2之全部技術特徵均已為引證一所揭露，已喪失新穎性，不符專利法第22條第1項規定。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-042",
+      "seconds": 6.3,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，因為第一份舊文件已經寫出跟你的高度 100-200 nm、間距 80-150 nm 一模一樣的防眩鍍膜結構，所以你的發明已經不是新的了。",
+          "quote": "引證一已完全揭示「於玻璃表面奈米柱陣列高度 100-200 nm、間距 80-150 nm」之防眩鍍膜結構，本案請求項1已喪失新穎性。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-043",
+      "seconds": 5.7,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，你的手環結構已經在第一份舊文件裡全部寫出來了，所以你的發明跟別人已經公開的東西一樣。",
+          "quote": "引證一已完全揭示「手環本體內外側雙電極配濾波電路」之心電圖手環結構，本案請求項1所有技術特徵均已為引證一揭示，已喪失新穎性。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-044",
+      "seconds": 5.7,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，你的請求項 1 寫的東西，在引證資料 US99500030 裡面已經完全寫出來了，所以沒有新東西。",
+          "quote": "引證一已完全揭示「O-DU 依 CSI 以 proportional-fair 演算法分配 PRB 並經 O-FH 傳送至 O-RU」之下行排程方法，本案請求項1已喪失新穎性。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-045",
+      "seconds": 5.2,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，你的發明跟第一份舊文件裡寫的東西一模一樣，所以不符合規定。",
+          "quote": "引證一已完全揭示「抗 HER2 抗體配可裂解連結基連接 MMAE，DAR=4」之抗體藥物複合物，本案請求項1已喪失新穎性。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-046",
+      "seconds": 5.0,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，你的發明內容跟第一份舊文件寫的一模一樣，已經有人公開過了。",
+          "quote": "引證一已完全揭示氣壓驅動隔膜閥結構，本案請求項1所有技術特徵均已為引證一所揭露，已喪失新穎性。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-047",
+      "seconds": 5.2,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，你的發明跟第一份舊文件裡寫的東西一模一樣，所以不符合規定。",
+          "quote": "引證一已完全揭示「介電質基板配陣列電極與疏水層覆蓋之 EWOD 晶片」結構，本案請求項1已喪失新穎性。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-048",
+      "seconds": 5.3,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，你的發明內容已經在第一份舊文件裡全部寫出來了，所以不符合規定。",
+          "quote": "引證一已完全揭示「阻氧樹脂分散 CsPbBr3 / CsPbI3 鈣鈦礦量子點之轉換膜」，本案請求項1已喪失新穎性。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-049",
+      "seconds": 6.1,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        3
+      ],
+      "manifest_claims": [
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            3
+          ],
+          "plain": "第 3 項寫了「該濾波器」，可是前面從來沒提過濾波器，看不出是指哪一個。",
+          "quote": "請求項3記載「該濾波器」，惟所依附之請求項1並未記載任何「濾波器」之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項之規定。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-050",
+      "seconds": 6.2,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        2
+      ],
+      "manifest_claims": [
+        2
+      ],
+      "issues": [
+        {
+          "claims": [
+            2
+          ],
+          "plain": "第 2 項寫了「此標記物」，但前面從來沒提過標記物，所以看不出是指哪一個。",
+          "quote": "請求項2記載「此標記物」，惟所依附之請求項1及本項中均未見「標記物」之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項之規定。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-051",
+      "seconds": 6.7,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        3
+      ],
+      "manifest_claims": [
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            3
+          ],
+          "plain": "第 3 項寫了「前述演算法」，但前面的第 1 項和第 2 項都沒有提過演算法，所以看不出是指哪一個。",
+          "quote": "請求項3記載「前述演算法」，惟所依附之請求項2及請求項1中並未見「演算法」之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項之規定。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-052",
+      "seconds": 6.3,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        3
+      ],
+      "manifest_claims": [
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            3
+          ],
+          "plain": "第 3 項寫了「該感測器」，但因為第 1 項和第 2 項都寫了好幾個感測器，所以看不出你是指哪一個。",
+          "quote": "請求項3記載「該感測器」，惟所依附之請求項1及2中已記載多個感測器（照度感測器、第一感測器、第二感測器），致使「該感測器」究指何者不明確，不符專利法第26條第2項之規定。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-053",
+      "seconds": 6.1,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        3
+      ],
+      "manifest_claims": [
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            3
+          ],
+          "plain": "第 3 項寫了「該注意力模組」，可是前面從來沒提過注意力模組，看不出是指哪一個。",
+          "quote": "請求項3記載「該注意力模組」，惟所依附之請求項1並未記載「注意力模組」之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項之規定。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-054",
+      "seconds": 6.7,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        2
+      ],
+      "manifest_claims": [
+        2
+      ],
+      "issues": [
+        {
+          "claims": [
+            2
+          ],
+          "plain": "第 2 項寫了「該 PWM 載波頻率」，但前面的第 1 項從來沒提過 PWM 或載波，所以看不出是指哪一個。",
+          "quote": "請求項2記載「該 PWM 載波頻率」，惟所依附之請求項1中並未記載 PWM 或載波之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項之規定。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-055",
+      "seconds": 6.2,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，你只寫了「推理核心」處理「任意自然語言查詢」，但沒寫清楚具體怎麼做跟用什麼訓練資料，讓懂這行的人沒辦法照著做出來。",
+          "quote": "本案說明書僅泛稱「推理核心」處理「任意自然語言查詢」，未充分揭露其具體實施方式與訓練資料，致該技術領域中具通常知識者無法據以實現，不符專利法第26條第1項。",
+          "law": "專利法第26條第1項",
+          "ground": "support",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-056",
+      "seconds": 6.1,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為你的說明書寫得不夠清楚，沒寫出金屬鹽種類、濃度、煅燒溫度跟時間這些重要的製作參數，讓懂這個技術的人沒辦法照著做出來。",
+          "quote": "本案說明書揭露不充分，未具體記載金屬鹽種類、濃度、煅燒溫度與時間等關鍵製程參數，致該技術領域者無法據以實現本發明，不符專利法第26條第1項規定。",
+          "law": "專利法第26條第1項",
+          "ground": "support",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-057",
+      "seconds": 6.1,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為你的說明書寫得不夠清楚，只寫了光學原理，卻沒寫出光源波長、檢測演算法和校正模型，讓別人沒辦法照著做出來。",
+          "quote": "本案說明書揭露不充分，僅述「光學原理取得血糖濃度」而未說明光源波長、檢測演算法及校正模型，致無法據以實現，不符專利法第26條第1項。",
+          "law": "專利法第26條第1項",
+          "ground": "support",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-058",
+      "seconds": 6.0,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為你的說明書寫得不夠清楚，沒寫出具體的演算法選擇跟訊息交換流程，讓懂這個技術的人沒辦法照著做出來。",
+          "quote": "本案說明書揭露不充分，未具體記載共識演算法（PoW/PoS/PBFT/Raft 等）之選擇與訊息交換流程，未充分揭露致該技術領域者無法據以實現，不符專利法第26條第1項。",
+          "law": "專利法第26條第1項",
+          "ground": "support",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-059",
+      "seconds": 6.1,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "你要求保護「適用於任意網路通訊協定」的範圍太廣了，但說明書只寫了 TCP/IP 一種例子，撐不起你要求的範圍。",
+          "quote": "請求項1界定「適用於任意網路通訊協定」之範圍過廣，惟說明書僅揭露 TCP/IP 一種實施例，請求項所涵蓋之範圍未為說明書所支持，不符專利法第26條第4項支持要件之規定。",
+          "law": "專利法第26條第4項",
+          "ground": "support",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-060",
+      "seconds": 6.2,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "你要求保護「任何有抗發炎作用的肽段」，但說明書只寫了一個特定的肽序列例子，範圍寫得太廣，撐不起你要求的保護範圍。",
+          "quote": "請求項1界定「任意具抗發炎活性之肽段」之上位概念過廣，說明書僅具體揭露單一肽序列實施例，未為說明書所支持，不符專利法第26條第4項支持要件之規定。",
+          "law": "專利法第26條第4項",
+          "ground": "support",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-061",
+      "seconds": 6.4,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "你要求保護「熱阻小於 0.1 K/W」的範圍，但說明書裡寫的例子只做到 0.35 K/W，內容撐不起你要求的範圍。",
+          "quote": "請求項1界定「熱阻小於 0.1 K/W」之數值範圍，惟說明書實施例僅實際達到 0.35 K/W，請求項所界定之數值範圍未為說明書所支持，不符專利法第26條第4項。",
+          "law": "專利法第26條第4項",
+          "ground": "support",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-062",
+      "seconds": 6.0,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "你要求保護「適用於任意資料類型達成至少 50% 壓縮率」，但說明書只寫了文字資料的例子，撐不起這麼廣的範圍。",
+          "quote": "請求項1記載「適用於任意資料類型達成至少 50% 壓縮率」，惟說明書僅揭露文字資料之 LZ77 實施例，範圍未為說明書所支持，不符專利法第26條第4項支持要件之規定。",
+          "law": "專利法第26條第4項",
+          "ground": "support",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-063",
+      "seconds": 5.5,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，你寫的動態定價方法只是商業上的智力活動規則，沒有技術內容，所以不能申請專利。",
+          "quote": "請求項1所稱動態定價方法，係屬商業方法之純粹智力活動規則，未具技術性，屬專利法第24條所列法定不予專利之事項，不得給予專利保護。",
+          "law": "專利法第24條",
+          "ground": "other",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-064",
+      "seconds": 5.3,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，你請求保護的矩陣求解方法只是純粹的數學計算，屬於抽象的智力活動，這類內容是不可以申請專利的。",
+          "quote": "請求項1所請矩陣求解方法為純粹之數學演算法，屬抽象之智力活動，屬專利法第24條所列法定不予專利之事項。",
+          "law": "專利法第24條",
+          "ground": "other",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-065",
+      "seconds": 11.9,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 0,
+      "removed": [
+        {
+          "plain": "因為你跟別人的申請案是在同一天申請同樣的東西，這屬於一案兩請，你必須選一個來申請。",
+          "reason": "wrong_reason",
+          "demo_injected": false,
+          "objection": 0,
+          "replaced": false
+        },
+        {
+          "plain": "因為你跟別人在同一天申請了內容一樣的東西，這屬於一案兩請，你必須選一個來聲明。",
+          "reason": "wrong_reason",
+          "demo_injected": false,
+          "objection": 0,
+          "replaced": false
+        }
+      ],
+      "uncovered": 1,
+      "claims_without_a_sentence": 1,
+      "read_twice": false,
+      "shown_quotes_verbatim": 0,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": []
+    },
+    {
+      "case_id": "CASE-DEMO-066",
+      "seconds": 5.6,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 1,
+      "shown": 1,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 1,
+      "claims_match_manifest": true,
+      "challenged": [
+        1
+      ],
+      "manifest_claims": [
+        1
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "你跟同一個發明在同一天申請了兩種不同的專利，現在必須選一個要申請。",
+          "quote": "本案與申請人於同日就相同創作申請之新型專利申請案（案號 TW209950013），屬一案兩請，依專利法第32條第1項應擇一聲明。",
+          "law": "專利法第32條第1項",
+          "ground": "other",
+          "objection": 0
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-067",
+      "seconds": 12.1,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 2,
+      "shown": 2,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 2,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2,
+            3
+          ],
+          "plain": "審查委員認為，把第一份文件提到的充電器溫度感測風扇控制電路，跟第二份文件提到的風扇控制週期參數結合起來，是平常會做的設計，做這個技術的人很容易就能想到。",
+          "quote": "兩引證之組合屬常規設計，所屬技術領域具通常知識者即可輕易完成，不符進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        },
+        {
+          "claims": [
+            4
+          ],
+          "plain": "第 4 項寫了「該感測模組」，可是前面從來沒提過感測模組，看不出是指哪一個。",
+          "quote": "請求項4記載「該感測模組」，惟所依附之請求項1僅記載「溫度感測器」，並無「感測模組」之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 1
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-068",
+      "seconds": 12.4,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 2,
+      "shown": 2,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 2,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2
+          ],
+          "plain": "審查委員認為，因為第一份舊文件已經寫出跟你的系統一樣的影像儲存系統，所以你的內容已經不是新的了。",
+          "quote": "引證一已完全揭示「儲存伺服器配索引資料庫與查詢介面，索引採 B+ 樹結構」之影像儲存系統，本案請求項1與2已喪失新穎性。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        },
+        {
+          "claims": [
+            3
+          ],
+          "plain": "第 3 項寫了「該資料庫」，但前面的第 1 項只寫了「索引資料庫」，沒提過「資料庫」這個詞，所以看不出是指哪一個。",
+          "quote": "請求項3記載「該資料庫」，惟所依附之請求項1記載「索引資料庫」，並未記載「資料庫」此用語，致使申請專利範圍不明確，不符專利法第26條第2項。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 1
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-069",
+      "seconds": 11.2,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 2,
+      "shown": 2,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 2,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2
+          ],
+          "plain": "審查委員認為，把第一份文件提到的處理器架構跟第二份文件提到的加密做法結合起來，會做這類技術的人很容易就能想到，差別不夠大。",
+          "quote": "兩引證之組合所屬技術領域具通常知識者即可輕易完成，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        },
+        {
+          "claims": [
+            3
+          ],
+          "plain": "審查委員認為，你寫了可以適應各種未來加密演算法，但說明書沒寫清楚具體要怎麼變換，別人沒辦法照著做出來。",
+          "quote": "請求項3記載「能適應任意未來新型加密演算法」，但說明書未充分揭露其重組態之具體機制，致無法據以實現，不符專利法第26條第1項。",
+          "law": "專利法第26條第1項",
+          "ground": "support",
+          "objection": 1
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-070",
+      "seconds": 12.2,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 2,
+      "shown": 2,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 2,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2
+          ],
+          "plain": "審查委員認為，把第一份文件寫的穿戴式溫度感測手套，跟第二份文件寫的 1 Hz 取樣率感測器結合起來，是平常的設計，做這個技術的人很容易就能想到。",
+          "quote": "兩引證之組合屬常規設計，所屬技術領域具通常知識者即可輕易完成，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        },
+        {
+          "claims": [
+            3
+          ],
+          "plain": "你要求保護「-50°C 到 +200°C」的範圍，但說明書裡只寫了 0°C 到 50°C 的例子，內容撐不起你要求的範圍。",
+          "quote": "請求項3記載「量測範圍 -50°C 至 +200°C」之範圍，惟說明書僅揭露 0°C 至 50°C 之實施例，請求項所界定之範圍未為說明書所支持，不符專利法第26條第4項。",
+          "law": "專利法第26條第4項",
+          "ground": "support",
+          "objection": 1
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-071",
+      "seconds": 16.8,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 3,
+      "shown": 3,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 3,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，因為第一份舊文件已經把你的基板配蛇形流道與密封圈的雙極板結構全部寫出來了，所以你的發明跟它一樣。",
+          "quote": "引證一已完全揭示「基板配蛇形流道與密封圈」之雙極板結構，本案請求項1已喪失新穎性。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        },
+        {
+          "claims": [
+            2,
+            3,
+            4
+          ],
+          "plain": "審查委員認為，會做這個技術的人看過第一、二份舊文件，很容易就能想到你的流道參數，跟以前的做法差別不夠大。",
+          "quote": "依引證一、二之組合，所屬技術領域具通常知識者可輕易推得流道參數，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 1
+        },
+        {
+          "claims": [
+            5
+          ],
+          "plain": "第 5 項寫了「該防漏結構」，可是前面從來沒提過防漏結構，看不出是指哪一個。",
+          "quote": "請求項5記載「該防漏結構」，惟所依附之請求項1並未記載「防漏結構」之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 2
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-072",
+      "seconds": 16.9,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 3,
+      "shown": 3,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 3,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "issues": [
+        {
+          "claims": [
+            1,
+            2
+          ],
+          "plain": "審查委員認為，把第一份關於氣象預測的資料跟第二份關於資料收集模組的架構結合起來，會做這類技術的人很容易就能想到你的發明。",
+          "quote": "兩引證之組合所屬技術領域具通常知識者即可輕易完成，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 0
+        },
+        {
+          "claims": [
+            3
+          ],
+          "plain": "你要求保護「預測精度達到任意值」，但說明書裡沒有寫出具體的精度上限，撐不起這個範圍。",
+          "quote": "請求項3記載「預測精度達到任意值」，惟說明書未提供具體精度上限之支持要件，未為說明書所支持，不符專利法第26條第4項支持要件之規定。",
+          "law": "專利法第26條第4項",
+          "ground": "support",
+          "objection": 1
+        },
+        {
+          "claims": [
+            4
+          ],
+          "plain": "第 4 項寫了「該預測器」，可是前面從來沒提過預測器，看不出是指哪一個。",
+          "quote": "請求項4記載「該預測器」，惟所依附之請求項1僅記載「AI 預測模型」，並無「預測器」之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 2
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-DEMO-079",
+      "seconds": 1.5,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 0,
+      "shown": 0,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": false,
+      "shown_quotes_verbatim": 0,
+      "claims_match_manifest": true,
+      "challenged": [],
+      "manifest_claims": [],
+      "issues": []
+    },
+    {
+      "case_id": "CASE-DEMO-080",
+      "seconds": 33.0,
+      "model": "gemma4:12b-it-qat",
+      "objections_in_notice": 6,
+      "shown": 6,
+      "removed": [],
+      "uncovered": 0,
+      "claims_without_a_sentence": 0,
+      "read_twice": true,
+      "shown_quotes_verbatim": 6,
+      "claims_match_manifest": true,
+      "challenged": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "manifest_claims": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "issues": [
+        {
+          "claims": [
+            1
+          ],
+          "plain": "審查委員認為，因為第一份舊文件已經把「中央伺服器配感測器與行動 App」的智慧家庭平台全部寫出來了，所以你的內容跟它一樣。",
+          "quote": "引證一已完全揭示「中央伺服器配感測器與行動 App」之智慧家庭平台，本案請求項1已喪失新穎性。",
+          "law": "專利法第22條第1項",
+          "ground": "novelty",
+          "objection": 0
+        },
+        {
+          "claims": [
+            2,
+            3
+          ],
+          "plain": "審查委員認為，會做這項技術的人，只要把兩份舊文件的內容結合起來，就很容易想到你的發明，差別不夠大。",
+          "quote": "引證二揭示區塊鏈紀錄與 AI 行為預測之組合；所屬技術領域具通常知識者依引證一、二之組合即可輕易完成，不具進步性。",
+          "law": "專利法第22條第2項",
+          "ground": "inventive_step",
+          "objection": 1
+        },
+        {
+          "claims": [
+            4
+          ],
+          "plain": "審查委員認為，你寫了可以跟任何家電整合，但說明書沒寫清楚具體的做法，別人沒辦法照著做出來。",
+          "quote": "請求項4記載「任意未來新型協定整合任何家電」，惟說明書未充分揭露其協定整合機制，致無法據以實現，不符專利法第26條第1項。",
+          "law": "專利法第26條第1項",
+          "ground": "support",
+          "objection": 2
+        },
+        {
+          "claims": [
+            5
+          ],
+          "plain": "你要求保護「99.99% 之準確率」這個數字，但說明書裡沒有寫到這個數值，撐不起這個範圍。",
+          "quote": "請求項5記載「99.99% 之準確率」之具體數值，惟未為說明書所支持，不符專利法第26條第4項支持要件之規定。",
+          "law": "專利法第26條第4項",
+          "ground": "support",
+          "objection": 3
+        },
+        {
+          "claims": [
+            5
+          ],
+          "plain": "第 5 項寫了「該演算法」，但前面的第 1 項從來沒提過演算法，所以看不出是指哪一個。",
+          "quote": "請求項5記載「該演算法」，惟所依附之請求項1並未記載「演算法」之先行詞，致使申請專利範圍不明確，不符專利法第26條第2項。",
+          "law": "專利法第26條第2項",
+          "ground": "clarity",
+          "objection": 4
+        },
+        {
+          "claims": [
+            6
+          ],
+          "plain": "審查委員認為，你寫的「由量子電腦執行」的運算模型，在現在的技術還做不出來，只是科學原理或抽象概念，不能申請專利。",
+          "quote": "請求項6記載「由量子電腦執行」之模型運算，於目前技術尚屬不具實施可能之構想，屬專利法第24條所列之科學原理或抽象概念，不予專利保護。",
+          "law": "專利法第24條",
+          "ground": "other",
+          "objection": 5
+        }
+      ]
+    }
+  ]
+}

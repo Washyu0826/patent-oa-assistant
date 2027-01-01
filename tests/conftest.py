@@ -23,6 +23,7 @@ Fixtures provided:
 from __future__ import annotations
 
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -61,6 +62,7 @@ _TEST_ENV_DEFAULTS.setdefault("AUDIT_DB_PATH", str(_TEST_DATA_DIR / "audit.db"))
 _TEST_ENV_DEFAULTS.setdefault("MAPPING_DB_PATH", str(_TEST_DATA_DIR / "mapping.db"))
 _TEST_ENV_DEFAULTS.setdefault("AUDIT_OUTBOX_PATH", str(_TEST_DATA_DIR / "audit_outbox.jsonl"))
 _TEST_ENV_DEFAULTS.setdefault("CASE_SUMMARY_DB_PATH", str(_TEST_DATA_DIR / "case_summaries.db"))
+_TEST_ENV_DEFAULTS.setdefault("ACCOUNTS_DB_PATH", str(_TEST_DATA_DIR / "accounts.db"))
 for _k, _v in _TEST_ENV_DEFAULTS.items():
     os.environ.setdefault(_k, _v)
 
@@ -95,6 +97,7 @@ _config_mod.MAPPING_DB_PATH = Path(os.environ["MAPPING_DB_PATH"])
 # any test enqueues there instead of polluting the developer's data/ tree.
 _config_mod.AUDIT_OUTBOX_PATH = Path(os.environ["AUDIT_OUTBOX_PATH"])
 _config_mod.CASE_SUMMARY_DB_PATH = Path(os.environ["CASE_SUMMARY_DB_PATH"])
+_config_mod.ACCOUNTS_DB_PATH = Path(os.environ["ACCOUNTS_DB_PATH"])
 
 import pytest  # noqa: E402  (must come after sys.path + env setup)
 from fastapi.testclient import TestClient  # noqa: E402
@@ -243,3 +246,20 @@ def _reset_module_state():
                 cache_obj._data.clear()
     except (ImportError, AttributeError):
         pass
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "attack: named in the attack list, docs/THREAT_MODEL.md")
+
+
+def pytest_collection_modifyitems(items):
+    """``pytest -m attack`` runs what the attack list names, and nothing else decides it."""
+    named = attack_list()
+    for item in items:
+        if (item.module.__name__.rpartition(".")[2], getattr(item, "originalname", item.name)) in named:
+            item.add_marker("attack")
+
+
+def attack_list() -> set[tuple[str, str]]:
+    text = (_REPO_ROOT / "docs" / "THREAT_MODEL.md").read_text(encoding="utf-8")
+    return set(re.findall(r"`(test_\w+)::(test_\w+)`", text))

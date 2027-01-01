@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildDeadlineIcs } from './ics.js';
+import { buildDeadlineIcs, buildLastDayIcs } from './ics.js';
 
 const t = (key, opts) => (opts?.caseId ? `${key}:${opts.caseId}` : key);
+const unfolded = (ics) => ics.replaceAll('\r\n ', '');
 
 describe('buildDeadlineIcs', () => {
   const deadline = {
@@ -24,7 +25,7 @@ describe('buildDeadlineIcs', () => {
   it('uses CRLF line endings and escapes TEXT values (RFC 5545)', () => {
     const ics = buildDeadlineIcs({ caseId: 'CASE-1', deadline, t });
     expect(ics.split('\r\n')[0]).toBe('BEGIN:VCALENDAR');
-    expect(ics).toContain('a\\, b\\; c');
+    expect(unfolded(ics)).toContain('a\\, b\\; c');
   });
 
   it('rolls DTEND across a month boundary', () => {
@@ -40,5 +41,37 @@ describe('buildDeadlineIcs', () => {
   it('returns null when there is no parsable statutory deadline', () => {
     expect(buildDeadlineIcs({ caseId: 'C', deadline: {}, t })).toBeNull();
     expect(buildDeadlineIcs({ caseId: 'C', deadline: { statutory_deadline: 'x' }, t })).toBeNull();
+  });
+});
+
+describe('buildLastDayIcs', () => {
+  const event = {
+    uid: '115999042-office_action@patentmind.local',
+    date: '2027-02-11T23:59:00+08:00',
+    title: '最後一天：回覆智慧局的審查意見通知函',
+    description:
+      '申請案號：115999042\n規則尚未經專利師覆核，送件前請再向智慧局或專利師確認。',
+  };
+
+  it('is one event on the last day, with reminders at nine two weeks and three days before', () => {
+    const ics = buildLastDayIcs(event);
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+    expect(ics).toContain('DTSTART;VALUE=DATE:20270211');
+    expect(ics.match(/^TRIGGER:.*$/gm).map((l) => l.trim())).toEqual([
+      'TRIGGER:-P13DT15H',
+      'TRIGGER:-P2DT15H',
+    ]);
+    expect(unfolded(ics)).toContain(`SUMMARY:${event.title}`);
+    expect(unfolded(ics)).toContain('申請案號：115999042\\n規則尚未經專利師覆核，送件前');
+  });
+
+  it('keeps every line within 75 octets without cutting a character in two', () => {
+    const lines = buildLastDayIcs(event).split('\r\n');
+    expect(Math.max(...lines.map((l) => new TextEncoder().encode(l).length))).toBeLessThanOrEqual(75);
+    expect(lines.join('')).not.toContain('\uFFFD');
+  });
+
+  it('makes no file without a date', () => {
+    expect(buildLastDayIcs({ ...event, date: null })).toBeNull();
   });
 });

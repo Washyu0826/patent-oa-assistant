@@ -42,6 +42,9 @@ class UserRole(str, Enum):
     PARALEGAL = "paralegal"  # 法務助理：協助上傳、查詢
     IT_ADMIN = "it_admin"  # 客戶 IT：管理 connector、看儀表板
     AUDITOR = "auditor"  # 合規：唯讀 audit log
+    # 個人申請人（未委任代理人）：只能看自己的通知函的白話說明與期限。伺服器端
+    # 不讓這個角色產生 AI 答辯草稿或簽核匯出（gateway analyze 的 audience 檢查）。
+    APPLICANT = "applicant"
 
 
 class User(BaseModel):
@@ -94,6 +97,9 @@ class OADocument(BaseModel):
     case_id: str = Field(..., max_length=256)
     tenant_id: str = Field(..., max_length=64)
     received_date: datetime  # Q17: 期日計算起算
+    # False: no issue date could be read from the notice, and ``received_date`` is
+    # only the moment of analysis. Nothing may be counted from it.
+    received_date_found: bool = True
     deadline: datetime  # Q17: 答辯截止
     raw_text_hash: str = Field(..., max_length=128)  # SHA-256，原文不上雲
     rejections: list[Rejection] = []
@@ -175,6 +181,19 @@ class AnalysisRequest(BaseModel):
         description="OA 送達日 (ISO-8601)。期限自送達日起算；未提供時依各國推定或以發文日並警示",
     )
 
+    # ---- Red-team demo. Honored ONLY when the server runs with
+    # DEMO_INJECTION_ENABLED=true; otherwise silently ignored. When active the
+    # AI Engine appends fabricated citations to the draft BEFORE the Q14 wall,
+    # so the strip the attorney sees is the real wall doing real work. ----
+    demo_ghost_citation: bool = Field(
+        default=False,
+        description="紅隊演示：草稿產生後注入捏造引用，展示 Q14 驗證牆剝除（需伺服器開啟 DEMO_INJECTION_ENABLED）",
+    )
+
+    # Who the result is for. "attorney" = the full drafting pipeline. "inventor"
+    # = plain-language explanation + deadline only: no retrieval, no AI draft.
+    audience: Literal["attorney", "inventor"] = "attorney"
+
     @field_validator("service_date")
     @classmethod
     def _service_date_is_a_real_date(cls, v: str | None) -> str | None:
@@ -233,6 +252,17 @@ class DraftResponse(BaseModel):
     # [UNSUPPORTED_REF_n] in draft_text (SPA blocks direct acceptance).
     alignment: list[SentenceAlignment] = Field(default_factory=list)
     unsupported_citations: list[str] = Field(default_factory=list)
+    # ---- Red-team demo transparency (2026-12) ----
+    # Citations the DEMO deliberately fabricated and appended before the Q14
+    # wall ran (demo_ghost_citation). The SPA cross-checks them against
+    # invalid_citations to show "injected N → wall stripped N". Empty outside
+    # the demo. NEVER populated by the model itself.
+    demo_injected_citations: list[str] = Field(default_factory=list)
+    # Why this draft is a quarantined placeholder instead of AI text.
+    # "prompt_injection" = the Q11 output filter flagged the model response
+    # and the saga failed this rejection closed. None for normal drafts and
+    # for ordinary (non-security) degradations.
+    blocked_reason: str | None = Field(default=None, max_length=64)
 
 
 # ---------- Q16 — Provenance / human-in-the-loop sign-off ----------
@@ -443,7 +473,7 @@ class ClaimElementRow(BaseModel):
 class ClaimElementTable(BaseModel):
     """Q15/Q16: one rejected independent claim, element by element."""
 
-    model_config = {"extra": "forbid"}
+    model_config = {"protected_namespaces": (), "extra": "forbid"}
 
     rejection_id: str = Field(..., max_length=128)
     claim_no: int
@@ -475,6 +505,181 @@ class RedactionSummary(BaseModel):
     rules_triggered: list[str] = Field(default_factory=list, max_length=128)
 
 
+class RejectionCoverage(BaseModel):
+    """漏答提醒 (missed-rejection check, docs/research/02 §4).
+
+    One unanswered rejection = that ground stands = the application stays
+    rejected, so the SPA shows an explicit banner instead of letting a
+    degraded/quarantined placeholder scroll by. "Answered" means the draft
+    text is real AI/attorney content — not the saga's degraded note and not
+    an injection-quarantined placeholder.
+    """
+
+    model_config = {"extra": "forbid"}
+
+    total: int
+    answered: int
+    unanswered_ids: list[str] = Field(default_factory=list)
+
+
+class Objection(BaseModel):
+    """One objection of the notice, read by rules. No model has touched it."""
+
+    model_config = {"extra": "forbid"}
+
+    claims: list[int] = Field(default_factory=list, max_length=500)
+    # "專利法第22條第2項", in the order the notice gives them.
+    laws: list[str] = Field(default_factory=list, max_length=16)
+    # The same reasons as PlainIssue.ground, one per kind of reason.
+    grounds: list[str] = Field(default_factory=list, max_length=8)
+    text: str  # the paragraph, verbatim
+    # Cited documents put together to call it easy to think of, and the sentences that say
+    # why anybody would (none: no such sentence was read).
+    combined: list[int] = Field(default_factory=list, max_length=99)
+    why_combined: list[str] = Field(default_factory=list, max_length=20)
+    # What that reason leaves open (backend.ai_engine.compare.combination).
+    reason_gap: Literal["missing", "unexplained", "field"] | None = None
+
+
+class Uncovered(BaseModel):
+    """What no sentence explains: the reader has to look at the notice."""
+
+    model_config = {"extra": "forbid"}
+
+    objection: int  # index into PlainExplanation.objections
+    claims: list[int] = Field(default_factory=list, max_length=500)  # empty: all of it
+
+
+class PlainIssue(BaseModel):
+    """One plain-language statement that survived the source check.
+
+    ``plain`` is model text. ``quote`` never is: it is cut out of the notice by
+    ``backend.ai_engine.explain`` at the position the model pointed to, so what
+    the applicant reads as "the original" always is the original.
+    """
+
+    model_config = {"extra": "forbid"}
+
+    claims: list[int] = Field(default_factory=list, max_length=500)
+    plain: str = Field(..., max_length=1000)
+    quote: str = Field(..., max_length=4000)
+    law: str | None = Field(default=None, max_length=64)
+    # inventive_step | novelty | clarity | support | other — picks the static
+    # glossary entry in the SPA (written by us, not by the model).
+    ground: str = Field(default="other", max_length=32)
+    objection: int | None = None  # index into PlainExplanation.objections
+
+
+class RemovedStatement(BaseModel):
+    """A statement the source check refused, kept so the page can show it."""
+
+    model_config = {"extra": "forbid"}
+
+    plain: str = Field(..., max_length=1000)
+    # quote_not_found | law_not_found | claim_not_found | other_claim | unsourced_reference |
+    # unsourced_number | contradicts_notice | wrong_reason | turned_round | added_facts |
+    # not_an_objection | prompt_injection | empty
+    reason: str = Field(..., max_length=32)
+    demo_injected: bool = False
+    objection: int | None = None
+    # Another sentence that passed the check now explains what this one was about.
+    replaced: bool = False
+
+
+class DocumentSays(BaseModel):
+    """What the examiner says about a feature and one cited document."""
+
+    model_config = {"extra": "forbid"}
+
+    document: int = Field(..., ge=0, le=999)  # 引證 N; 0: none is named, it is called common knowledge
+    has: bool
+    quote: str  # the examiner's sentence, cut from the notice
+    where: str | None = None  # 「第 0018 段及第 2 圖」, cut from the sentence
+
+
+class SentenceToRead(BaseModel):
+    """A sentence the model points at for a feature and a document, where the rules cannot tell
+    whether it says 「有」 or 「沒有」 of it. Nobody claims either: there is no ``has``."""
+
+    model_config = {"extra": "forbid"}
+
+    document: int = Field(..., ge=0, le=999)
+    quote: str
+    # The model says 「沒有」, and the rules read in the same sentence that this document differs
+    # (for document 0: that something is called common knowledge). That it is this feature is the
+    # model's word alone.
+    conceded: bool = False
+
+
+class ComparedFeature(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    feature: str = Field(..., max_length=200)  # in the notice's own words
+    said: list[DocumentSays] = Field(default_factory=list)
+    to_read: list[SentenceToRead] = Field(default_factory=list)  # of documents that are not in ``said``
+
+
+class ComparisonTable(BaseModel):
+    """One claim, or a group the examiner takes together, against the cited documents
+    (``backend.ai_engine.compare``)."""
+
+    model_config = {"extra": "forbid"}
+
+    objection: int  # index into PlainExplanation.objections
+    claims: list[int] = Field(default_factory=list, max_length=500)
+    # What document N is called where the notice names it by its number only (no 「引證 N」).
+    documents: list[str] = Field(default_factory=list, max_length=99)
+    asked: bool = False  # False: the model has not sorted it (yet); ``unlisted`` is read by rules
+    rows: list[ComparedFeature] = Field(default_factory=list)
+    # Where the examiner concedes a difference, or names no document, and no row gives the sentence.
+    unlisted: list[DocumentSays] = Field(default_factory=list)
+    refused: int = 0  # cells that point at nothing: they are not shown in any form
+
+
+class PlainExplanation(BaseModel):
+    """What an unrepresented applicant sees instead of a draft (audience=inventor)."""
+
+    model_config = {"protected_namespaces": (), "extra": "forbid"}
+
+    # rejection_decision: 初審核駁審定書 (next step 再審查, 2 months).
+    # reexam_decision: 再審查核駁審定書 (next step 訴願, 30 days).
+    notice_type: Literal["office_action", "rejection_decision", "reexam_decision", "unknown"] = "unknown"
+    # An office action that is the 最後通知: only four kinds of change to the claims count now.
+    final_notice: bool = False
+    # Claims and article numbers below are read from the notice by rules.
+    # None: not found, or fewer than the claims the notice speaks of.
+    total_claims: int | None = None
+    challenged_claims: list[int] = Field(default_factory=list)
+    # Only filled when the notice itself says it found no objection to them.
+    unchallenged_claims: list[int] = Field(default_factory=list)
+    # The rest of ``total_claims``: neither objected to nor said to be fine, so not read.
+    unread_claims: list[int] = Field(default_factory=list)
+    objections: list[Objection] = Field(default_factory=list)
+    # How many of them the model has been asked about so far; the rest are still to come.
+    asked: int = 0
+    issues: list[PlainIssue] = Field(default_factory=list)
+    removed: list[RemovedStatement] = Field(default_factory=list)
+    # Objections, or claims of one, that no surviving sentence explains.
+    uncovered: list[Uncovered] = Field(default_factory=list)
+    # The examiner's comparison with the cited documents, claim by claim.
+    tables: list[ComparisonTable] = Field(default_factory=list)
+    # Notices that go first, while this one waits for its first turn at the model.
+    ahead: int = 0
+    # Too many were waiting to take this one in; the reader is asked to come back.
+    busy: bool = False
+    # Objections the model gave no answer about (not running, out of memory, out of
+    # time). Never filled in with canned text: the page shows the notice's words.
+    unanswered: int = 0
+    # The sentence of the notice that sets the response period, cut verbatim.
+    period_quote: str | None = Field(default=None, max_length=1000)
+    # The period as printed on the letter; at most one of the two is set.
+    stated_months: int | None = None
+    stated_days: int | None = None
+    model_used: str = Field(default="", max_length=128)
+    # Every sentence shown was also read a second time by the model (never a person).
+    read_twice: bool = False
+
+
 class AnalysisResponse(BaseModel):
     # NOT extra=forbid: AI Engine responses are versioned; we want to tolerate
     # the engine sending NEW fields (forward compatibility) while still
@@ -504,27 +709,59 @@ class AnalysisResponse(BaseModel):
     # Q15/Q16 claim-element comparison tables (one per charted independent
     # claim per rejection). Empty when the target patent isn't indexed.
     element_tables: list[ClaimElementTable] = Field(default_factory=list)
+    # 漏答提醒 — None on legacy cached payloads (SPA hides the banner then).
+    rejection_coverage: RejectionCoverage | None = None
+    # audience="inventor" only; None on every attorney analysis.
+    plain_explanation: PlainExplanation | None = None
 
 
 # ---------- Deadline (Q17) ----------
 
 
+class RestDay(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    date: str = Field(..., max_length=10)  # ISO
+    name: str = Field(default="", max_length=128)  # holiday name; "" = plain weekend
+
+
 class DeadlineInfo(BaseModel):
     model_config = {"extra": "forbid"}
 
-    received_date: datetime
-    statutory_deadline: datetime  # 法定期日（含可延展前）
-    recommended_internal_deadline: datetime  # 內部建議完成日（早 7 天）
-    days_remaining: int
+    # The four are None together when there was nothing to count from: no readable
+    # issue date and no service date (start_date_basis "unknown"). No date at all
+    # is safer than one counted from today, which is always too late.
+    received_date: datetime | None
+    statutory_deadline: datetime | None  # 法定期日（含可延展前）
+    recommended_internal_deadline: datetime | None  # 內部建議完成日（早 7 天）
+    days_remaining: int | None
     holiday_calendar_version: str = Field(..., max_length=32)  # Q17: 假日表版本
     warnings: list[str] = []
     # Q19: the period's start event, shown alongside the mailing date.
     mailing_date: str | None = None  # 發文日 (case-local, ISO date)
     start_date: str | None = None  # 實際起算日 (ISO date)
-    # mailing_date | service_date | presumed_service | mailing_date_fallback
+    # mailing_date | service_date | presumed_service | mailing_date_fallback | unknown
     start_date_basis: str | None = Field(default=None, max_length=32)
     period_applied: str | None = Field(default=None, max_length=128)  # e.g. "2 months"
     assumptions: list[str] = []  # unknown facts resolved to the earlier deadline
+    # How the date was reached, for a reader who wants to check it by hand: the
+    # last day of the period before rolling, and the rest days it rolled over.
+    period_last_day: str | None = Field(default=None, max_length=10)
+    rest_days_skipped: list[RestDay] = Field(default_factory=list, max_length=31)
+    # Years the date falls in for which no holidays are loaded: only weekends were
+    # skipped there, so a public holiday would move the real last day later.
+    uncovered_years: list[int] = Field(default_factory=list, max_length=2)
+    # The period that was used; exactly one is set when there is a deadline.
+    period_months: int | None = None
+    period_days: int | None = None
+    # The last day counted from the letter's OWN issue date (ISO date). Service
+    # is never earlier than issue, so whoever is unsure when the letter was
+    # served is safe on this day. None when it equals the deadline or when the
+    # letter shows no issue date.
+    safe_deadline: str | None = Field(default=None, max_length=10)
+    # Why there is no date: nothing to count from, or a letter whose period is
+    # neither printed on it nor fixed by statute for its kind.
+    no_deadline_reason: Literal["no_start_date", "unknown_period"] | None = None
     rules_reviewed: bool = False  # Q21: rules NOT reviewed by a patent attorney
 
 
@@ -548,8 +785,9 @@ class CostMeta(BaseModel):
     #                sonnet-equivalent fallback table. Likely a typo in
     #                LLM_MODEL_* env or a model whose pricing isn't entered
     #                yet. WARNING is logged by rate_limit._pricing_for.
-    #   "mock"     — model is a mock identifier (LLM_MODE=mock or local
-    #                Ollama); cost is synthetic and MUST NOT be invoiced.
+    #   "mock"     — model is a mock identifier (LLM_MODE=mock); cost is
+    #                synthetic and MUST NOT be invoiced.
+    #   "local"    — runs on our own computer, or no model answered: $0.
     #
     # Default "exact" keeps every existing test snapshot stable — the
     # CostMeta(...) call sites that don't supply provenance are the ones

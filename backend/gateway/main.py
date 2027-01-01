@@ -1,6 +1,6 @@
 """Gateway main entrypoint (digiRunner mock).
 
-Boots a FastAPI service on :8000. Layers, in request order:
+Boots a FastAPI service on :8010. Layers, in request order:
     1. CORS for the SPA
     2. Auth (JWT + case access)             — Q12
     3. Rate limit / quota / circuit breaker — Q18
@@ -15,11 +15,13 @@ import asyncio
 import base64
 import contextvars
 import functools
-import hmac
+import json
 import logging
 import re
 import threading
 import time
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import aclosing, asynccontextmanager
 from dataclasses import dataclass
 from typing import Annotated, Any
 
@@ -37,10 +39,13 @@ from fastapi import (
 )
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
+from starlette.formparsers import MultiPartParser
 
+from backend import __version__
 from backend.gateway import (
+    accounts,
     audit,
     audit_outbox,
     cache,
@@ -51,13 +56,9 @@ from backend.gateway import (
     signoff,
 )
 from backend.gateway.auth import (
-    _DUMMY_HASH_FOR_TIMING,
     IdpError,
-    _get_password_hash,
-    _get_user,
+    Refused,
     _internal_headers,
-    _maybe_upgrade_hash,
-    _verify_password,
     auth_dependency,
     authenticate_oidc_callback,
     authenticate_saml_acs,
@@ -65,16 +66,19 @@ from backend.gateway.auth import (
     begin_oidc_login,
     case_scope,
     consume_magic_token,
-    demo_passwords_enabled,
     get_user_email,
     issue_magic_token,
     issue_token,
+    known_user,
     magic_token_jti,
+    password_sign_in,
+    register_guest,
     require_roles,
     revoke_token,
 )
 from backend.gateway.orchestrator import (
     _jurisdiction_for_patent,
+    explain_steps,
     orchestrate_analysis,
 )
 from backend.shared import metrics, readiness
@@ -98,6 +102,7 @@ from backend.shared.observability import (
     init_sentry,
     request_id_headers,
 )
+from backend.shared.streaming import StopsWithTheReader
 
 # Q19: structured JSON logs + request-id binding, configured before FastAPI().
 configure_logging("gateway")
@@ -261,60 +266,95 @@ _SENTRY_ACTIVE = init_sentry("gateway")
 _UPLOAD_PDF_MIME = "application/pdf"
 _UPLOAD_DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 _ALLOWED_UPLOAD_MIMES = {_UPLOAD_PDF_MIME, _UPLOAD_DOCX_MIME}
+# An applicant's letter: a PDF, or a photo of the paper (read on this machine).
+_APPLICANT_UPLOAD_MIMES = {_UPLOAD_PDF_MIME, "image/jpeg", "image/png"}
+# Starlette parks an uploaded file over 1 MB in a temporary file. A letter never
+# touches the disk, so everything the body cap lets through stays in memory.
+MultiPartParser.spool_max_size = settings.MAX_BODY_BYTES
 
 # Page-break separator used to join multi-page extracted text. Picked so it
 # survives copy-paste into the existing /v1/oa/analyze flow and is unlikely to
 # collide with any real OA content.
 _PAGE_SEPARATOR = "\n\n--- page break ---\n\n"
+_PAGE_NUMBER_RE = re.compile(r"\s*(?:第\s*\d{1,3}\s*頁(?:[\s,，/、]*共\s*\d{1,3}\s*頁)?|-?\s*\d{1,3}\s*(?:/\s*\d{1,3}|-)?)\s*")
+
+
+def _join_letter_pages(pages: list[str]) -> str:
+    """The pages of an applicant's letter as one text. They read and correct it, so
+    there is no marker between pages, page numbers go, and a sentence that runs
+    over the page stays one sentence."""
+    out = ""
+    for page in pages:
+        lines = page.strip().split("\n")
+        while lines and _PAGE_NUMBER_RE.fullmatch(lines[0]):
+            lines.pop(0)
+        while lines and _PAGE_NUMBER_RE.fullmatch(lines[-1]):
+            lines.pop()
+        text = "\n".join(lines).strip()
+        if text:
+            out += (("\n\n" if out[-1] in "。：:；" else "\n") if out else "") + text
+    return out
+
+
+async def _write_late_rows(every: float = 60) -> None:
+    """Rows of the audit trail that could not be written when they were due (disk full, a
+    locked file) wait in a queue on the disk. Written here as soon as it works again."""
+    while True:
+        try:
+            if await asyncio.to_thread(audit_outbox.outbox_depth):
+                done = await asyncio.to_thread(audit_outbox.replay_outbox)
+                logger.warning("late audit rows: %s", done)
+        except Exception:  # noqa: BLE001 — the next round tries again
+            logger.exception("late audit rows could not be written")
+        await asyncio.sleep(every)
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    late_rows = asyncio.create_task(_write_late_rows())
+    yield
+    late_rows.cancel()
+
 
 app = FastAPI(
-    title="PatentMind digiRunner Gateway (mock)",
-    version="0.1.0",
-    description="厚 Gateway: auth + quota + redaction + audit + orchestration.",
+    title="PatentMind gateway",
+    version=__version__,
+    description="Sign-in, quota, redaction, audit and orchestration.",
+    lifespan=_lifespan,
 )
 
 
-# ---------------------------------------------------------------------------
-# Security Chunk C — H-2. Max-body-size middleware.
-#
-# FastAPI / starlette accept request bodies as large as the ASGI server
-# allows — uvicorn has no built-in limit. A 1GB JSON POST is buffered into
-# memory and only rejected later when Pydantic walks the parsed dict and
-# trips a `max_length` constraint. By then we've already paid the memory +
-# CPU + latency cost.
-#
-# This middleware rejects on Content-Length BEFORE any body bytes are read.
-# Multipart uploads (Content-Length typically present and accurate) and
-# chunked bodies (Content-Length absent → fall through to per-handler
-# limits like /v1/oa/upload's MAX_UPLOAD_MB) are both handled correctly.
-# The default cap is 100MB which is generous enough for 30MB PDF uploads
-# (cap = MAX_UPLOAD_MB) while bounding worst-case memory at one big request.
-# ---------------------------------------------------------------------------
-@app.middleware("http")
-async def max_body_size_middleware(request: Request, call_next):
-    content_length = request.headers.get("content-length")
-    if content_length:
-        try:
-            length = int(content_length)
-        except ValueError:
-            # Malformed Content-Length — let the inner stack handle it (it'll
-            # likely 400). We don't want this middleware to be the source of
-            # weird 413s on legitimate-but-corrupt headers.
-            return await call_next(request)
-        if length > settings.MAX_BODY_BYTES:
-            # Identical 413 shape whether triggered here or by the upload
-            # endpoint's per-file MAX_UPLOAD_MB cap, so the frontend's
-            # generic "too large" handling fires.
-            return JSONResponse(
-                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                content={
-                    "detail": (
-                        f"request body exceeds limit: {length} bytes > "
-                        f"{settings.MAX_BODY_BYTES} bytes."
-                    )
-                },
-            )
-    return await call_next(request)
+class _BodyLimit:
+    """413 for a body over MAX_BODY_BYTES (H-2): before a byte is read when its Content-Length
+    says so, and while it is read when it says nothing (chunked) or too little. Without this a
+    1 GB JSON is in memory before Pydantic finds it too long. Uploads have a smaller cap of
+    their own (MAX_UPLOAD_MB)."""
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        most, got = settings.MAX_BODY_BYTES, 0
+        said = dict(scope["headers"]).get(b"content-length", b"")
+        detail = f"request body exceeds limit: {{}} bytes > {most} bytes."
+        if said.isdigit() and int(said) > most:
+            refusal = JSONResponse({"detail": detail.format(int(said))}, status_code=413)
+            return await refusal(scope, receive, send)
+
+        async def counted():
+            nonlocal got
+            message = await receive()
+            got += len(message.get("body", b""))
+            if got > most:
+                raise HTTPException(413, detail.format(got))
+            return message
+
+        await self.app(scope, counted, send)
+
+
+app.add_middleware(_BodyLimit)
 
 
 # ---------------------------------------------------------------------------
@@ -433,6 +473,27 @@ async def _unhandled_error_with_reference(request: Request, exc: Exception):
     )
 
 
+@app.exception_handler(Refused)
+async def _refused(request: Request, exc: Refused):
+    """Somebody we know asked for what is not theirs. No endpoint had begun its row of the
+    audit trail, so it is written here (invariant #4)."""
+    await _submit(
+        _safe_audit_write,
+        user=exc.user,
+        case_id=exc.case_id,
+        endpoint=request.url.path,
+        request_payload={},
+        response_payload=_error_response_payload(exc),
+        masked_rules=[],
+        model_used=None,
+        prompt_tokens=0,
+        completion_tokens=0,
+        latency_ms=0,
+        policy_decisions={"outcome": "refused", "status": exc.status_code},
+    )
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+
+
 # H-1: env-driven CORS with specific methods + headers (was `*` wildcards).
 # `allow_credentials=True` matches the frontend's bearer-token + same-origin
 # fetch pattern. Methods + headers explicitly whitelisted — no future request
@@ -457,17 +518,11 @@ app.add_middleware(
 
 class LoginRequest(BaseModel):
     # H-2: forbid unknown fields and cap each string at a sensible upper
-    # bound. user_id is in _USERS (max ~10 chars in the demo set); password
-    # is bounded to 256 chars which covers any IdP-issued token-style
-    # credential without admitting a multi-MB body.
+    # bound, so that no multi-MB body gets as far as a hash.
     model_config = {"extra": "forbid"}
 
-    user_id: str = Field(
-        ..., max_length=64
-    )  # POC: pass user_id directly. Production: IdP redirect.
-    # Required unless an X-Demo-Secret header is supplied AND matches
-    # settings.DEMO_LOGIN_SECRET. Default demo password is `demo-{user_id}`
-    # (documented in .env.example).
+    user_id: str = Field(..., max_length=254)  # the account name or its e-mail address
+    # None only together with X-Demo-Secret.
     password: str | None = Field(default=None, max_length=256)
 
 
@@ -482,14 +537,12 @@ class LoginResponse(BaseModel):
 def _client_ip(request: Request) -> str:
     """Client address for the pre-auth login buckets.
 
-    Deliberately the direct peer (`request.client.host`), NOT X-Forwarded-For:
-    behind digiRunner the gateway sees the proxy's address, but trusting XFF
-    without a trusted-proxy allowlist would let any direct caller mint fresh
-    buckets per spoofed header value — a worse failure mode than shared
-    buckets. Revisit alongside a trusted-proxy config if the LOGIN_RPM bucket
-    granularity ever matters behind the proxy.
+    The direct peer, NOT a header: trusting X-Forwarded-For from anybody would let a
+    caller mint a fresh bucket for every value they make up. Behind our own web server,
+    which overwrites X-Real-IP, that header is the visitor (BEHIND_OWN_PROXY).
     """
-    return request.client.host if request.client else ""
+    peer = request.client.host if request.client else ""
+    return request.headers.get("x-real-ip", peer) if settings.BEHIND_OWN_PROXY else peer
 
 
 def _login_rpm_gate(request: Request) -> None:
@@ -510,88 +563,98 @@ def login(
     request: Request,
     x_demo_secret: str | None = Header(default=None, alias="X-Demo-Secret"),
 ):
-    """Issue a JWT after validating credentials (Security Chunk A — C-1, H-8).
+    """A session for an account name (or its e-mail address) and its password.
 
-    Two accepted paths (POC):
+    ``X-Demo-Secret`` opens a demo account without a password: the SPA's "click Alice", only
+    where an operator set DEMO_LOGIN_SECRET, and never an account of this host.
 
-    1. **Username + password.** Default demo passwords are ``demo-{user_id}``
-       (see ``.env.example``). Compared in constant time via
-       ``hmac.compare_digest`` so byte-level timing cannot oracle which
-       prefix matched.
-
-    2. **X-Demo-Secret header.** Used by the SPA's "click Alice" landing
-       page so stakeholder demos don't require typing. Only honoured when
-       the ``DEMO_LOGIN_SECRET`` env var is set on the backend (otherwise
-       any value the attacker supplies is useless). When set, a matching
-       header authenticates the named user without a password — equivalent
-       to a global service-side bypass that the operator opts into per
-       deployment.
-
-    Both unknown user and wrong password collapse to the **same** 401
-    response (no body shape difference, no status difference) — closes
-    H-8 user enumeration. Per-IP rate limit (LOGIN_RPM, default 10/min)
-    closes the brute-force window — Day 8 post-review fix for the
-    sole pre-auth endpoint.
-
-    POC IdP modes (Q12) all converge here:
-      - built-in:    POST /v1/auth/login (this endpoint)
-      - OIDC:        /v1/auth/oidc/callback (TODO with Claude Code)
-      - SAML:        /v1/auth/saml/acs (TODO)
-      - magic link:  POST /v1/auth/magic/request + /v1/auth/magic/consume
+    An unknown name and a wrong password get the same answer after the same work (H-8,
+    ``auth.password_sign_in``), at most LOGIN_RPM times a minute from one address.
     """
-    # Pre-auth brute-force defence (Day 8 post-review Important #1):
-    # runs BEFORE the dummy hash + argon2 round so a flood doesn't burn CPU
-    # on hash computation.
-    _login_rpm_gate(request)
+    error: BaseException | None = None
+    user: User | None = None
+    try:
+        # Before any hash is computed: a flood must not burn the processor.
+        _login_rpm_gate(request)
+        user = password_sign_in(req.user_id, req.password, x_demo_secret)
+        if user is None:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")
+        return _signed_in(user)
+    except BaseException as exc:  # noqa: BLE001 — must reach the finally
+        error = exc
+        raise
+    finally:
+        _audit_sign_in("/v1/auth/login", user or _whose_account(req.user_id), error)
 
-    user = _get_user(req.user_id)
-    stored_hash = _get_password_hash(req.user_id)
 
-    # Path 1: demo-secret header. Only relevant when an operator has set
-    # DEMO_LOGIN_SECRET on the backend — otherwise the comparison is
-    # short-circuited so an attacker supplying any header value learns
-    # nothing about whether the feature exists.
-    demo_secret_ok = bool(
-        settings.DEMO_LOGIN_SECRET
-        and x_demo_secret
-        and hmac.compare_digest(x_demo_secret, settings.DEMO_LOGIN_SECRET)
-    )
-
-    # Path 2: username + password. We always run _verify_password regardless
-    # of whether `user` is None, so the work-factor is identical for the
-    # known-user-wrong-password and unknown-user paths (closes H-8 timing
-    # oracle). We pass a dummy hash for the unknown-user case so the sha256
-    # round still happens.
-    candidate_hash = stored_hash or _DUMMY_HASH_FOR_TIMING
-    password_ok = bool(req.password and _verify_password(req.password, candidate_hash))
-    # Q24: the built-in `demo-{user_id}` passwords are public (documented in
-    # .env.example). Honour them only in mock mode unless an operator opts in
-    # explicitly — the hash round above still runs, so timing is unchanged.
-    if not demo_passwords_enabled():
-        password_ok = False
-
-    # `user is not None` is required for BOTH paths: the demo-secret header
-    # is a credential, not an identity selector, so it cannot conjure a
-    # `user_id` that isn't in the table.
-    authenticated = bool(user) and (demo_secret_ok or password_ok)
-    if not authenticated:
-        # Same status + message for unknown user AND bad password (H-8).
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")
-
-    # Opportunistic KDF upgrade: a credential that just verified against a
-    # legacy (sha256+salt) or below-policy argon2 hash is re-hashed to current
-    # argon2id parameters. Runs only on the password path (the demo-secret
-    # header proves nothing about the password) and only AFTER success.
-    if password_ok:
-        _maybe_upgrade_hash(req.user_id, req.password)
-
+def _signed_in(user: User) -> LoginResponse:
     return LoginResponse(
-        token=issue_token(req.user_id),
+        token=issue_token(user.user_id),
         user_id=user.user_id,
         tenant_id=user.tenant_id,
         role=user.role.value,
         display_name=user.display_name,
     )
+
+
+def _whose_account(name: str) -> User:
+    """For the audit trail. A name nobody has is not written down: it may be a password that
+    was typed into the wrong field."""
+    account = accounts.find(name)
+    return account.user if account else known_user(name) or _audit_placeholder_user("_unknown_")
+
+
+def _audit_sign_in(endpoint: str, user: User, error: BaseException | None) -> None:
+    outcome = "rejected" if error is not None else "signed_in"
+    _safe_audit_write(
+        user=user,
+        case_id=None,
+        endpoint=endpoint,
+        request_payload={"user_id": user.user_id},
+        response_payload=_error_response_payload(error) if error else {"outcome": outcome},
+        masked_rules=[],
+        model_used=None,
+        prompt_tokens=0,
+        completion_tokens=0,
+        latency_ms=0,
+        policy_decisions={"outcome": outcome, "status": getattr(error, "status_code", 200 if error is None else 500)},
+    )
+
+
+@app.post("/v1/auth/guest", response_model=LoginResponse)
+def guest_session(request: Request):
+    """A session for someone who files on their own — no account, no identity.
+
+    The token carries the APPLICANT role: plain-language view of one letter,
+    nothing else. Bounded by the shared per-IP login bucket and a small daily
+    token quota. 404 when the deployment has no public side.
+    """
+    if not settings.GUEST_ACCESS_ENABLED:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "guest access is not enabled")
+    error: BaseException | None = None
+    guest: User | None = None
+    try:
+        _login_rpm_gate(request)
+        guest = register_guest(_client_ip(request))
+        return _signed_in(guest)
+    except BaseException as exc:  # noqa: BLE001 — must reach the finally
+        error = exc
+        raise
+    finally:
+        outcome = "rejected" if error is not None else "issued"
+        _safe_audit_write(
+            user=guest or _audit_placeholder_user(""),
+            case_id=None,
+            endpoint="/v1/auth/guest",
+            request_payload={},
+            response_payload=_error_response_payload(error) if error else {"outcome": outcome},
+            masked_rules=[],
+            model_used=None,
+            prompt_tokens=0,
+            completion_tokens=0,
+            latency_ms=0,
+            policy_decisions={"outcome": outcome},
+        )
 
 
 # The fixed dummy hash used when the requested user_id is unknown now lives in
@@ -619,8 +682,7 @@ def login(
 class MagicRequestBody(BaseModel):
     model_config = {"extra": "forbid"}
 
-    # user_id cap matches LoginRequest / User.user_id (max 64).
-    user_id: str = Field(..., max_length=64)
+    user_id: str = Field(..., max_length=254)  # the account name or its e-mail address
 
 
 class MagicRequestResponse(BaseModel):
@@ -647,20 +709,13 @@ _MAGIC_REQUEST_GENERIC_MESSAGE = "If that account exists, a magic sign-in link h
 
 
 def _audit_placeholder_user(user_id: str) -> User:
-    """Build a synthetic, least-privilege User for the audit row on the
-    pre-auth magic endpoints.
-
-    The audit writer is typed against ``User``, but at /request time we must
-    NOT reveal whether ``user_id`` is real, and at /consume time the token may
-    be forged. So we synthesize a PARALEGAL (least-privilege) placeholder in a
-    sentinel tenant. This never grants any access — it only labels the audit
-    row. ``user_id`` is capped by the pydantic body model before reaching here.
-    """
+    """Nobody we know, for the audit row of a sign-in: a label in a sentinel tenant.
+    It never grants any access."""
     return User(
         user_id=user_id or "_anonymous_",
         tenant_id="_preauth_",
         role=UserRole.PARALEGAL,
-        display_name="(pre-auth magic-link request)",
+        display_name="(not signed in)",
         daily_token_quota=0,
     )
 
@@ -733,11 +788,12 @@ def magic_request(req: MagicRequestBody, request: Request):
         else:
             outcome = "issued" if user_known else "unknown_user_noop"
             response_payload = {"outcome": outcome, "email_queued": email_queued}
+        who = _whose_account(req.user_id)
         _safe_audit_write(
-            user=_audit_placeholder_user(req.user_id),
+            user=who,
             case_id=None,
             endpoint="/v1/auth/magic/request",
-            request_payload={"user_id": req.user_id},
+            request_payload={"user_id": who.user_id},
             response_payload=response_payload,
             masked_rules=[],
             model_used=None,
@@ -773,18 +829,12 @@ def magic_consume(req: MagicConsumeBody, request: Request):
     try:
         _login_rpm_gate(request)
         consumed_user_id = consume_magic_token(req.token)
-        user = _get_user(consumed_user_id)
+        user = known_user(consumed_user_id)
         if user is None:
             # consume_magic_token already guarantees a known user, but be
             # defensive — collapse to the same 401 rather than 500.
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid or expired magic link")
-        return LoginResponse(
-            token=issue_token(user.user_id),
-            user_id=user.user_id,
-            tenant_id=user.tenant_id,
-            role=user.role.value,
-            display_name=user.display_name,
-        )
+        return _signed_in(user)
     except BaseException as exc:  # noqa: BLE001 — must reach the finally
         error = exc
         raise
@@ -796,7 +846,7 @@ def magic_consume(req: MagicConsumeBody, request: Request):
             response_payload = {"outcome": "consumed"}
             outcome = "consumed"
         _safe_audit_write(
-            user=_audit_placeholder_user(consumed_user_id or ""),
+            user=_whose_account(consumed_user_id) if consumed_user_id else _audit_placeholder_user(""),
             case_id=None,
             endpoint="/v1/auth/magic/consume",
             request_payload={"magic_jti": jti},  # NOT the raw token
@@ -1065,6 +1115,7 @@ def health():
     return {
         "ok": True,
         "service": "gateway",
+        "version": __version__,
         "circuit_breaker": rate_limit.cost_circuit_state(),
         "cache_stats": cache.stats(),
         # Q13 durability backstop: number of audit rows whose primary write
@@ -1346,6 +1397,14 @@ async def _await_flight(flight: _Flight):
             flight.task.cancel()
 
 
+def _count_analysed(user: User, response: AnalysisResponse) -> None:
+    """An applicant gets the notice itself also while the model is down. That is a
+    reply, not an analysis: counting it kept the dashboards green in an outage."""
+    explained = response.plain_explanation
+    if explained is None or explained.model_used != "none":
+        metrics.OA_ANALYZED.inc({"tenant": user.tenant_id})
+
+
 async def _run_and_settle(
     user: User,
     body: AnalysisRequest,
@@ -1356,8 +1415,12 @@ async def _run_and_settle(
     cache_key: str | None,
     reserved_tokens: int,
     progress: dict[str, bool],
+    vault: dict[str, str] | None = None,
 ) -> tuple[AnalysisResponse, dict]:
     """The single-flight task: orchestrate, then settle what it cost.
+
+    ``vault`` is set for an applicant's letter: nothing about it is written
+    anywhere (no case summary here; ``cache_key`` is None).
 
     ``progress["started"]`` is set before anything else: if the task is
     cancelled before its first step, the starter's ``on_cancelled`` sees it
@@ -1383,6 +1446,7 @@ async def _run_and_settle(
             circuit_open=circuit_open,
             pre_redacted=pre_redacted,
             pre_redacted_hint=pre_redacted_hint,
+            vault=vault,
         )
     except BaseException:
         # No result to charge. Submitted before any await: a cancellation
@@ -1409,21 +1473,23 @@ async def _run_and_settle(
         await _submit(_release_reservation, user, reserved_tokens)
         raise
     # Q19 業務 metric: one analysed OA (not cache hits, joins or errors).
-    metrics.OA_ANALYZED.inc({"tenant": user.tenant_id})
+    _count_analysed(user, response)
 
     # Case summary (dashboard / case list) — metadata only, no OA text. A
-    # failure here must never fail the analysis the user waited for.
-    try:
-        await _submit(
-            case_summary.record_analysis,
-            user,
-            body.case_id,
-            body.target_patent_no,
-            _jurisdiction_for_patent(body.target_patent_no),
-            response,
-        )
-    except Exception:  # noqa: BLE001 — convenience data, never fatal
-        logger.exception("case summary write failed for case=%s", body.case_id)
+    # failure here must never fail the analysis the user waited for. An
+    # applicant has no case list, so there is nothing to keep.
+    if vault is None:
+        try:
+            await _submit(
+                case_summary.record_analysis,
+                user,
+                body.case_id,
+                body.target_patent_no,
+                _jurisdiction_for_patent(body.target_patent_no),
+                response,
+            )
+        except Exception:  # noqa: BLE001 — convenience data, never fatal
+            logger.exception("case summary write failed for case=%s", body.case_id)
 
     # Cache write — never for a degraded result (mock fallback or saga
     # placeholder): it would replay a short outage for the whole TTL, and the
@@ -1437,6 +1503,55 @@ async def _run_and_settle(
     return response, obs
 
 
+async def _admit(
+    user: User, body: AnalysisRequest, request: Request, policy_decisions: dict[str, bool]
+) -> int:
+    """The gates in front of every analysis; returns the quota tokens reserved."""
+    # 0a. Confused-deputy guard: if BOTH the X-Case-Id header AND the
+    # body.case_id are present, they MUST agree. Otherwise an attacker
+    # could trick a header-based ACL into thinking the request is for
+    # case A while the actual orchestration runs against case B. We
+    # only check when both are present — handlers that previously sent
+    # only one or the other (the frontend always sends both with the
+    # same value; smoke tests sometimes send only body) keep working.
+    header_case_id = request.headers.get("X-Case-Id")
+    if header_case_id and header_case_id != body.case_id:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            f"case_id mismatch: header={header_case_id!r} body={body.case_id!r}. "
+            "X-Case-Id and body case_id must agree when both are supplied.",
+        )
+
+    # 0b. C-3: explicit ACL on the body-supplied case_id. Runs BEFORE any
+    # rate-limit / quota work so a 403 doesn't burn the user's RPM token
+    # for an attack we're already rejecting.
+    authorize_case_access(user, body.case_id)
+    # 0c. An applicant account never gets an AI-drafted response, whatever
+    # the client asks for: explaining a notice is information, drafting the
+    # legal argument is the professional side's job.
+    if user.role == UserRole.APPLICANT and body.audience != "inventor":
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "applicant accounts can only use the plain-language view (audience=inventor)",
+        )
+    policy_decisions["authz_passed"] = True
+
+    # 1–3. RPM → hard cap → ATOMIC quota reserve, in the invariant-#8
+    # order, via the single gate entry point. The reservation contract
+    # (13I) is unchanged: counters are already incremented by the estimate,
+    # and every exit path of the caller MUST settle exactly once:
+    #   - cache hit   -> release in full (no LLM work happened)
+    #   - success     -> record_usage(..., reserved_tokens=...) adjusts
+    #                    counters by (actual - reserved)
+    #   - error       -> release in full
+    # The hint is masked and sent as well (B-54): count it.
+    estimated_tokens = _scan_tokens(body.oa_text) + (
+        _scan_tokens(body.user_hint) if body.user_hint else 0
+    )
+    # Redis round trips — off the event loop (BE-6), cancellation-safe.
+    return await _reserve(user, estimated_tokens, policy_decisions)
+
+
 @app.post("/v1/oa/analyze", response_model=AnalysisResponse)
 async def analyze_oa(
     body: AnalysisRequest,
@@ -1446,8 +1561,12 @@ async def analyze_oa(
     # core POC demo workflow). IT_ADMIN + AUDITOR are NOT permitted; they
     # have different concerns (connectors / dashboards / audit chain).
     # `require_roles` wraps `auth_dependency` so authentication still
-    # happens first — no risk of unauth being accepted.
-    user: User = Depends(require_roles(UserRole.ATTORNEY, UserRole.PARALEGAL)),
+    # happens first — no risk of unauth being accepted. APPLICANT (an
+    # unrepresented inventor) may only ask for the plain-language view — the
+    # audience check is step 0c below.
+    user: User = Depends(
+        require_roles(UserRole.ATTORNEY, UserRole.PARALEGAL, UserRole.APPLICANT)
+    ),
 ):
     """Q1 厚 Gateway core endpoint.
 
@@ -1490,42 +1609,8 @@ async def analyze_oa(
     reserved_quota_tokens = 0
     quota_reservation_settled = False
     try:
-        # 0a. Confused-deputy guard: if BOTH the X-Case-Id header AND the
-        # body.case_id are present, they MUST agree. Otherwise an attacker
-        # could trick a header-based ACL into thinking the request is for
-        # case A while the actual orchestration runs against case B. We
-        # only check when both are present — handlers that previously sent
-        # only one or the other (the frontend always sends both with the
-        # same value; smoke tests sometimes send only body) keep working.
-        header_case_id = request.headers.get("X-Case-Id")
-        if header_case_id and header_case_id != body.case_id:
-            raise HTTPException(
-                status.HTTP_400_BAD_REQUEST,
-                f"case_id mismatch: header={header_case_id!r} body={body.case_id!r}. "
-                "X-Case-Id and body case_id must agree when both are supplied.",
-            )
-
-        # 0b. C-3: explicit ACL on the body-supplied case_id. Runs BEFORE any
-        # rate-limit / quota work so a 403 doesn't burn the user's RPM token
-        # for an attack we're already rejecting.
-        authorize_case_access(user, body.case_id)
-        policy_decisions["authz_passed"] = True
-
-        # 1–3. RPM → hard cap → ATOMIC quota reserve, in the invariant-#8
-        # order, via the single gate entry point. The reservation contract
-        # (13I) is unchanged: counters are already incremented by
-        # `estimated_tokens`, and every exit path below MUST settle exactly
-        # once:
-        #   - cache hit   -> release in full (no LLM work happened)
-        #   - success     -> record_usage(..., reserved_tokens=...) adjusts
-        #                    counters by (actual - reserved)
-        #   - error       -> release in full (except-block below)
-        # The hint is masked and sent as well (B-54): count it.
-        estimated_tokens = _scan_tokens(body.oa_text) + (
-            _scan_tokens(body.user_hint) if body.user_hint else 0
-        )
-        # Redis round trips — off the event loop (BE-6), cancellation-safe.
-        reserved_quota_tokens = await _reserve(user, estimated_tokens, policy_decisions)
+        # 0–3. Same case in header and body, ACL, role, RPM, size, quota.
+        reserved_quota_tokens = await _admit(user, body, request, policy_decisions)
         quota_reservation_settled = False
 
         # 4. Cache (Q9) — M-7 fix: hash POST-redaction text, not raw input.
@@ -1545,13 +1630,18 @@ async def analyze_oa(
         # to redact the same text a second time). Masking writes the mapping
         # store, so it runs off the event loop (BE-6).
         t_redact = time.monotonic()
-        pre_redacted = await run_in_threadpool(masking.redact, body.oa_text, user.tenant_id)
+        # An applicant's letter is read once and forgotten: the masked values
+        # stay in this dict until the answer is sent, and the answer is not
+        # cached. What remains is the audit row, which holds hashes only.
+        vault: dict[str, str] | None = {} if user.role == UserRole.APPLICANT else None
+        mask = masking.redact if vault is None else functools.partial(masking.redact, vault=vault)
+        pre_redacted = await run_in_threadpool(mask, body.oa_text, user.tenant_id)
         redacted_for_cache = pre_redacted[0]
         # Every input that changes the draft must be in the key — otherwise an
         # edited attorney hint / filing date is answered with the stale draft
         # for the whole CACHE_TTL_RESPONSE_SEC window.
         pre_redacted_hint = (
-            await run_in_threadpool(masking.redact, body.user_hint, user.tenant_id)
+            await run_in_threadpool(mask, body.user_hint, user.tenant_id)
             if body.user_hint
             else None
         )
@@ -1572,15 +1662,26 @@ async def analyze_oa(
                     str(body.applicant_domestic),
                     str(body.oa_sequence or ""),
                     str(body.service_date or ""),
+                    # Red-team demo toggles the draft content — a demo run must
+                    # never be served from (or poison) the normal cache slot.
+                    str(body.demo_ghost_citation),
+                    # The applicant view and the drafting pipeline answer the
+                    # same notice differently.
+                    body.audience,
                 ]
             ),
             _analysis_cache_fingerprint(),
             redaction_version=settings.REDACTION_VERSION,
         )
         # One key per request (one generation read) for both lookup and write;
-        # None = cache bypassed because the generation could not be read.
-        cache_key = await run_in_threadpool(
-            cache.response_key_for, user.tenant_id, user.user_id, body.case_id, prompt_hash
+        # None = cache bypassed: the generation could not be read, or the letter
+        # is an applicant's.
+        cache_key = (
+            None
+            if vault is not None
+            else await run_in_threadpool(
+                cache.response_key_for, user.tenant_id, user.user_id, body.case_id, prompt_hash
+            )
         )
         cached = await run_in_threadpool(cache.get_response_at, cache_key, user.tenant_id)
         # Q19 系統 metric: cache effectiveness (hit ratio panel in Grafana).
@@ -1669,6 +1770,7 @@ async def analyze_oa(
                 cache_key=cache_key,
                 reserved_tokens=reserved_quota_tokens,
                 progress=progress,
+                vault=vault,
             ),
             on_cancelled=_release_if_never_started,
         )
@@ -1752,6 +1854,140 @@ async def analyze_oa(
         )
 
 
+# ---------- The applicant's view, as it is written ----------
+
+
+class _SettledStream(StopsWithTheReader):
+    """Runs ``settle`` when the reply is over, however it ended.
+
+    The handler has returned before the first byte is sent, so no ``finally`` of
+    its own can do it, and a generator that nobody ever starts has none either."""
+
+    def __init__(self, content: AsyncIterator[str], *, settle: Callable[[], Awaitable[None]], **kw: Any):
+        super().__init__(content, **kw)
+        self._settle = settle
+
+    async def __call__(self, scope, receive, send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            await self._settle()
+
+
+# What a later line carries: the parts of the answer that grow.
+_GROWING = {
+    "plain_explanation": {
+        "ahead", "busy", "asked", "issues", "removed", "uncovered", "tables", "unanswered", "model_used", "read_twice",
+    },
+    "cost_meta": True,
+}  # fmt: skip
+
+
+@app.post("/v1/oa/explain")
+async def explain_oa(
+    body: AnalysisRequest,
+    request: Request,
+    user: User = Depends(
+        require_roles(UserRole.ATTORNEY, UserRole.PARALEGAL, UserRole.APPLICANT)
+    ),
+) -> StreamingResponse:
+    """``/v1/oa/analyze`` with audience="inventor", sent while it is written.
+
+    One JSON object a line. The first is the whole AnalysisResponse with all that
+    needs no model: the date, the claims, the objections in the notice's own words.
+    One more follows after every objection with the parts that changed, then
+    ``{"done": true}``; ``{"error": …}`` in its place says that it ended early.
+
+    Same gates, and one audit row however it ends (invariant #4). Nothing is
+    cached, and what was spent is charged also when the reader leaves half way.
+    """
+    started = time.monotonic()
+    policy_decisions = {"authn_passed": True, "authz_passed": False, "rate_limit_passed": False, "quota_passed": False}
+    reserved = 0
+    response: AnalysisResponse | None = None
+    obs: dict[str, Any] = {}
+    error: BaseException | None = None
+
+    def charge() -> None:
+        try:
+            rate_limit.record_usage(
+                user,
+                prompt_tokens=obs["prompt_tokens"],
+                completion_tokens=obs["completion_tokens"],
+                cost_usd=obs["estimated_cost_usd"],
+                reserved_tokens=reserved,
+            )
+        except Exception:  # noqa: BLE001 — the answer has been sent already
+            logger.exception("quota charge failed")
+            _release_reservation(user, reserved)
+
+    async def settle() -> None:
+        elapsed = time.monotonic() - started
+        code = 200 if error is None else getattr(error, "status_code", 500)
+        metrics.HTTP_REQUEST_DURATION.observe(
+            elapsed, {"endpoint": "/v1/oa/explain", "method": "POST", "status": str(code)}
+        )
+        # Both jobs are started before the first wait: a cancellation cannot lose one.
+        jobs = [
+            _submit(charge) if obs else _submit(_release_reservation, user, reserved),
+            _submit(
+                _safe_audit_write,
+                user=user,
+                case_id=body.case_id,
+                endpoint="/v1/oa/explain",
+                request_payload=body.model_dump(),
+                response_payload=response.model_dump(mode="json")
+                if response is not None and error is None
+                else _error_response_payload(error or RuntimeError("no answer")),
+                masked_rules=obs.get("mask_rules", []),
+                model_used=obs.get("model_used"),
+                prompt_tokens=obs.get("prompt_tokens", 0),
+                completion_tokens=obs.get("completion_tokens", 0),
+                latency_ms=int(elapsed * 1000),
+                policy_decisions={**policy_decisions, "cache_hit": False, "error": error is not None},
+            ),
+        ]
+        for job in jobs:
+            await job
+
+    try:
+        body = body.model_copy(update={"audience": "inventor"})
+        reserved = await _admit(user, body, request, policy_decisions)
+        # An applicant's letter is read once and forgotten: see /v1/oa/analyze.
+        vault: dict[str, str] | None = {} if user.role == UserRole.APPLICANT else None
+        mask = masking.redact if vault is None else functools.partial(masking.redact, vault=vault)
+        steps = explain_steps(
+            user, body, vault=vault, pre_redacted=await run_in_threadpool(mask, body.oa_text, user.tenant_id)
+        )
+        # Until here a failure still has a status code of its own.
+        response, obs = await anext(steps)
+    except BaseException as exc:
+        error = exc
+        await settle()
+        raise
+
+    async def lines() -> AsyncIterator[str]:
+        nonlocal response, obs, error
+        async with aclosing(steps):
+            try:
+                yield response.model_dump_json() + "\n"
+                async for step in steps:
+                    response, obs = step
+                    yield response.model_dump_json(include=_GROWING) + "\n"
+                _count_analysed(user, response)
+                yield json.dumps({"done": True}) + "\n"
+            except BaseException as exc:
+                error = exc
+                if not isinstance(exc, Exception):
+                    raise  # the reader has left
+                logger.exception("the explanation broke off")
+                yield json.dumps({"error": "the explanation broke off"}) + "\n"
+
+    # A proxy in front that collects a reply before passing it on would undo all this.
+    headers = {"X-Accel-Buffering": "no", "Cache-Control": "no-store"}
+    return _SettledStream(lines(), settle=settle, media_type="application/x-ndjson", headers=headers)
+
+
 # ---------- Day 2 upload endpoint ----------
 
 
@@ -1761,12 +1997,18 @@ async def upload_oa(
     file: UploadFile = File(...),
     # H-6: same role gate as /v1/oa/analyze — paralegals assist attorneys
     # by uploading OAs that the attorney then analyses. IT_ADMIN + AUDITOR
-    # are refused with 403 before any upload bytes are read.
-    user: User = Depends(require_roles(UserRole.ATTORNEY, UserRole.PARALEGAL)),
+    # are refused with 403 before any upload bytes are read. APPLICANT may
+    # upload their own letter, which is read on this machine only (below).
+    user: User = Depends(
+        require_roles(UserRole.ATTORNEY, UserRole.PARALEGAL, UserRole.APPLICANT)
+    ),
 ):
     """Day 2: accept a PDF/DOCX, return extracted text for use by /v1/oa/analyze.
 
     Layering rules respected:
+      - An applicant's own letter (PDF, JPEG, PNG) is always confidential and is
+        read on this machine: its text layer, else the on-machine recogniser,
+        never a cloud model. Neither the file nor its text is written to disk.
       - Auth + case ACL: re-checked here on the X-Case-Id header. The auth
         dependency already checked it; we re-call ``authorize_case_access``
         anyway for C-3 belt-and-braces (and to populate ``authz_passed``
@@ -1827,7 +2069,17 @@ async def upload_oa(
         # body so large privileged scans never even enter our process memory.
         # Q22: the level comes from the server-side case registry (fail-closed:
         # an unregistered case is confidential), not from the case_id spelling.
-        if is_confidential(case_id):
+        # An applicant's letter is always confidential (their case is not in the
+        # registry). Instead of refusing it, the AI Engine is told to read it on
+        # this machine or not at all (local_only): that path has no branch on
+        # which a page could reach a cloud model.
+        local_only = user.role == UserRole.APPLICANT
+        if local_only and file.content_type not in _APPLICANT_UPLOAD_MIMES:
+            raise HTTPException(
+                status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                "applicant uploads must be PDF, JPEG or PNG; paste the text of any other format",
+            )
+        if is_confidential(case_id) and not local_only:
             policy_decisions["confidential_blocked"] = True
             raise HTTPException(
                 status.HTTP_403_FORBIDDEN,
@@ -1837,7 +2089,7 @@ async def upload_oa(
 
         # Validate content type FIRST so we don't slurp a 30MB binary just to
         # discover it's the wrong format.
-        if file.content_type not in _ALLOWED_UPLOAD_MIMES:
+        if not local_only and file.content_type not in _ALLOWED_UPLOAD_MIMES:
             raise HTTPException(
                 status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
                 f"unsupported content type: {file.content_type!r}. "
@@ -1872,6 +2124,7 @@ async def upload_oa(
             # Confidential cases were refused above; pass the registry level
             # anyway so the AI Engine's own backstop sees the real value.
             "security_level": security_level_for_case(case_id),
+            "local_only": local_only,
         }
         ai_url = f"{settings.AI_ENGINE_URL.rstrip('/')}/v1/ai/extract_text"
         async with httpx.AsyncClient(timeout=120.0) as client:
@@ -1915,7 +2168,8 @@ async def upload_oa(
         page_count = int(body.get("page_count", 0))
         ocr_pages_used = body.get("ocr_pages", []) or []
 
-        extracted_text = _PAGE_SEPARATOR.join(body.get("pages", []) or [])
+        pages = body.get("pages", []) or []
+        extracted_text = _join_letter_pages(pages) if local_only else _PAGE_SEPARATOR.join(pages)
 
         # Q8 element table (reference numeral -> description). The AI engine
         # returns it with int keys, but JSON-over-HTTP stringifies them; re-key
@@ -1946,10 +2200,14 @@ async def upload_oa(
             "char_count": int(body.get("char_count", 0) or 0),
             "cost_usd": cost_usd,
         }
-        model_used = settings.LLM_MODEL_CHEAP if ocr_pages_used else "none"
+        # Name what read the pages: the recogniser on this machine, else Vision.
+        model_used = body.get("ocr_engine") or (settings.LLM_MODEL_CHEAP if ocr_pages_used else "none")
 
         return {
             "extracted_text": extracted_text,
+            # "ocr": read from a picture, so the reader must compare it with the
+            # paper before relying on it. "text": copied from the file.
+            "source": "ocr" if body.get("source") == "ocr" else "text",
             "page_count": page_count,
             "ocr_pages_used": ocr_pages_used,
             "char_count": int(body.get("char_count", 0) or 0),
@@ -2008,21 +2266,40 @@ async def upload_oa(
 _AUDIT_RECENT_MAX = 1000
 
 
+_may_read_audit = require_roles(UserRole.AUDITOR, UserRole.IT_ADMIN)
+
+
 @app.get("/v1/audit/recent")
-def audit_recent(limit: int = 50, user: User = Depends(auth_dependency)):
-    if user.role.value not in ("auditor", "it_admin"):
-        raise HTTPException(403, "auditor or it_admin role required")
-    limit = max(1, min(limit, _AUDIT_RECENT_MAX))
-    return audit.writer.list_for_tenant(user.tenant_id, limit=limit)
+def audit_recent(limit: int = 50, user: User = Depends(_may_read_audit)):
+    """The newest rows of the caller's organisation. The organisation of this host sees the
+    whole host: its guests and the sign-ins that failed belong to it."""
+    whose = None if user.tenant_id == accounts.ORGANISATION else user.tenant_id
+    rows = audit.writer.list_for_tenant(whose, limit=max(1, min(limit, _AUDIT_RECENT_MAX)))
+    # Who looked at the trail is in the trail.
+    _safe_audit_write(
+        user=user,
+        case_id=None,
+        endpoint="/v1/audit/recent",
+        request_payload={},
+        response_payload=None,
+        masked_rules=[],
+        model_used=None,
+        prompt_tokens=0,
+        completion_tokens=0,
+        latency_ms=0,
+        policy_decisions={"outcome": "read", "rows": len(rows)},
+    )
+    return rows
 
 
 @app.get("/v1/audit/verify")
 def audit_verify(
     scope: str = "tenant",
-    user: User = Depends(auth_dependency),
+    user: User = Depends(_may_read_audit),
 ):
     """Walk the audit chain, recompute hashes, report broken rows (Q13
-    tamper evidence).
+    tamper evidence). Leaves no row of its own, like /v1/cases and /v1/quota: an open page
+    asks every minute, and the answer says nothing about what is in the trail.
 
     Query parameter ``scope``:
 
@@ -2036,14 +2313,12 @@ def audit_verify(
       should not be able to enumerate every tenant's case_ids via this
       endpoint.
     """
-    if user.role.value not in ("auditor", "it_admin"):
-        raise HTTPException(403, "auditor or it_admin role required")
     # Walks (and re-hashes) the whole chain on every call (review phase 5).
     rate_limit.gate_rpm(user)
     if scope == "global":
         # Tighter gate for the cross-tenant view — auditor only.
-        if user.role.value != "auditor":
-            raise HTTPException(403, "auditor role required for scope=global")
+        if user.role != UserRole.AUDITOR:
+            raise Refused(user, "auditor role required for scope=global")
         return audit.writer.verify_global_chain()
     if scope != "tenant":
         raise HTTPException(400, f"unknown scope {scope!r}; expected 'tenant' or 'global'")

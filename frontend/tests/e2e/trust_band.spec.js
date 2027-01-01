@@ -58,7 +58,7 @@ test.describe('Trust band (Day 9C CHUNK-8)', () => {
     await mockQuota(page);
     await mockAuditRecent(page);
     await mockAuditVerify(page);
-    await page.goto('/');
+    await page.goto('/login?demo');
     await page.getByRole('button', { name: /Dave/ }).click();
     // Auditor lands directly on /audit (role-aware landing).
     await page.waitForURL(/\/audit/);
@@ -107,7 +107,7 @@ test.describe('Trust band (Day 9C CHUNK-8)', () => {
     await mockQuota(page);
     await mockAuditRecent(page);
     await mockAuditVerify(page);
-    await page.goto('/');
+    await page.goto('/login?demo');
     await page.getByRole('button', { name: /Dave/ }).click();
     await page.waitForURL(/\/audit/);
     await expect(page.getByTestId('trust-chain-chip')).toBeVisible();

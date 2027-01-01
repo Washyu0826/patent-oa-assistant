@@ -65,6 +65,12 @@ describe('dropCaseBound', () => {
     expect(dropCaseBound(f)).toBe(f);
     expect(CASE_BOUND_FIELDS).toContain('editors');
   });
+
+  it('drops coverage acks with the analysis (deterministic rejection ids must not leak across runs)', () => {
+    expect(CASE_BOUND_FIELDS).toContain('coverageAcks');
+    const next = dropCaseBound({ oaText: 'OA', coverageAcks: { 'rej-1': true } });
+    expect(next).toEqual({ oaText: 'OA' });
+  });
 });
 
 describe('mergeReceipt (review W2b-R1)', () => {

@@ -127,8 +127,8 @@ def test_related_texts_have_higher_cosine_than_unrelated_latin(lexical_embedder)
 def test_related_texts_have_higher_cosine_than_unrelated_cjk(lexical_embedder):
     # CJK pair: shared 中文 terminology must yield higher cosine, proving the
     # bigram tokenization captures term overlap (no whitespace in CJK).
-    base = "電動車充電站之充電管理方法 伺服器 能源管理方案 負載管理 第一參考值"
-    related = "電動車充電站 充電管理 伺服器 負載管理 能源管理方案 特定事件"
+    base = "停車場充電方法 控制主機 預定離場時間 剩餘電量 供電順位"
+    related = "停車場 充電車位 控制主機 供電順位 預定離場時間 門檻值"
     unrelated = "微流道板 電池模組 冷卻結構 非均勻截面 直接散熱"
 
     cos_related = _cos(
@@ -271,12 +271,12 @@ def test_retrieval_ranks_overlapping_patent_first_cjk(lexical_rag):
     tenant = "tenant_a"
     p_charge = _patent(
         "TW-CHARGE",
-        "電動車充電站之充電管理方法及系統",
-        "一種電動車充電站之充電管理方法，伺服器執行能源管理方案以對充電場域中之"
-        "電動車充電站執行負載管理作業，並依據裝置資料決定可變動之第一參考值。",
+        "依離場時間排序之停車場充電方法及系統",
+        "一種停車場充電方法，控制主機取得每一充電車位之預定離場時間與剩餘電量，"
+        "據以排出供電順位，並於總用電量達到門檻值時暫停順位在後之車位。",
         [
-            "一種電動車充電站之充電管理方法，由伺服器執行能源管理方案，取得第一特定"
-            "電動車充電站之第一裝置資料，並依據第一裝置資料決定第一參考值。"
+            "一種停車場充電方法，由控制主機執行，取得每一充電車位之預定離場時間，"
+            "並依據預定離場時間與剩餘電量排出供電順位。"
         ],
         jurisdiction="TW",
     )
@@ -291,7 +291,7 @@ def test_retrieval_ranks_overlapping_patent_first_cjk(lexical_rag):
     lexical_rag.index_patent(tenant, p_charge)
     lexical_rag.index_patent(tenant, p_cool)
 
-    query = "電動車充電站 充電管理 伺服器 能源管理方案 負載管理 第一參考值"
+    query = "停車場 充電車位 控制主機 預定離場時間 剩餘電量 供電順位"
     hits = lexical_rag.retrieve(tenant, query, top_k=5)
     assert hits, "retrieve returned no hits"
     assert hits[0].patent_no == "TW-CHARGE", (

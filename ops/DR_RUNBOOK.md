@@ -1,16 +1,19 @@
 # Disaster Recovery Runbook (Q20) — backup, restore, drill, retention
 
-> Decision (docs/DECISIONS.md Q20): **每日備份** for the POC; "正式上線前 Q20
-> 必須升到 B" — production **must** upgrade to streaming replication before
-> go-live. This runbook is the operational half of `backend/gateway/backup.py`.
+> The details behind `backend/gateway/backup.py`. For the short version, and for what to do
+> when an e-mail arrives, see [README.md](README.md).
 
 **Objectives**
 
-| Objective | Target |
-|---|---|
-| RPO (recovery point) | **< 5 min** (production: hourly logical backup + streamed WAL) |
-| RTO (recovery time)  | **< 1 hr** |
-| Retention            | **7 years** offsite (POC: keep-N local pruning) |
+| | One host for one organisation (the product today) | Decision Q20 for the frozen attorney side |
+|---|---|---|
+| RPO (how much is lost) | **one day**: the audit rows since last night | < 5 min; needs streaming replication, not built |
+| RTO (how long it takes) | **under an hour**; rehearsed in 5 s with a year of rows, without installing Docker and the model | < 1 h |
+| Kept | the newest `BACKUP_RETENTION_KEEP` sets (168) | 7 years off site |
+
+The caretaker (`backend/gateway/caretaker.py`) makes a set every night, restores it into a
+throwaway folder and reads it back. If that fails, or the newest good set is older than 26 hours,
+it writes an e-mail.
 
 ---
 
@@ -25,10 +28,18 @@ timestamped backup set under `BACKUP_DIR`:
 | Redaction mapping (reversible PII) | `MAPPING_DB_PATH` | SQLite online backup |
 | Patent index (if materialised) | `PATENT_DB_PATH` | SQLite online backup (skipped if absent) |
 | WORM audit archive | `AUDIT_ARCHIVE_DIR` | file-by-file copy of sealed segments |
+| Audit rows not yet written | `AUDIT_OUTBOX_PATH` | file copy, taken before the audit log |
+| Accounts (password hashes, never passwords) | `ACCOUNTS_DB_PATH` | SQLite online backup |
+| Case list, security levels, masking dictionaries | `CASE_SUMMARY_DB_PATH`, `CASE_REGISTRY_PATH`, `TENANT_DICTS_DIR` | SQLite online backup / file copy |
 
 Each set writes a `manifest.json` recording per-file `path` / `size` / `sha256`
 plus `backup_id`, `created_at`, `schema_version`. The sha256 is the integrity
 anchor: restore re-hashes every file and refuses a corrupted/tampered set.
+
+**Not in a backup: the keys** (`MAPPING_ENCRYPTION_KEY`, `AUDIT_HMAC_KEY`,
+`JWT_SECRET` in `.env`). Keep them somewhere else, apart from the backups. Without
+the first, a restored masking map has every row and gives back no name; without the
+second, no audit row can be verified. `BACKUP_DIR` should be on another disk.
 
 > The AI Engine holds **no business state** (invariant #2) — only RAG vectors,
 > which in the POC are in-memory and re-seeded on boot. Nothing on the AI Engine
@@ -43,22 +54,15 @@ anchor: restore re-hashes every file and refuses a corrupted/tampered set.
 python -m backend.gateway.backup snapshot
 
 # Snapshot then sweep — keep only the N most-recent sets (retention).
-python -m backend.gateway.backup snapshot --keep 168    # ~1 week of hourly
+python -m backend.gateway.backup snapshot --keep 168    # 168 nights
 
 # List existing backup sets (oldest → newest).
 python -m backend.gateway.backup list
 ```
 
-Production cron (POC stand-in for streaming replication):
-
-```cron
-# Hourly logical backup + retention sweep. Production additionally ships
-# BACKUP_DIR offsite (aws s3 cp / rsync to a separate failure domain) and
-# streams the Postgres WAL for sub-5-min RPO.
-0 * * * *  cd /opt/patentmind && python -m backend.gateway.backup snapshot --keep 168 && aws s3 sync data/backups s3://patentmind-dr/backups/
-```
-
-`BACKUP_RETENTION_KEEP` (config / env, default 168) is the default keep count.
+Nightly, without containers: let cron or Task Scheduler run
+`python -m backend.gateway.caretaker --once` every five minutes. It backs up at `BACKUP_HOUR`
+(2 o'clock, Taipei) and does the watching as well.
 
 ---
 
@@ -83,10 +87,13 @@ python -m backend.gateway.backup prune 168   # keep 168 newest, delete the rest
 python -m backend.gateway.backup restore <backup_id> /path/to/restore_target
 ```
 
-Every file is copied into the target, **re-hashed**, and compared to the
+Every file is copied into the target **under the name the service opens** (the set
+calls the masking map `mapping.db`, the service `redaction_mapping.db`; `restored`
+lists the names), **re-hashed**, and compared to the
 manifest. The result reports `ok` (True only when every file present + hash
 matched) and any `anomalies` (`sha256_mismatch` = bit-rot/tamper,
-`missing_backup_file`). **Never** promote a restore with `ok=false` to primary.
+`missing_backup_file`). **Never** promote a restore with `ok=false` to primary;
+the command exits 1.
 
 Restoring over a data folder that a crashed instance left behind is safe:
 `restore` deletes stale SQLite `-wal` / `-shm` / `-journal` files next to each
@@ -106,28 +113,35 @@ systemctl start patentmind-gateway
 
 ---
 
-## 4. DR drill (quarterly — DO THIS)
+## 4. Can it be restored?
 
 ```bash
-python -m backend.gateway.backup drill
+python -m backend.gateway.backup prove              # the newest set
+python -m backend.gateway.backup prove <backup_id>  # one that came back from another disk
+python -m backend.gateway.backup drill              # make a set and prove it
 ```
 
-The drill is the headline feature: **snapshot → restore into a throwaway dir →
-verify**. It proves two independent things:
+The caretaker does this every night. It proves three independent things:
 
-1. **Byte integrity** — every restored file's sha256 matches the manifest.
-2. **Audit-chain integrity after restore** — the restored `audit.db` is walked
-   with `verify_global_chain`; `chain_intact` is True only when **zero** rows
-   are broken. This turns "we have backups" into "we PROVED we can restore a
-   *valid*, tamper-evident audit log."
+1. **Bytes**: every restored file has the sha256 of the manifest.
+2. **Audit chain**: the restored `audit.db` is walked with `verify_global_chain`;
+   `chain_intact` is true only when **zero** rows are broken.
+3. **Masking map**: every row is decrypted with the key in use (`mapping`: `rows` /
+   `unreadable`). The right files with the wrong key fail here.
 
-Report fields: `ok` (bytes verified AND chain intact), `chain_intact`, `rows`,
-`files_verified` / `files_total`, `rpo_estimate_seconds` (age of the snapshot =
-realised recovery point; target < 300s).
+`ok` means all three. With `ok: false`, look at `anomalies` and `chain` first; the older sets
+are still there.
 
-**A green drill is the quarterly compliance evidence.** Archive the JSON output
-with the date. A red drill (`ok=false`) is a P1 — investigate the `chain` /
-`anomalies` block immediately.
+Before each new set the caretaker also asks whether the last audit row of the previous one is
+still in the live trail. The hash chain shows a row that was changed or taken out of the middle;
+when the newest rows are cut off, what is left is a valid chain, and only the backup remembers
+them. What this does not show: rows written and cut off between two nights, and somebody who can
+write to the backup disk as well. For those the audit archive has to leave the building
+(`ARCHIVE_BACKEND=s3` with Object Lock).
+
+A full rehearsal, with the services running before and after and the first computer deleted in
+between: `python scripts/rehearse.py disk`. The last one is kept in
+`docs/evaluation/rehearsal_disk_2027-01-01.json`.
 
 ---
 
@@ -148,22 +162,22 @@ python -m backend.gateway.backup erase <tenant_id>             # commit
 * Always `--dry-run` first; the receipt reports `would_erase_mapping_entries`
   and `audit_rows_retained`.
 
+Somebody with an account on a host: `python -m backend.gateway.accounts remove <name>` deletes
+name, address, password hash and cases, and signs them out everywhere. The account name stays,
+and stays taken, because the audit trail speaks of it. Older backups still hold the rest until
+they are swept (`BACKUP_RETENTION_KEEP` nights).
+
 ---
 
-## 6. ⚠ Production hardening — MUST do before go-live
+## 6. What is still missing
 
-This module captures the **semantics** of DR so production can swap the storage
-target without changing the verify/restore/drill logic. Before prod:
-
-1. **Upgrade to streaming replication** (Postgres physical/logical replication
-   or WAL streaming) — the hourly logical backup alone cannot hit RPO < 5 min.
-   This is the explicit Q20 "升到 B" requirement and the CLAUDE.md §3 caveat.
-2. **Offsite, separate failure domain** — ship `BACKUP_DIR` to S3 (with Object
-   Lock for the WORM audit archive) or an equivalent in a different region.
-3. **Restore drill in the prod-like environment**, not just unit tests — prove
-   RTO < 1 hr against real data volumes, and rehearse the cut-over.
-4. **Encrypt backups at rest** — the mapping DB carries reversible PII; the
-   master key (`MAPPING_ENCRYPTION_KEY`) must live in a secret manager, never in
-   `BACKUP_DIR`.
-5. **Alert on drill failure + backup age** — wire `drill` into the cron and
-   page on `ok=false` or a snapshot older than the RPO target.
+1. **Losing less than a day** needs streaming replication (Postgres WAL shipping, or litestream
+   while the stores are SQLite). Decision Q20 asks for it on the attorney side.
+2. **Another building.** The backups are on another disk of the same computer. Copy
+   `BACKUP_HOST_DIR` somewhere else; for the WORM audit archive there is `ARCHIVE_BACKEND=s3`.
+3. **Encryption of the backups.** Names in the masking map are encrypted with
+   `MAPPING_ENCRYPTION_KEY`; the audit log holds hashes, user ids and case numbers in the clear.
+   Never keep the key in the backup folder.
+4. **A rehearsal on the real host.** In containers it was done once, on Docker Desktop
+   (2027-01-01): backup, `docker compose down -v`, restore in 3 s, everything up in 22 s, the
+   same people sign in. The model was a stand-in.
