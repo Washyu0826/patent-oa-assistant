@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>PatentMind 使用說明</title>
+<!-- Filled in by guide.mjs: {{img:name}} a screenshot with its numbers, {{t:name}} a button's
+     own words read from the running product, {{window}} what the start window really printed.
+     {{#photo}} … {{/photo}} is left out when the product cannot read photos. -->
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --ink: #1d1d1f; --sub: #5b5b60; --line: #d2d2d7; --wash: #f5f5f7; --blue: #0071e3; --red: #c9252d; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font: 10.6pt/1.72 "Microsoft JhengHei", sans-serif; color: var(--ink); }
+  .page { width: 210mm; height: 297mm; padding: 17mm 18mm 15mm; position: relative; overflow: hidden; break-after: page; }
+  .page:last-child { break-after: auto; }
+  .foot { position: absolute; left: 18mm; right: 18mm; bottom: 8mm; display: flex; justify-content: space-between; font-size: 8pt; color: #86868b; }
+  h1 { font-size: 32pt; line-height: 1.15; letter-spacing: -.02em; }
+  h2 { font-size: 19pt; line-height: 1.3; letter-spacing: -.01em; margin-bottom: 2mm; }
+  h3 { font-size: 12.4pt; line-height: 1.45; margin-bottom: .6mm; }
+  p + p { margin-top: 1.4mm; }
+  b, strong { font-weight: 700; }
+  .lead { font-size: 12.4pt; color: var(--sub); margin-top: 2.4mm; }
+  .sub { color: var(--sub); }
+  .kbd { display: inline-block; font-weight: 700; padding: 0 2.2mm; border-radius: 1.4mm; background: #e8f2fe; color: #0058b0; line-height: 1.6; white-space: nowrap; }
+  .steps { margin-top: 10mm; display: grid; gap: 7.4mm; }
+  .step { display: grid; grid-template-columns: 15mm 1fr 62mm; gap: 5mm; align-items: center; }
+  .step + .step { border-top: .25mm solid var(--line); padding-top: 7.4mm; }
+  .no { font-size: 34pt; font-weight: 700; color: var(--blue); line-height: 1; }
+  .art { height: 27mm; border-radius: 3mm; background: var(--wash); display: flex; align-items: center; justify-content: center; }
+  .icon { width: 15mm; text-align: center; font-size: 7.4pt; line-height: 1.35; }
+  .icon i { display: block; margin: 0 auto 1mm; width: 11mm; height: 8.6mm; border-radius: 1.1mm; }
+  .zip i { background: linear-gradient(90deg, #f5c85a 0 42%, #b7893a 42% 58%, #f5c85a 58%); }
+  .dir i { background: linear-gradient(#ffdd86, #f2bf4c); border-top-left-radius: 0; position: relative; }
+  .dir i::before { content: ""; position: absolute; left: 0; top: -1.4mm; width: 5mm; height: 1.6mm; background: #f2bf4c; border-radius: .8mm .8mm 0 0; }
+  .bat i { background: #fff; border: .3mm solid #b9bdc4; position: relative; }
+  .bat i::after { content: "⚙"; font: 13pt/8.2mm "Segoe UI Symbol"; font-style: normal; color: #5f6b7a; }
+  .arrow { color: var(--blue); font-size: 15pt; margin: 0 2.6mm 4mm; }
+  .click { outline: .6mm solid var(--blue); outline-offset: 1.6mm; border-radius: 1.4mm; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; vertical-align: top; padding: 1.75mm 3mm 1.75mm 0; border-top: .25mm solid var(--line); }
+  th { font-weight: 700; }
+  thead th { border-top: 0; color: var(--sub); font-weight: 400; font-size: 9.4pt; padding-top: 0; }
+  .box { background: var(--wash); border-radius: 3mm; padding: 5mm 6mm; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; }
+  .dialog { border-radius: 1.6mm; box-shadow: 0 1mm 5mm rgb(0 0 0 / .22); overflow: hidden; font-size: 8.4pt; line-height: 1.55; }
+  .smart { background: #1a5fb4; color: #fff; padding: 5mm 5mm 4mm; height: 41mm; position: relative; }
+  .smart b { font-size: 13pt; font-weight: 400; display: block; margin-bottom: 1.4mm; }
+  .smart u { display: inline-block; margin-top: 2mm; line-height: 1.3; outline: .55mm solid #ffd60a; outline-offset: .7mm; border-radius: .6mm; }
+  .btn { position: absolute; right: 5mm; bottom: 4.4mm; border: .3mm solid #fff; padding: .7mm 4mm; }
+  .btn.hot { outline: .55mm solid #ffd60a; outline-offset: .7mm; }
+  .old { background: #fff; border: .25mm solid #b9bdc4; }
+  .old header { padding: 1.3mm 3mm; border-bottom: .2mm solid #e2e2e6; color: #333; }
+  .old div { padding: 2.6mm 4mm 12mm; position: relative; height: 34.6mm; }
+  .old .btn { border-color: #8a8a8f; }
+  .old .btn.hot { outline-color: var(--blue); }
+  .term { background: #101012; color: #e9e9ec; border-radius: 2.4mm; padding: 4mm 5mm; font: 8.4pt/1.62 Consolas, "Microsoft JhengHei", monospace; white-space: pre-wrap; word-break: break-all; }
+  .shot { position: relative; border: .25mm solid var(--line); border-radius: 2mm; overflow: hidden; background: #fff; }
+  .shot img { display: block; width: 100%; }
+  .mark { position: absolute; transform: translate(-50%, -50%); width: 6.4mm; height: 6.4mm; border-radius: 50%; background: var(--blue); color: #fff; font: 700 10pt/6.2mm "Segoe UI", sans-serif; text-align: center; box-shadow: 0 0 0 .6mm #fff; }
+  .keys { display: grid; gap: 1.7mm; margin-top: 3.4mm; }
+  .keys p { display: grid; grid-template-columns: 7.4mm 1fr; margin: 0; }
+  .keys i { font: 700 9pt/5.2mm "Segoe UI", sans-serif; width: 5.2mm; height: 5.2mm; border-radius: 50%; background: var(--blue); color: #fff; text-align: center; margin-top: .9mm; }
+  .side { display: grid; grid-template-columns: 108mm 1fr; gap: 7mm; align-items: center; margin-top: 3mm; }
+  .gap { margin-top: 6mm; }
+  .say { border-left: 1mm solid var(--blue); padding: .6mm 0 .6mm 5mm; font-size: 11.6pt; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <h1>PatentMind 使用說明</h1>
+  <p class="lead">看懂智慧局的審查意見通知函。全部在你自己的電腦上跑，不用安裝，不用網路。</p>
+
+  <div class="steps">
+    <div class="step">
+      <span class="no">1</span>
+      <div>
+        <h3>先解壓縮</h3>
+        <p>在 zip 檔上按右鍵，選<span class="kbd">解壓縮全部</span>。放桌面或「文件」都可以，大約半分鐘到一分鐘。</p>
+        <p class="sub">不要直接在 zip 裡面點開，那樣跑不起來。</p>
+      </div>
+      <div class="art"><span class="icon zip"><i></i>zip 檔</span><span class="arrow">→</span><span class="icon dir"><i></i>資料夾</span></div>
+    </div>
+    <div class="step">
+      <span class="no">2</span>
+      <div>
+        <h3>點兩下「啟動 PatentMind」</h3>
+        <p>打開裡面的 <b>PatentMind</b> 資料夾就看得到。會跳出一個黑色視窗，<b>它要一直開著</b>。</p>
+        <p class="sub">Windows 如果先攔下來問你，看下一頁。</p>
+      </div>
+      <div class="art"><span class="icon dir"><i></i>app</span><span style="width:4mm"></span><span class="icon bat click"><i></i>啟動<br>PatentMind</span></div>
+    </div>
+    <div class="step">
+      <span class="no">3</span>
+      <div>
+        <h3>等瀏覽器自己打開</h3>
+        <p>通常不到半分鐘。沒有自己打開的話，把黑色視窗裡的網址貼到 Chrome。</p>
+      </div>
+      <div class="art" style="padding:0 3mm"><div class="shot" style="width:42mm">{{img:front_small}}</div></div>
+    </div>
+  </div>
+
+  <div class="box" style="margin-top:12mm">
+    <h3>這包裡有什麼</h3>
+    <table style="margin-top:1.6mm">
+      <tr><th style="width:44mm">啟動 PatentMind</th><td>點兩下就開始，關掉黑色視窗就結束。</td></tr>
+      <tr><th>範例檔案</th><td>幾份虛構的通知函，可以先拿來試。</td></tr>
+      <tr><th>授權聲明</th><td>用了哪些別人的程式，和它們的授權。</td></tr>
+    </table>
+    <p class="sub" style="margin-top:2.4mm">需要 Windows 10 或 11、8 GB 記憶體、約 300 MB 硬碟空間。它不會在你的電腦裡安裝任何東西，不要了就把資料夾刪掉。</p>
+  </div>
+  <div class="foot"><span>PatentMind 使用說明</span><span>1</span></div>
+</section>
+
+<section class="page">
+  <h2>Windows 可能會先攔你一下</h2>
+  <p>這個程式沒有買微軟認得的簽章，所以 Windows 會先問。<b>請先確定 zip 是從專案自己的 GitHub 頁面下載的</b>，再照下面做。</p>
+
+  <div class="box gap">
+    <h3>最省事的做法：解壓縮之前，先解除封鎖</h3>
+    <p>在 zip 檔上按右鍵 →<span class="kbd">內容</span>→ 最下面勾<span class="kbd">解除封鎖</span>→<span class="kbd">確定</span>，然後才解壓縮。做了這一步，下面兩個畫面通常就不會出現。</p>
+  </div>
+
+  <div class="cols gap">
+    <div>
+      <div class="dialog old"><header>開啟檔案 - 安全性警告</header><div>無法確認發行者，您確定要執行這個軟體?<br><span style="color:#666">名稱：…\啟動 PatentMind.bat<br>發行者：發行者不明</span><span class="btn hot" style="right:27mm">執行</span><span class="btn">取消</span></div></div>
+      <p style="margin-top:4mm"><b>最可能看到這個</b>：按<span class="kbd">執行</span>。</p>
+    </div>
+    <div>
+      <div class="dialog smart"><b>Windows 已保護您的電腦</b>Microsoft Defender SmartScreen 已防止無法辨識的應用程式啟動。<br><u>更多資訊</u><span class="btn">不要執行</span></div>
+      <p style="margin-top:4mm"><b>也可能是藍色這個</b>：先按<span class="kbd">更多資訊</span>，再按右下角多出來的<span class="kbd">仍要執行</span>。</p>
+    </div>
+  </div>
+  <p class="sub" style="margin-top:3.4mm">如果寫的是「<b>智慧型應用程式控制</b>」擋下來，那一種沒有「仍要執行」可以按，這台電腦就不能用這一包。可以改用網頁試用版。</p>
+
+  <h2 style="margin-top:8mm">黑色視窗長這樣</h2>
+  <div class="term">{{window}}</div>
+  <div class="keys">
+    <p style="display:block"><b>這個視窗就是產品本身</b>，縮到最小沒關係，關掉就停了。</p>
+    <p style="display:block"><b>要停止</b>：直接關掉它。不小心關掉了，再點一次「啟動 PatentMind」。</p>
+    <p style="display:block"><b>寫「沒有開起來」</b>：原因就在那一行下面。</p>
+  </div>
+  <div class="foot"><span>PatentMind 使用說明</span><span>2</span></div>
+</section>
+
+<section class="page">
+  <h2>先用範例走一次</h2>
+  <p>不用登入，大約五分鐘。</p>
+
+  <div class="shot" style="margin-top:4mm">{{img:front}}</div>
+  <div class="keys">
+    <p><i>1</i><span>按<span class="kbd">{{t:sample}}</span>，一份虛構的通知函會自動填好，內容和人名都是編的。</span></p>
+  </div>
+
+  <div class="shot" style="margin-top:5mm">{{img:input}}</div>
+  <div class="keys">
+    <p><i>2</i><span>範例的日期已經填好。讀自己的通知函時，這裡填你真正收到的那一天，再按<span class="kbd">{{t:submit}}</span>。</span></p>
+  </div>
+  <div class="foot"><span>PatentMind 使用說明</span><span>3</span></div>
+</section>
+
+<section class="page">
+  <div class="shot">{{img:result}}</div>
+  <div class="keys">
+    <p><i>3</i><span><b>審查委員對哪幾項有意見。</b>這一份裡是第 1、2、4 項；第 3、5 項，上面說目前沒有發現問題。</span></p>
+    <p><i>4</i><span><b>最晚哪一天。</b>下面每一步都寫了法條，可以自己對。</span></p>
+    <p><i>5</i><span><b>通知函原文。</b>原文一律用標楷體，我們說的話用黑體，一看就知道是誰說的。</span></p>
+  </div>
+
+  <div class="shot" style="margin-top:5mm">{{img:issue}}</div>
+  <div class="keys">
+    <p><i>6</i><span>每一句白話下面都附原文。按<span class="kbd">{{t:show}}</span>，右邊的原文會亮起那一句。</span></p>
+  </div>
+
+  <div class="shot" style="margin-top:5mm">{{img:check}}</div>
+  <div class="keys">
+    <p><i>7</i><span>每一句都先對過原文才顯示。<b>對不上的整句拿掉，這裡會寫拿掉了幾句、為什麼。</b>沒有讀到的請求項，也會在頁面上說。</span></p>
+  </div>
+  <div class="foot"><span>PatentMind 使用說明</span><span>4</span></div>
+</section>
+
+<section class="page">
+{{#photo}}
+  <h2>拍一張照也能讀</h2>
+  <p>收到紙本的人不用打字。按<span class="kbd">{{t:upload}}</span>，選「範例檔案」裡的<b>翻拍的通知函.jpg</b>（或自己印一份虛構的來拍）。</p>
+  <div class="shot" style="margin-top:4mm">{{img:photo}}</div>
+  <div class="keys">
+    <p><i>8</i><span>左邊是照片，右邊是讀出來的字。<b>先對一下日期、期間和第幾項</b>，有錯直接改，再按<span class="kbd">{{t:submit}}</span>。</span></p>
+    <p style="display:block" class="sub">辨識用的是 Windows 自己內建的功能，不用網路，照片也不會存下來。</p>
+  </div>
+{{/photo}}
+  <h2 class="gap">看完之後可以帶走什麼</h2>
+  <div class="side">
+    <div class="shot">{{img:takeaway}}</div>
+    <p>一份是申復書的骨架，<b>理由留白，要你自己填</b>。另一份是一頁摘要，問人的時候帶著。</p>
+  </div>
+  <div class="foot"><span>PatentMind 使用說明</span><span>5</span></div>
+</section>
+
+<section class="page">
+  <h2>要讀自己的通知函，先裝模型</h2>
+  <p>這一包裡沒有 AI 模型，因為它有 7 GB。沒有模型時，<b>白話是固定句型，只適合看範例</b>。期限、哪幾項、原文是程式讀的，兩種情況都一樣。</p>
+  <table style="margin-top:3mm">
+    <thead><tr><th style="width:36mm"></th><th>沒有模型</th><th>有模型</th></tr></thead>
+    <tr><th>白話說明</th><td>固定句型的示範</td><td>讀你的通知函，每一句對過原文</td></tr>
+    <tr><th>期限、請求項、原文</th><td>程式讀的</td><td>程式讀的</td></tr>
+    <tr><th>需要</th><td>8 GB 記憶體</td><td>最好有 12 GB 的 NVIDIA 顯示卡，一份短的大約十幾秒</td></tr>
+  </table>
+  <div class="keys">
+    <p><i>1</i><span>到 <b>ollama.com</b> 下載 Ollama，裝好。</span></p>
+    <p><i>2</i><span>打開「命令提示字元」，貼上 <b>ollama pull gemma4:12b-it-qat</b>，按 Enter，等它下載完。沒有顯示卡的話，改成 <b>gemma4:e2b-it-qat</b>，說明會比較粗，也比較慢。</span></p>
+    <p><i>3</i><span>再點一次「啟動 PatentMind」。黑色視窗會寫「這台電腦跑的是真模型」。</span></p>
+  </div>
+
+  <div class="box gap">
+    <h3>你的通知函去了哪裡</h3>
+    <p>哪裡都沒去。程式只在這台電腦上聽，別台連不進來；模型也在這台電腦上。通知函看完不留，只記一列「什麼時候讀過一份」，裡面沒有內容。</p>
+  </div>
+
+  <h2 style="margin-top:10mm">常見問題</h2>
+  <table style="margin-top:1mm">
+    <tr><th style="width:62mm">點了沒有反應</th><td>確認已經解壓縮，而且點的是 PatentMind 資料夾裡的那一個。</td></tr>
+    <tr><th>瀏覽器沒有自己打開</th><td>把黑色視窗裡 http 開頭的那行貼到 Chrome 或 Edge。</td></tr>
+    <tr><th>網頁說連不上</th><td>黑色視窗可能關掉了，再點一次「啟動 PatentMind」。</td></tr>
+    <tr><th>第一份等很久</th><td>模型要先載入，大約一分鐘。第二份開始就快了。</td></tr>
+    <tr><th>照片讀不出來</th><td>Windows 要有中文語言套件，中文版 Windows 本來就有。不行就把文字貼上來。</td></tr>
+    <tr><th>整個怪怪的，想重來</th><td>關掉黑色視窗，把資料夾刪掉，重新解壓縮一次。</td></tr>
+    <tr><th>說明寫得對不對</th><td>每一句下面都有審查委員的原文，請自己對一次。這不是法律意見，期限規則也沒有經過專利師覆核。</td></tr>
+  </table>
+  <div class="foot"><span>PatentMind 使用說明</span><span>6</span></div>
+</section>
+
+</body>
+</html>
